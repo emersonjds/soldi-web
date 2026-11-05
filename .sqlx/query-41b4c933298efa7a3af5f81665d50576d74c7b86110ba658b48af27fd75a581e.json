@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           ORDER BY t.date DESC, t.id DESC",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
   "describe": {
     "columns": [
       {
@@ -134,5 +134,5 @@
       false
     ]
   },
-  "hash": "9c184a8899cad6fa9b6c65110dd2caeeacd7ab89de0dd8bcb2ca2377dd8b0758"
+  "hash": "41b4c933298efa7a3af5f81665d50576d74c7b86110ba658b48af27fd75a581e"
 }
