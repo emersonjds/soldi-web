@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO categories (user_id, name, kind, icon, color, parent_id)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id",
+  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END,\n               target = CASE WHEN $8 THEN $9 ELSE target END,\n               deadline = CASE WHEN $10 THEN $11 ELSE deadline END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                     target, deadline",
   "describe": {
     "columns": [
       {
@@ -68,16 +68,54 @@
             "name": "parent_id"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_savings",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "is_savings"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
+        "Uuid",
         "Text",
         "Text",
         "Text",
-        "Text",
-        "Uuid"
+        "Bool",
+        "Uuid",
+        "Bool",
+        "Numeric",
+        "Bool",
+        "Date"
       ]
     },
     "nullable": [
@@ -86,8 +124,11 @@
       false,
       false,
       false,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "08a1899231c76964d53fe51ebf36fac39b125e08f173c70c97ef3af11b76d677"
+  "hash": "2de3e17b6aefec08fc3eccc0e359992381d46780c08cb1080bde250f1a8c0662"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id",
+  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                  target, deadline\n           FROM categories WHERE user_id = $1 AND kind = $2 AND is_savings",
   "describe": {
     "columns": [
       {
@@ -68,17 +68,45 @@
             "name": "parent_id"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_savings",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "is_savings"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Bool",
-        "Uuid"
+        "Text"
       ]
     },
     "nullable": [
@@ -87,8 +115,11 @@
       false,
       false,
       false,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "0476817046f58719e7b6c42371afd9f7cea9969432e603225b118bdfa4e15886"
+  "hash": "24226ebf4fc999b41124e559e6a3a10fc04add8ee9eecc04ddce3891e945a56b"
 }

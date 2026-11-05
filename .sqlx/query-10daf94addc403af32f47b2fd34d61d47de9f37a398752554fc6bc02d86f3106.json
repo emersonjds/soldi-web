@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.name, c.kind AS \"kind: CategoryKind\", c.icon, c.color, c.parent_id\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.archived_at IS NULL AND p.archived_at IS NULL\n           ORDER BY array_position(ARRAY['income', 'bill', 'daily'], c.kind),\n                    lower(COALESCE(p.name, c.name)), COALESCE(p.id, c.id),\n                    c.parent_id IS NOT NULL, lower(c.name), c.id",
+  "query": "INSERT INTO categories (user_id, name, kind, icon, color, parent_id, target, deadline)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                     target, deadline",
   "describe": {
     "columns": [
       {
@@ -68,11 +68,51 @@
             "name": "parent_id"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_savings",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "is_savings"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Numeric",
+        "Date"
       ]
     },
     "nullable": [
@@ -81,8 +121,11 @@
       false,
       false,
       false,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "70dbd238f7af524ff9f8aa6646b571da1078862355f35dd5e08484c724c4ab0b"
+  "hash": "10daf94addc403af32f47b2fd34d61d47de9f37a398752554fc6bc02d86f3106"
 }
