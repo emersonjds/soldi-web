@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color",
+  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,17 @@
             "name": "color"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "parent_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
       }
     ],
     "parameters": {
@@ -65,7 +76,9 @@
         "Uuid",
         "Text",
         "Text",
-        "Text"
+        "Text",
+        "Bool",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -73,8 +86,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "536010dbcc969362f98a0e77f842dd394ccc2347945d7d907f48e8dadb176a00"
+  "hash": "0476817046f58719e7b6c42371afd9f7cea9969432e603225b118bdfa4e15886"
 }

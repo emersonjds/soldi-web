@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO categories (user_id, name, kind, icon, color) VALUES ($1, $2, $3, $4, $5)\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color",
+  "query": "SELECT c.id, c.name, c.kind AS \"kind: CategoryKind\", c.icon, c.color, c.parent_id\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.archived_at IS NULL AND p.archived_at IS NULL\n           ORDER BY array_position(ARRAY['income', 'bill', 'daily'], c.kind),\n                    lower(COALESCE(p.name, c.name)), COALESCE(p.id, c.id),\n                    c.parent_id IS NOT NULL, lower(c.name), c.id",
   "describe": {
     "columns": [
       {
@@ -57,15 +57,22 @@
             "name": "color"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "parent_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -73,8 +80,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "df3e120c069e426c936a79b434b8a0b439e18d07434f1939cd96ae2bf9937de9"
+  "hash": "70dbd238f7af524ff9f8aa6646b571da1078862355f35dd5e08484c724c4ab0b"
 }

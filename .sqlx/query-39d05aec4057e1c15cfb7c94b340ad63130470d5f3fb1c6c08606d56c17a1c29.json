@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color FROM categories\n           WHERE user_id = $1 AND archived_at IS NULL\n           ORDER BY array_position(ARRAY['income', 'bill', 'daily'], kind), lower(name), id",
+  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id FROM categories\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -57,10 +57,22 @@
             "name": "color"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "parent_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -69,8 +81,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "10136fe151560aead83d0259e29e039fc3bd7bbc518a57822ae45e84262e9943"
+  "hash": "39d05aec4057e1c15cfb7c94b340ad63130470d5f3fb1c6c08606d56c17a1c29"
 }
