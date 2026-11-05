@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR t.category_id = $4)\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
   "describe": {
     "columns": [
       {
@@ -129,7 +129,8 @@
       "Left": [
         "Uuid",
         "Date",
-        "Date"
+        "Date",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -146,5 +147,5 @@
       false
     ]
   },
-  "hash": "7d9972c1ce9ac3c514c7e255af8e51bc92e8004b1eb094b657a53e40761e7f6a"
+  "hash": "fd48b56f46998886c47388e551de94dcf43fa7e260cfbff1e6dd8b69fd6ab490"
 }
