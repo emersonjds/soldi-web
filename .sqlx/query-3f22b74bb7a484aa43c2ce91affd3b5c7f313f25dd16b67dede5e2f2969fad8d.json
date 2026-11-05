@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id AS category_id, c.name, c.icon, c.color, c.kind AS \"kind: CategoryKind\",\n                  date_trunc('month', t.date::timestamp)::date AS \"month!\",\n                  SUM(t.amount) AS \"amount!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           GROUP BY c.id, date_trunc('month', t.date::timestamp)",
+  "query": "SELECT c.id AS category_id, c.name, c.icon, c.color, c.kind AS \"kind: CategoryKind\",\n                  date_trunc('month', t.date::timestamp)::date AS \"month!\",\n                  SUM(t.amount) AS \"amount!\", c.parent_id,\n                  COALESCE(p.name, c.name) AS \"group_name!\", COALESCE(p.icon, c.icon) AS \"group_icon!\",\n                  COALESCE(p.color, c.color) AS \"group_color!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           GROUP BY c.id, p.id, date_trunc('month', t.date::timestamp)",
   "describe": {
     "columns": [
       {
@@ -69,6 +69,35 @@
         "name": "amount!",
         "type_info": "Numeric",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "parent_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "group_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "group_icon!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "group_color!",
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -85,8 +114,12 @@
       false,
       false,
       null,
+      null,
+      true,
+      null,
+      null,
       null
     ]
   },
-  "hash": "00b6ea4d57352ea81e788d416ae0d19832275676711d5e6969a7730a07c31a0d"
+  "hash": "3f22b74bb7a484aa43c2ce91affd3b5c7f313f25dd16b67dede5e2f2969fad8d"
 }
