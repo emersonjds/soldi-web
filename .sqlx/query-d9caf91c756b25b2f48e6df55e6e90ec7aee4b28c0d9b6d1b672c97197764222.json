@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE users SET onboarded_at = now(), updated_at = now()\n           WHERE id = $1 AND onboarded_at IS NULL\n           RETURNING id, email::text AS \"email!\", name, true AS \"onboarded!\"",
+  "query": "SELECT id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\" FROM users WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -36,6 +36,12 @@
         "name": "onboarded!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "tour_seen!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -47,8 +53,9 @@
       false,
       null,
       false,
+      null,
       null
     ]
   },
-  "hash": "1c770da7d884e6c64578ec9bdfc38e31932f5b31ae381d8074e00140247fb6b0"
+  "hash": "d9caf91c756b25b2f48e6df55e6e90ec7aee4b28c0d9b6d1b672c97197764222"
 }

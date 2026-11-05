@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", password_hash\n           FROM users WHERE email = $1::text::citext",
+  "query": "INSERT INTO users (email, name, password_hash) VALUES ($1::text, $2, $3)\n           RETURNING id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\"",
   "describe": {
     "columns": [
       {
@@ -39,18 +39,15 @@
       },
       {
         "ordinal": 4,
-        "name": "password_hash",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "password_hash"
-          }
-        }
+        "name": "tour_seen!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
+        "Text",
+        "Text",
         "Text"
       ]
     },
@@ -59,8 +56,8 @@
       null,
       false,
       null,
-      true
+      null
     ]
   },
-  "hash": "3efd3c345a9841d59d0b8581c968576f6de72042a54e9a018c0922078371bf4b"
+  "hash": "6274fd809be243aa6d5ab7451efdbe21b312479777f2119a6e6a15b5e91f31a7"
 }
