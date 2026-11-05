@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR t.category_id = $4)\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id,\n                  c.is_savings AS category_is_savings, c.target AS category_target,\n                  c.deadline AS category_deadline\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR t.category_id = $4)\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
   "describe": {
     "columns": [
       {
@@ -134,6 +134,39 @@
             "name": "parent_id"
           }
         }
+      },
+      {
+        "ordinal": 12,
+        "name": "category_is_savings",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "is_savings"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "category_target",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "category_deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
@@ -156,8 +189,11 @@
       false,
       false,
       false,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "ecd3aea14a9e3efa203b76eec0d25c6040bee972e93d5a2023925b94cef2290e"
+  "hash": "89bf2f1feeee935bda1b6824a0ccc524084776baa0fbdc7e35fb9c88e259a2a3"
 }

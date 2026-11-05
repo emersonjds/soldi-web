@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id",
+  "query": "SELECT c.id, c.name, c.kind AS \"kind: CategoryKind\", c.icon, c.color, c.parent_id,\n                  c.is_savings, c.target, c.deadline\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.archived_at IS NULL AND p.archived_at IS NULL\n             AND ($2 OR NOT (c.is_savings AND c.kind = 'income'))\n           ORDER BY array_position(ARRAY['income', 'bill', 'daily'], c.kind),\n                    lower(COALESCE(p.name, c.name)), COALESCE(p.id, c.id),\n                    c.parent_id IS NOT NULL, lower(c.name), c.id",
   "describe": {
     "columns": [
       {
@@ -68,17 +68,45 @@
             "name": "parent_id"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_savings",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "is_savings"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Bool",
-        "Uuid"
+        "Bool"
       ]
     },
     "nullable": [
@@ -87,8 +115,11 @@
       false,
       false,
       false,
+      true,
+      false,
+      true,
       true
     ]
   },
-  "hash": "0476817046f58719e7b6c42371afd9f7cea9969432e603225b118bdfa4e15886"
+  "hash": "de43b19d9ae5786ffc291fa5d17cd9ba465df164e17bef7055882e789c78706c"
 }
