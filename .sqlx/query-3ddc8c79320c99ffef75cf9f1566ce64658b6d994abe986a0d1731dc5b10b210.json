@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id AS category_id, c.name, c.icon, c.color, c.target, c.deadline,\n                  c.is_savings AS parent,\n                  COALESCE((SELECT SUM(t.amount) FROM transactions t\n                            WHERE t.user_id = $1 AND t.category_id = c.id AND t.date >= $2), 0)\n                  - COALESCE((SELECT SUM(t.amount) FROM transactions t\n                              WHERE t.user_id = $1 AND t.cofrinho_id = c.id AND t.date >= $2), 0)\n                  AS \"balance!\"\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.kind = 'bill' AND c.archived_at IS NULL\n             AND (c.is_savings OR COALESCE(p.is_savings, false))",
+  "query": "SELECT c.id AS \"category_id!\", c.name AS \"name!\", c.icon AS \"icon!\",\n                  c.color AS \"color!\", c.target, c.deadline, c.is_savings AS \"parent!\",\n                  COALESCE((SELECT SUM(t.amount) FROM transactions t\n                            WHERE t.user_id = $1 AND t.category_id = c.id AND t.date >= $2), 0)\n                  - COALESCE((SELECT SUM(t.amount) FROM transactions t\n                              WHERE t.user_id = $1 AND t.cofrinho_id = c.id AND t.date >= $2), 0)\n                  AS \"balance!\"\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.kind = 'bill' AND c.archived_at IS NULL\n             AND (c.is_savings OR COALESCE(p.is_savings, false))",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "category_id",
+        "name": "category_id!",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "name",
+        "name": "name!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "icon",
+        "name": "icon!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -38,7 +38,7 @@
       },
       {
         "ordinal": 3,
-        "name": "color",
+        "name": "color!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "parent",
+        "name": "parent!",
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -104,5 +104,5 @@
       null
     ]
   },
-  "hash": "605dca378bf05851fbba271a69b2b721a598635b6f7d0ac28ea8bccd3115f262"
+  "hash": "3ddc8c79320c99ffef75cf9f1566ce64658b6d994abe986a0d1731dc5b10b210"
 }
