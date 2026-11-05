@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color FROM categories\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL",
+  "query": "INSERT INTO categories (user_id, name, kind, icon, color, parent_id)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id",
   "describe": {
     "columns": [
       {
@@ -57,11 +57,26 @@
             "name": "color"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "parent_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
         "Uuid"
       ]
     },
@@ -70,8 +85,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "2684295748346d71cdf51b5f4dae55a2cdc4cb0119e5d9205cc9377f9f625daf"
+  "hash": "08a1899231c76964d53fe51ebf36fac39b125e08f173c70c97ef3af11b76d677"
 }
