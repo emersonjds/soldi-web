@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT opening_balance, opening_date, tier_red, tier_zero, tier_yellow, tier_green,\n                savings_goal_pct, currency AS \"currency: Currency\"\n         FROM settings WHERE user_id = $1 FOR UPDATE",
+  "query": "SELECT opening_balance, opening_date, tier_red, tier_zero, tier_yellow, tier_green,\n                currency AS \"currency: Currency\"\n         FROM settings WHERE user_id = $1 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -71,17 +71,6 @@
       },
       {
         "ordinal": 6,
-        "name": "savings_goal_pct",
-        "type_info": "Int2",
-        "origin": {
-          "Table": {
-            "table": "settings",
-            "name": "savings_goal_pct"
-          }
-        }
-      },
-      {
-        "ordinal": 7,
         "name": "currency: Currency",
         "type_info": "Bpchar",
         "origin": {
@@ -104,9 +93,8 @@
       false,
       false,
       false,
-      true,
       false
     ]
   },
-  "hash": "623b88d143051852b5da8cb60769aacc3ef4a7c796d52eb4a23218e95da8ccf6"
+  "hash": "2462d2a10283378bb455346492ece81fa4d41a42505b3f4170b023c929dbe149"
 }
