@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.id = $2",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "recurring_bill_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "recurring_bill_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "category_id",
         "type_info": "Uuid",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "category_name",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "category_kind: CategoryKind",
         "type_info": "Text",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "category_icon",
         "type_info": "Text",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "category_color",
         "type_info": "Text",
         "origin": {
@@ -117,8 +128,7 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Date",
-        "Date"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -127,6 +137,7 @@
       false,
       false,
       true,
+      true,
       false,
       false,
       false,
@@ -134,5 +145,5 @@
       false
     ]
   },
-  "hash": "41b4c933298efa7a3af5f81665d50576d74c7b86110ba658b48af27fd75a581e"
+  "hash": "e6b307105b16bb170fd9c9019651c5e69655a609c143bac5b01a5f1d82cf7acf"
 }
