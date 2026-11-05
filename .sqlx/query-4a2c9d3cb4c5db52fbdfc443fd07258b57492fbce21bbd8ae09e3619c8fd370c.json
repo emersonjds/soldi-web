@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, category_id, name, amount, due_day, active FROM recurring_bills\n         WHERE user_id = $1 AND active AND archived_at IS NULL\n         ORDER BY due_day, lower(name), id",
+  "query": "SELECT id, category_id, name, amount, due_day, active FROM recurring_bills\n         WHERE user_id = $1 AND (active OR $2) AND archived_at IS NULL\n         ORDER BY due_day, lower(name), id",
   "describe": {
     "columns": [
       {
@@ -72,7 +72,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Bool"
       ]
     },
     "nullable": [
@@ -84,5 +85,5 @@
       false
     ]
   },
-  "hash": "986686cfe8e8a75b943c0e3eb5cf4e64bd770bcda60743c08a49c995a9eb096c"
+  "hash": "4a2c9d3cb4c5db52fbdfc443fd07258b57492fbce21bbd8ae09e3619c8fd370c"
 }
