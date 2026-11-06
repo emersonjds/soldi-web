@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id, t.cofrinho_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id,\n                  c.is_savings AS category_is_savings, c.target AS category_target,\n                  c.deadline AS category_deadline\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR t.category_id = $4)\n           ORDER BY t.date DESC, t.created_at DESC, t.id DESC",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id, t.cofrinho_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id,\n                  c.is_savings AS category_is_savings, c.target AS category_target,\n                  c.deadline AS category_deadline, t.series_id,\n                  s.position AS \"series_position!\", s.total AS \"series_total!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN LATERAL (\n               SELECT count(*) AS total, count(*) FILTER (WHERE (m.date, m.id) <= (t.date, t.id)) AS position\n               FROM transactions m WHERE m.user_id = t.user_id AND m.series_id = t.series_id\n           ) s ON true\n           WHERE t.user_id = $1 AND t.id = $2",
   "describe": {
     "columns": [
       {
@@ -178,13 +178,34 @@
             "name": "deadline"
           }
         }
+      },
+      {
+        "ordinal": 16,
+        "name": "series_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "series_id"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "series_position!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "series_total!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Date",
-        "Date",
         "Uuid"
       ]
     },
@@ -204,8 +225,11 @@
       true,
       false,
       true,
-      true
+      true,
+      true,
+      null,
+      null
     ]
   },
-  "hash": "6fdd322083b1ee1f2148859d9318a37a9970c1bb90fc06d49fd63cf7ee2fef5a"
+  "hash": "a2d277a577962e4b52ec37c6ffe12c9ffb6ad6da9ab3c1bfec411bfc81f3dbad"
 }
