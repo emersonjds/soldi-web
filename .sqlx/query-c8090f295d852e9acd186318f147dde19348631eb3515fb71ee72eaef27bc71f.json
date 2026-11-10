@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE recurring_bills\n         SET name = $3, amount = $4, due_day = $5, category_id = $6, active = $7,\n             updated_at = now()\n         WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n         RETURNING id, category_id, name, amount, due_day, active",
+  "query": "UPDATE recurring_bills\n         SET name = $3, amount = $4, due_day = $5, category_id = $6, active = $7,\n             active_since = CASE WHEN $7 AND NOT active\n                                 THEN (now() AT TIME ZONE 'America/Sao_Paulo')::date\n                                 ELSE active_since END,\n             updated_at = now()\n         WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n         RETURNING id, category_id, name, amount, due_day, active",
   "describe": {
     "columns": [
       {
@@ -90,5 +90,5 @@
       false
     ]
   },
-  "hash": "c73e39b29779d230dcd63743aa7f0b77b64b94f2a483a3c553a85d9315e3595b"
+  "hash": "c8090f295d852e9acd186318f147dde19348631eb3515fb71ee72eaef27bc71f"
 }
