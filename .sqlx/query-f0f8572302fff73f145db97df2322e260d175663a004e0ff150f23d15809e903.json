@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount, b.due_day\n         FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n         WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL\n         ORDER BY b.due_day, lower(b.name), b.id",
+  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount, b.due_day,\n                  (b.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS \"created_on!\"\n           FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n           WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL\n           ORDER BY b.due_day, lower(b.name), b.id",
   "describe": {
     "columns": [
       {
@@ -68,6 +68,12 @@
             "name": "due_day"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_on!",
+        "type_info": "Date",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -81,8 +87,9 @@
       false,
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "6a75c9333dfa086882ab96d67199367d0551801a856f00a9b309f4b7f48496c4"
+  "hash": "f0f8572302fff73f145db97df2322e260d175663a004e0ff150f23d15809e903"
 }
