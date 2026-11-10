@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount, b.due_day\n         FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n         WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL\n         ORDER BY b.due_day, lower(b.name), b.id",
+  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount, b.due_day,\n                  b.active_since\n           FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n           WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL\n           ORDER BY b.due_day, lower(b.name), b.id",
   "describe": {
     "columns": [
       {
@@ -68,6 +68,17 @@
             "name": "due_day"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "active_since",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "active_since"
+          }
+        }
       }
     ],
     "parameters": {
@@ -81,8 +92,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "6a75c9333dfa086882ab96d67199367d0551801a856f00a9b309f4b7f48496c4"
+  "hash": "d2d9ce395d5e4b3c9b46b161aacff875a8d1f664b4a9dc0b23e225f94cb66d7c"
 }
