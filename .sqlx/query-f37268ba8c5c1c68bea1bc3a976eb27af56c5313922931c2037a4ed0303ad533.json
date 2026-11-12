@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO transactions\n             (user_id, date, amount, kind, category_id, note, recurring_bill_id, cofrinho_id,\n              series_id, card_id, series_every)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
+  "query": "INSERT INTO transactions\n             (user_id, date, amount, kind, category_id, note, recurring_bill_id, cofrinho_id,\n              series_id, card_id, series_every, series_offset)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,13 @@
         "Uuid",
         "Uuid",
         "Uuid",
-        "Text"
+        "Text",
+        "Int2"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "8cfad8072696937bee6988fc9ba0116bc501e03bb3e42f8936ce3d4aa95770b3"
+  "hash": "f37268ba8c5c1c68bea1bc3a976eb27af56c5313922931c2037a4ed0303ad533"
 }
