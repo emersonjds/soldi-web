@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, category_id, name, amount, due_day, active FROM recurring_bills\n         WHERE user_id = $1 AND (active OR $2) AND archived_at IS NULL\n         ORDER BY due_day, lower(name), id",
+  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount AS \"amount!\", b.due_day,\n                  b.active_since\n           FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n           WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL AND b.closing_day IS NULL\n           ORDER BY b.due_day, lower(b.name), b.id",
   "describe": {
     "columns": [
       {
@@ -16,17 +16,6 @@
       },
       {
         "ordinal": 1,
-        "name": "category_id",
-        "type_info": "Uuid",
-        "origin": {
-          "Table": {
-            "table": "recurring_bills",
-            "name": "category_id"
-          }
-        }
-      },
-      {
-        "ordinal": 2,
         "name": "name",
         "type_info": "Text",
         "origin": {
@@ -37,8 +26,30 @@
         }
       },
       {
+        "ordinal": 2,
+        "name": "icon",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "icon"
+          }
+        }
+      },
+      {
         "ordinal": 3,
-        "name": "amount",
+        "name": "color",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "color"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount!",
         "type_info": "Numeric",
         "origin": {
           "Table": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "due_day",
         "type_info": "Int2",
         "origin": {
@@ -59,21 +70,20 @@
         }
       },
       {
-        "ordinal": 5,
-        "name": "active",
-        "type_info": "Bool",
+        "ordinal": 6,
+        "name": "active_since",
+        "type_info": "Date",
         "origin": {
           "Table": {
             "table": "recurring_bills",
-            "name": "active"
+            "name": "active_since"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid",
-        "Bool"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -81,9 +91,10 @@
       false,
       false,
       false,
+      true,
       false,
       false
     ]
   },
-  "hash": "4a2c9d3cb4c5db52fbdfc443fd07258b57492fbce21bbd8ae09e3619c8fd370c"
+  "hash": "abed1ec6dddfdfa149c8a7e84ec0715db16f7a61a8f3f425c723a08b0a18f266"
 }

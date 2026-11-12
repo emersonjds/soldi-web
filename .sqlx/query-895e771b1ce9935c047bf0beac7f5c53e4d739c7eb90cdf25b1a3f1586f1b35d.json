@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO recurring_bills (user_id, name, amount, due_day, category_id)\n         VALUES ($1, $2, $3, $4, $5)\n         RETURNING id, category_id, name, amount, due_day, active",
+  "query": "INSERT INTO recurring_bills (user_id, name, amount, due_day, category_id, closing_day)\n         VALUES ($1, $2, $3, $4, $5, $6)\n         RETURNING id, category_id, name, amount, due_day, active, closing_day",
   "describe": {
     "columns": [
       {
@@ -68,6 +68,17 @@
             "name": "active"
           }
         }
+      },
+      {
+        "ordinal": 6,
+        "name": "closing_day",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "closing_day"
+          }
+        }
       }
     ],
     "parameters": {
@@ -76,17 +87,19 @@
         "Text",
         "Numeric",
         "Int2",
-        "Uuid"
+        "Uuid",
+        "Int2"
       ]
     },
     "nullable": [
       false,
       false,
       false,
+      true,
       false,
       false,
-      false
+      true
     ]
   },
-  "hash": "da1001f1bf962beeae27ce1355e943670c399d842b79d356e929b3507cbfd614"
+  "hash": "895e771b1ce9935c047bf0beac7f5c53e4d739c7eb90cdf25b1a3f1586f1b35d"
 }
