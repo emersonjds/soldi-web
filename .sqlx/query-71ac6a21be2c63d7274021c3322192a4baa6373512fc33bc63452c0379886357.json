@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS (SELECT 1 FROM recurring_bills\n           WHERE user_id = $1 AND category_id = $2 AND active AND archived_at IS NULL) AS \"exists!\"",
+  "query": "SELECT EXISTS (SELECT 1 FROM categories\n           WHERE user_id = $1 AND id = $2 AND kind = 'bill') AS \"exists!\"",
   "describe": {
     "columns": [
       {
@@ -20,5 +20,5 @@
       null
     ]
   },
-  "hash": "87a8f6af3a856f7addadcd4a7ee99c17712b5ef1fd91b903c855dbb6424133a9"
+  "hash": "71ac6a21be2c63d7274021c3322192a4baa6373512fc33bc63452c0379886357"
 }
