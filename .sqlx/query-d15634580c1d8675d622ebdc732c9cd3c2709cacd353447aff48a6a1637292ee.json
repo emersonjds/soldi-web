@@ -1,16 +1,16 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT color FROM categories\n         WHERE user_id = $1 AND kind = $2 AND parent_id IS NULL AND archived_at IS NULL\n           AND id IS DISTINCT FROM $3",
+  "query": "SELECT DISTINCT kind AS \"kind!: CategoryKind\" FROM categories\n           WHERE user_id = $1 AND (id = $2 OR (parent_id = $2 AND archived_at IS NULL))",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "color",
+        "name": "kind!: CategoryKind",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "categories",
-            "name": "color"
+            "name": "kind"
           }
         }
       }
@@ -18,7 +18,6 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Text",
         "Uuid"
       ]
     },
@@ -26,5 +25,5 @@
       false
     ]
   },
-  "hash": "45f3ccb1f7243739a51dd46879af7644a8301088ad87e2fa3f1bac0b137a8c59"
+  "hash": "d15634580c1d8675d622ebdc732c9cd3c2709cacd353447aff48a6a1637292ee"
 }
