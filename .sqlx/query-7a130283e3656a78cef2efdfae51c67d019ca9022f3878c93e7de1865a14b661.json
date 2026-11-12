@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT DISTINCT ON (t.category_id) t.category_id, t.amount,\n                  EXTRACT(DAY FROM t.date)::int2 AS \"day!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           WHERE t.user_id = $1 AND c.kind = 'bill' AND t.series_id IS NOT NULL AND t.date > $2\n           ORDER BY t.category_id, t.date",
+  "query": "SELECT DISTINCT ON (t.category_id) t.category_id, t.amount,\n                  EXTRACT(DAY FROM t.date)::int2 AS \"day!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE t.user_id = $1 AND c.kind = 'bill' AND t.series_id IS NOT NULL AND t.date > $2\n             AND (c.is_savings OR COALESCE(p.is_savings, false))\n           ORDER BY t.category_id, t.date, t.created_at, t.id",
   "describe": {
     "columns": [
       {
@@ -44,5 +44,5 @@
       null
     ]
   },
-  "hash": "988875d387de91b6120ce1b13230c8755a222ee6d639cda2f05e4ff4dfdec390"
+  "hash": "7a130283e3656a78cef2efdfae51c67d019ca9022f3878c93e7de1865a14b661"
 }
