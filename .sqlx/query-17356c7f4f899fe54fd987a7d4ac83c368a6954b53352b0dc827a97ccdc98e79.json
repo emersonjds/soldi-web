@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id AS \"category_id!\", c.name AS \"name!\", c.icon AS \"icon!\",\n                  c.color AS \"color!\", c.target, c.deadline, c.is_savings AS \"parent!\",\n                  COALESCE((SELECT SUM(t.amount) FROM transactions t\n                            WHERE t.user_id = $1 AND t.category_id = c.id AND t.date >= $2), 0)\n                  - COALESCE((SELECT SUM(t.amount) FROM transactions t\n                              WHERE t.user_id = $1 AND t.cofrinho_id = c.id AND t.date >= $2), 0)\n                  AS \"balance!\"\n           FROM categories c LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE c.user_id = $1 AND c.kind = 'bill' AND c.archived_at IS NULL\n             AND (c.is_savings OR COALESCE(p.is_savings, false))",
+  "query": "INSERT INTO categories (user_id, name, kind, icon, color, parent_id, target, deadline, note)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                     target, deadline",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "category_id!",
+        "name": "id",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "name!",
+        "name": "name",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +27,18 @@
       },
       {
         "ordinal": 2,
-        "name": "icon!",
+        "name": "kind: CategoryKind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "icon",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -37,8 +48,8 @@
         }
       },
       {
-        "ordinal": 3,
-        "name": "color!",
+        "ordinal": 4,
+        "name": "color",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -48,30 +59,19 @@
         }
       },
       {
-        "ordinal": 4,
-        "name": "target",
-        "type_info": "Numeric",
-        "origin": {
-          "Table": {
-            "table": "categories",
-            "name": "target"
-          }
-        }
-      },
-      {
         "ordinal": 5,
-        "name": "deadline",
-        "type_info": "Date",
+        "name": "parent_id",
+        "type_info": "Uuid",
         "origin": {
           "Table": {
             "table": "categories",
-            "name": "deadline"
+            "name": "parent_id"
           }
         }
       },
       {
         "ordinal": 6,
-        "name": "parent!",
+        "name": "is_savings",
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -82,15 +82,38 @@
       },
       {
         "ordinal": 7,
-        "name": "balance!",
+        "name": "target",
         "type_info": "Numeric",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "deadline",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "deadline"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Date"
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Numeric",
+        "Date",
+        "Text"
       ]
     },
     "nullable": [
@@ -98,11 +121,12 @@
       false,
       false,
       false,
-      true,
+      false,
       true,
       false,
-      null
+      true,
+      true
     ]
   },
-  "hash": "3ddc8c79320c99ffef75cf9f1566ce64658b6d994abe986a0d1731dc5b10b210"
+  "hash": "17356c7f4f899fe54fd987a7d4ac83c368a6954b53352b0dc827a97ccdc98e79"
 }
