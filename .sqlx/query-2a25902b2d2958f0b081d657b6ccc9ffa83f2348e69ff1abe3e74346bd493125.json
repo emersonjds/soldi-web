@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT date, kind AS \"kind: CategoryKind\", cofrinho_id IS NOT NULL AS \"withdrawn!\",\n                  SUM(amount) AS \"amount!\"\n           FROM transactions\n           WHERE user_id = $1 AND date BETWEEN $2 AND $3\n           GROUP BY date, kind, cofrinho_id IS NOT NULL",
+  "query": "SELECT date, kind AS \"kind: CategoryKind\", cofrinho_id IS NOT NULL AS \"withdrawn!\",\n                  card_id, SUM(amount) AS \"amount!\"\n           FROM transactions\n           WHERE user_id = $1 AND date <= $3\n             AND (date >= $2 OR (card_id IS NOT NULL AND date >= $4))\n           GROUP BY date, kind, cofrinho_id IS NOT NULL, card_id",
   "describe": {
     "columns": [
       {
@@ -33,6 +33,17 @@
       },
       {
         "ordinal": 3,
+        "name": "card_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "card_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "amount!",
         "type_info": "Numeric",
         "origin": "Expression"
@@ -42,6 +53,7 @@
       "Left": [
         "Uuid",
         "Date",
+        "Date",
         "Date"
       ]
     },
@@ -49,8 +61,9 @@
       false,
       false,
       null,
+      true,
       null
     ]
   },
-  "hash": "11e8ae81d0b9a8b14040dc6691926c83b161b0697258d616cbaaf0df8410c8dc"
+  "hash": "2a25902b2d2958f0b081d657b6ccc9ffa83f2348e69ff1abe3e74346bd493125"
 }
