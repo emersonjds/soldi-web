@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO recurring_bills (user_id, name, amount, due_day, category_id, closing_day)\n         VALUES ($1, $2, $3, $4, $5, $6)\n         RETURNING id, category_id, name, amount, due_day,\n                   (last_month IS NULL OR installments IS NOT NULL) AS \"active!\", closing_day,\n                   last_month, installments",
+  "query": "UPDATE recurring_bills\n         SET name = $3, amount = $4, due_day = $5, category_id = $6, closing_day = $7,\n             last_month = $8, installments = $10,\n             active_since = CASE WHEN $9 THEN (now() AT TIME ZONE 'America/Sao_Paulo')::date\n                                 ELSE active_since END,\n             updated_at = now()\n         WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n         RETURNING id, category_id, name, amount, due_day,\n                   (last_month IS NULL OR installments IS NOT NULL) AS \"active!\", closing_day,\n                   last_month, installments",
   "describe": {
     "columns": [
       {
@@ -101,10 +101,14 @@
     "parameters": {
       "Left": [
         "Uuid",
+        "Uuid",
         "Text",
         "Numeric",
         "Int2",
         "Uuid",
+        "Int2",
+        "Date",
+        "Bool",
         "Int2"
       ]
     },
@@ -120,5 +124,5 @@
       true
     ]
   },
-  "hash": "98e9691d766c650da33098df4a280139e649ecca2834564a6f1d4a5f0ff060bd"
+  "hash": "bde2a6aa913d1d8e1aac91b94ba1837be43aeab9d41aa11e4906da9b94e00189"
 }
