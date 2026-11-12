@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\" FROM users WHERE id = $1",
+  "query": "SELECT id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\", email_verified_at IS NOT NULL AS \"email_verified!\", password_hash\n           FROM users WHERE email = $1::text::citext",
   "describe": {
     "columns": [
       {
@@ -42,11 +42,28 @@
         "name": "tour_seen!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "email_verified!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "password_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "password_hash"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Text"
       ]
     },
     "nullable": [
@@ -54,8 +71,10 @@
       null,
       false,
       null,
-      null
+      null,
+      null,
+      true
     ]
   },
-  "hash": "d9caf91c756b25b2f48e6df55e6e90ec7aee4b28c0d9b6d1b672c97197764222"
+  "hash": "22d2a1bfe0fa5341633837a0607e60668ee9bbaa1038ff055c5280a8e16c786c"
 }

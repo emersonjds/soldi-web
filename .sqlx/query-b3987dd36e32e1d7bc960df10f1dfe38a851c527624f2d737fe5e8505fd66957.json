@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO users (email, name, password_hash) VALUES ($1::text, $2, $3)\n           RETURNING id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\"",
+  "query": "SELECT id, email::text AS \"email!\", name, onboarded_at IS NOT NULL AS \"onboarded!\", tour_seen_at IS NOT NULL AS \"tour_seen!\", email_verified_at IS NOT NULL AS \"email_verified!\" FROM users WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -42,13 +42,17 @@
         "name": "tour_seen!",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "email_verified!",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "Text",
-        "Text"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -56,8 +60,9 @@
       null,
       false,
       null,
+      null,
       null
     ]
   },
-  "hash": "6274fd809be243aa6d5ab7451efdbe21b312479777f2119a6e6a15b5e91f31a7"
+  "hash": "b3987dd36e32e1d7bc960df10f1dfe38a851c527624f2d737fe5e8505fd66957"
 }
