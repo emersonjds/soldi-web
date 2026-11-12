@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT date FROM transactions WHERE user_id = $1 AND series_id = $2\n         ORDER BY date DESC, id DESC LIMIT 2",
+  "query": "SELECT date FROM transactions WHERE user_id = $1 AND series_id = $2\n         ORDER BY date DESC, id DESC LIMIT 4",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "43542a07849e5239dccb41995b4b7d1dee0bc8a6239cddddb29954c9c9c3ccb4"
+  "hash": "201161af9d5aeb88aec0391c0c1f13bc1529a61d53794767040e8d9315efad44"
 }

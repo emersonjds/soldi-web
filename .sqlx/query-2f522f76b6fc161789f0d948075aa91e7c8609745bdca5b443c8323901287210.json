@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id, t.cofrinho_id, t.card_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id,\n                  c.is_savings AS category_is_savings, c.target AS category_target,\n                  c.deadline AS category_deadline, t.series_id,\n                  s.position AS \"series_position!\", s.total AS \"series_total!\",\n                  s.last_date AS series_last_date\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN LATERAL (\n               SELECT count(*) AS total, max(m.date) AS last_date, count(*) FILTER (WHERE (m.date, m.id) <= (t.date, t.id)) AS position\n               FROM transactions m WHERE m.user_id = t.user_id AND m.series_id = t.series_id\n           ) s ON true\n           WHERE t.user_id = $1 AND t.id = $2",
+  "query": "SELECT t.id, t.date, t.amount, t.kind AS \"kind: CategoryKind\", t.note,\n                  t.recurring_bill_id, t.cofrinho_id, t.card_id,\n                  c.id AS category_id, c.name AS category_name,\n                  c.kind AS \"category_kind: CategoryKind\", c.icon AS category_icon,\n                  c.color AS category_color, c.parent_id AS category_parent_id,\n                  c.is_savings AS category_is_savings, c.target AS category_target,\n                  c.deadline AS category_deadline, t.series_id,\n                  s.position AS \"series_position!\", s.total AS \"series_total!\",\n                  s.last_date AS series_last_date, t.series_every AS \"series_every: RepeatEvery\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN LATERAL (\n               SELECT count(*) AS total, max(m.date) AS last_date, count(*) FILTER (WHERE (m.date, m.id) <= (t.date, t.id)) AS position\n               FROM transactions m WHERE m.user_id = t.user_id AND m.series_id = t.series_id\n           ) s ON true\n           WHERE t.user_id = $1 AND t.id = $2",
   "describe": {
     "columns": [
       {
@@ -218,6 +218,17 @@
         "name": "series_last_date",
         "type_info": "Date",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "series_every: RepeatEvery",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "series_every"
+          }
+        }
       }
     ],
     "parameters": {
@@ -247,8 +258,9 @@
       true,
       null,
       null,
-      null
+      null,
+      true
     ]
   },
-  "hash": "e7ffba4b29a492a73e30b9134b9bc6c4533c2adfdbe5558d2883ce7f1e8e5a6b"
+  "hash": "2f522f76b6fc161789f0d948075aa91e7c8609745bdca5b443c8323901287210"
 }
