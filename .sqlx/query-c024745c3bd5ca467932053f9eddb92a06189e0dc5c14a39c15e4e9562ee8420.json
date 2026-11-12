@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE recurring_bills\n         SET name = $3, amount = $4, due_day = $5, category_id = $6, active = $7, closing_day = $8,\n             active_since = CASE WHEN $7 AND NOT active\n                                 THEN (now() AT TIME ZONE 'America/Sao_Paulo')::date\n                                 ELSE active_since END,\n             updated_at = now()\n         WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n         RETURNING id, category_id, name, amount, due_day, active, closing_day",
+  "query": "SELECT id, category_id, name, amount, due_day,\n                  (last_month IS NULL OR installments IS NOT NULL) AS \"active!\", closing_day,\n                  last_month, installments\n         FROM recurring_bills\n         WHERE user_id = $1 AND archived_at IS NULL\n           AND ($2 OR last_month IS NULL OR last_month >= $3)\n         ORDER BY due_day, lower(name), id",
   "describe": {
     "columns": [
       {
@@ -60,14 +60,9 @@
       },
       {
         "ordinal": 5,
-        "name": "active",
+        "name": "active!",
         "type_info": "Bool",
-        "origin": {
-          "Table": {
-            "table": "recurring_bills",
-            "name": "active"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 6,
@@ -79,18 +74,35 @@
             "name": "closing_day"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "last_month",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "last_month"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "installments",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "installments"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Text",
-        "Numeric",
-        "Int2",
-        "Uuid",
         "Bool",
-        "Int2"
+        "Date"
       ]
     },
     "nullable": [
@@ -99,9 +111,11 @@
       false,
       true,
       false,
-      false,
+      null,
+      true,
+      true,
       true
     ]
   },
-  "hash": "0eadd212b4585ce387f806c5f17dd05cf327a710ceefab8c44f42c7acd613419"
+  "hash": "c024745c3bd5ca467932053f9eddb92a06189e0dc5c14a39c15e4e9562ee8420"
 }

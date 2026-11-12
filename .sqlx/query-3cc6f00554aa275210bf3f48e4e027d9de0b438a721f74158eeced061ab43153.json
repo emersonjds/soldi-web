@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, category_id, name, amount, due_day, active, closing_day FROM recurring_bills\n         WHERE user_id = $1 AND id = $2 AND closing_day IS NOT NULL",
+  "query": "SELECT id, category_id, name, amount, due_day,\n                  (last_month IS NULL OR installments IS NOT NULL) AS \"active!\", closing_day,\n                  last_month, installments\n         FROM recurring_bills\n         WHERE user_id = $1 AND id = $2 AND archived_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -60,14 +60,9 @@
       },
       {
         "ordinal": 5,
-        "name": "active",
+        "name": "active!",
         "type_info": "Bool",
-        "origin": {
-          "Table": {
-            "table": "recurring_bills",
-            "name": "active"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 6,
@@ -77,6 +72,28 @@
           "Table": {
             "table": "recurring_bills",
             "name": "closing_day"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "last_month",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "last_month"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "installments",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "installments"
           }
         }
       }
@@ -93,9 +110,11 @@
       false,
       true,
       false,
-      false,
+      null,
+      true,
+      true,
       true
     ]
   },
-  "hash": "6a338cfa87752a7cef30d1baad8b2c2e10146c13082a7aa7eb9a85d8b65050ba"
+  "hash": "3cc6f00554aa275210bf3f48e4e027d9de0b438a721f74158eeced061ab43153"
 }
