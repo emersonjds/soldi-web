@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END,\n               target = CASE WHEN $8 THEN $9 ELSE target END,\n               deadline = CASE WHEN $10 THEN $11 ELSE deadline END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                     target, deadline",
+  "query": "UPDATE categories\n           SET name = COALESCE($3, name), icon = COALESCE($4, icon), color = COALESCE($5, color),\n               parent_id = CASE WHEN $6 THEN $7 ELSE parent_id END,\n               target = CASE WHEN $8 THEN $9 ELSE target END,\n               deadline = CASE WHEN $10 THEN $11 ELSE deadline END,\n               note = CASE WHEN $12 THEN $13 ELSE note END, updated_at = now()\n           WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           RETURNING id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                     target, deadline",
   "describe": {
     "columns": [
       {
@@ -115,7 +115,9 @@
         "Bool",
         "Numeric",
         "Bool",
-        "Date"
+        "Date",
+        "Bool",
+        "Text"
       ]
     },
     "nullable": [
@@ -130,5 +132,5 @@
       true
     ]
   },
-  "hash": "2de3e17b6aefec08fc3eccc0e359992381d46780c08cb1080bde250f1a8c0662"
+  "hash": "67144a3f84d24ac3a054936c47921c1db15b0eda8e8e855548a0cff109db05a3"
 }

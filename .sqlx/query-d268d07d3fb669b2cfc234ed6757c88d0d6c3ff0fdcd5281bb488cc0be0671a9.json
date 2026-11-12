@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE settings\n         SET opening_balance = $2, opening_date = $3, tier_red = $4, tier_zero = $5,\n             tier_yellow = $6, tier_green = $7, currency = $8, updated_at = now()\n         WHERE user_id = $1\n         RETURNING opening_balance, opening_date, tier_red, tier_zero, tier_yellow, tier_green,\n                   currency AS \"currency: Currency\"",
+  "query": "UPDATE settings\n         SET opening_balance = $2, opening_date = $3, tier_red = $4, tier_zero = $5,\n             tier_yellow = $6, tier_green = $7, currency = $8, savings_target_pct = $9,\n             updated_at = now()\n         WHERE user_id = $1\n         RETURNING opening_balance, opening_date, tier_red, tier_zero, tier_yellow, tier_green,\n                   currency AS \"currency: Currency\", savings_target_pct",
   "describe": {
     "columns": [
       {
@@ -79,6 +79,17 @@
             "name": "currency"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "savings_target_pct",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "settings",
+            "name": "savings_target_pct"
+          }
+        }
       }
     ],
     "parameters": {
@@ -90,7 +101,8 @@
         "Numeric",
         "Numeric",
         "Numeric",
-        "Bpchar"
+        "Bpchar",
+        "Numeric"
       ]
     },
     "nullable": [
@@ -100,8 +112,9 @@
       false,
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "fd4114541df1f769b2b5d5e76637df3e7f3f38d320b05fca75d8a350e27da9d2"
+  "hash": "d268d07d3fb669b2cfc234ed6757c88d0d6c3ff0fdcd5281bb488cc0be0671a9"
 }
