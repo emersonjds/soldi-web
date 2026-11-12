@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                  target, deadline\n           FROM categories WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           FOR SHARE",
+  "query": "SELECT id, name, kind AS \"kind: CategoryKind\", icon, color, parent_id, is_savings,\n                  target, deadline\n           FROM categories WHERE user_id = $1 AND id = $2 AND archived_at IS NULL\n           FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -121,5 +121,5 @@
       true
     ]
   },
-  "hash": "5b7ebdfae6082b34eb2c43b3579b31341d068ffdf279d1d285f56395840f8fc1"
+  "hash": "0b08e47690173a2121f65f38f1e389dedaae308b815aa87d9576384766ff5a14"
 }
