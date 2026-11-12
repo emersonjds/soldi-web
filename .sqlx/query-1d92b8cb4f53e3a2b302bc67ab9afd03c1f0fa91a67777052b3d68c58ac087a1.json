@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount AS \"amount!\", b.due_day,\n                  b.active_since\n           FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n           WHERE b.user_id = $1 AND b.active AND b.archived_at IS NULL AND b.closing_day IS NULL\n           ORDER BY b.due_day, lower(b.name), b.id",
+  "query": "SELECT b.id, b.name, c.icon, c.color, b.amount, b.due_day, b.closing_day,\n                  b.active_since\n           FROM recurring_bills b JOIN categories c ON c.user_id = b.user_id AND c.id = b.category_id\n           WHERE b.user_id = $1\n             AND ((b.active AND b.archived_at IS NULL) OR b.closing_day IS NOT NULL)\n           ORDER BY b.due_day, lower(b.name), b.id",
   "describe": {
     "columns": [
       {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "amount!",
+        "name": "amount",
         "type_info": "Numeric",
         "origin": {
           "Table": {
@@ -71,6 +71,17 @@
       },
       {
         "ordinal": 6,
+        "name": "closing_day",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "closing_day"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "active_since",
         "type_info": "Date",
         "origin": {
@@ -93,8 +104,9 @@
       false,
       true,
       false,
+      true,
       false
     ]
   },
-  "hash": "abed1ec6dddfdfa149c8a7e84ec0715db16f7a61a8f3f425c723a08b0a18f266"
+  "hash": "1d92b8cb4f53e3a2b302bc67ab9afd03c1f0fa91a67777052b3d68c58ac087a1"
 }
