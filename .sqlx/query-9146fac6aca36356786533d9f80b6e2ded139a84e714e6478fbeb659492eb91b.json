@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id AS category_id, c.name, c.icon, c.color, c.kind AS \"kind: CategoryKind\",\n                  date_trunc('month', t.date::timestamp)::date AS \"month!\",\n                  SUM(t.amount) AS \"amount!\", c.parent_id,\n                  COALESCE(p.name, c.name) AS \"group_name!\", COALESCE(p.icon, c.icon) AS \"group_icon!\",\n                  COALESCE(p.color, c.color) AS \"group_color!\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3 AND t.cofrinho_id IS NULL\n           GROUP BY c.id, p.id, date_trunc('month', t.date::timestamp)",
+  "query": "SELECT c.id AS category_id, c.name, c.icon, c.color, c.kind AS \"kind: CategoryKind\",\n                  date_trunc('month', t.date::timestamp)::date AS \"month!\",\n                  SUM(t.amount) AS \"amount!\", c.parent_id,\n                  COALESCE(p.name, c.name) AS \"group_name!\", COALESCE(p.icon, c.icon) AS \"group_icon!\",\n                  COALESCE(p.color, c.color) AS \"group_color!\",\n                  COALESCE(p.kind, c.kind) AS \"group_kind!: CategoryKind\"\n           FROM transactions t JOIN categories c ON c.user_id = t.user_id AND c.id = t.category_id\n           LEFT JOIN categories p ON p.user_id = c.user_id AND p.id = c.parent_id\n           WHERE t.user_id = $1 AND t.date BETWEEN $2 AND $3 AND t.cofrinho_id IS NULL\n           GROUP BY c.id, p.id, date_trunc('month', t.date::timestamp)",
   "describe": {
     "columns": [
       {
@@ -98,6 +98,12 @@
         "name": "group_color!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "group_kind!: CategoryKind",
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -118,8 +124,9 @@
       true,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "cf14c2925e65374fa9a11c4c0e8a76bb4288c4c192c508020c82d8f1075470a8"
+  "hash": "9146fac6aca36356786533d9f80b6e2ded139a84e714e6478fbeb659492eb91b"
 }
