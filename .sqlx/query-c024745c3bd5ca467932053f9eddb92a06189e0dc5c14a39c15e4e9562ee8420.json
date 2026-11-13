@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, category_id, name, amount, due_day, active, closing_day FROM recurring_bills\n         WHERE user_id = $1 AND (active OR $2) AND archived_at IS NULL\n         ORDER BY due_day, lower(name), id",
+  "query": "SELECT id, category_id, name, amount, due_day,\n                  (last_month IS NULL OR installments IS NOT NULL) AS \"active!\", closing_day,\n                  last_month, installments\n         FROM recurring_bills\n         WHERE user_id = $1 AND archived_at IS NULL\n           AND ($2 OR last_month IS NULL OR last_month >= $3)\n         ORDER BY due_day, lower(name), id",
   "describe": {
     "columns": [
       {
@@ -60,14 +60,9 @@
       },
       {
         "ordinal": 5,
-        "name": "active",
+        "name": "active!",
         "type_info": "Bool",
-        "origin": {
-          "Table": {
-            "table": "recurring_bills",
-            "name": "active"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 6,
@@ -79,12 +74,35 @@
             "name": "closing_day"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "last_month",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "last_month"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "installments",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recurring_bills",
+            "name": "installments"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
         "Uuid",
-        "Bool"
+        "Bool",
+        "Date"
       ]
     },
     "nullable": [
@@ -93,9 +111,11 @@
       false,
       true,
       false,
-      false,
+      null,
+      true,
+      true,
       true
     ]
   },
-  "hash": "04e4ed4c8e5e4e8308350c0eb712da5f2520dc8b60d2b39f866c01bf343f0f87"
+  "hash": "c024745c3bd5ca467932053f9eddb92a06189e0dc5c14a39c15e4e9562ee8420"
 }
