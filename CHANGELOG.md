@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.83.1
+
+- The production smoke marks the welcome tour seen after signing in, so it works with a freshly created smoke account.
+
 ## 0.83.0
 
 - `/version.json` serves the web release version, and the production smoke waits for it instead of the API's `/api/health` version, which failed every tag since the cutover.
