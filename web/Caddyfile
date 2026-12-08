@@ -1,4 +1,4 @@
-# D64: the Next.js export and /api behind one origin; parity with crates/soldi-server (web.rs, lib.rs). Rules: SOL-219.
+# D64: the Next.js export and /api behind one origin. Rules: SOL-219.
 {
 	admin off
 	auto_https off
