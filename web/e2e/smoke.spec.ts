@@ -39,6 +39,7 @@ test("signs in, switches months both ways, launches a Diário and deletes it", {
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).not.toHaveURL(/\/entrar/);
+  await page.request.post("/api/me/tour-seen");
 
   await page.goto("/mes");
   const switcher = page.getByRole("group", { name: "Mês" }).first();
