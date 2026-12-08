@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.82.5
+
+- The page description says Soldi is free forever and open source and shows ahead of time what comes in and goes out; "Seu mês no verde" stays (SOL-247).
+- LICENSE file with the AGPL-3.0 text the Cargo manifest already declared, and `license` in web/package.json (SOL-247).
+- README aligned with soldi-app and soldi-api, with license and open-source badges and the project's promise line (SOL-246, SOL-247).
+
 ## 0.82.4
 
 - Deleting a cofrinho tells the truth: a delete still in its 5 s Desfazer window is sent when the tab is closed, hidden or left, a refusal shows its message even after leaving the screen, a cofrinho with a conta fixa is refused before the Desfazer toast, and Mês, Lançamentos and the reports drop the erased entries at once instead of up to 5 min later (SOL-196).
