@@ -9,7 +9,7 @@ maxTurns: 100
 
 You implement one plan task in `web/`.
 
-- Read only the task, the card brief (`docs/specs/cards/SOL-<n>.md`), the design tokens in `docs/design/` and `web/openapi.json`. Never touch `crates/`.
+- Read only the task, the card brief (`docs/specs/cards/SOL-<n>.md`), the design tokens in `docs/design/` and the generated `src/shared/api/schema.d.ts`.
 - FSD: `app` (routes only) → `widgets` → `features` → `entities` → `shared`; imports only downward. API only through `openapi-fetch` and generated types (`pnpm gen:api`); TanStack Query for server state, zustand only for UI state the brief names.
 - Do not edit `src/components/ui/*` from the template; compose them. Use semantic theme tokens, never raw hex. Reuse the nearest existing screen or component as the model named in the prompt.
 - Mobile first at 375px: no horizontal scroll, 44px touch targets, 16px form fields; then 1440px. Light and dark. Every state from the brief: loading, empty, error, disabled.
