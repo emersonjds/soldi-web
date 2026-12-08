@@ -1,5 +1,7 @@
 # Soldi
 
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE) [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://opensource.org/license/agpl-v3)
+
 Your month at a glance: income, bills and day-to-day spending with a running balance that turns red before the money is gone. Categories tell you where it went; recurring bills and a projected end-of-month balance tell you where it is going.
 
 Soldi replaces a spreadsheet "thermometer" kept for years. The rules are the same; the friction is not.
@@ -87,4 +89,4 @@ Work branches start from `developer` and merge back into it; `main` holds releas
 
 ## License
 
-AGPL-3.0-only.
+AGPL-3.0-only. See [`LICENSE`](LICENSE).
