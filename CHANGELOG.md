@@ -11,7 +11,7 @@ versions. This file covers the server and the web app together.
 
 - The page description says Soldi is free forever and open source and shows ahead of time what comes in and goes out; "Seu mês no verde" stays (SOL-247).
 - LICENSE file with the AGPL-3.0 text the Cargo manifest already declared, and `license` in web/package.json (SOL-247).
-- README aligned with soldi-api and soldi-web's siblings, with license and open-source badges and the project's promise line (SOL-246, SOL-247).
+- README aligned with soldi-app and soldi-api, with license and open-source badges and the project's promise line (SOL-246, SOL-247).
 
 ## 0.82.4
 
