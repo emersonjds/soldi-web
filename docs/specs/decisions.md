@@ -18,9 +18,13 @@ Copy in Portuguese, `Intl.NumberFormat("pt-BR", { currency: "BRL" })`. No i18n l
 
 axum 0.8 + sqlx 0.9 + PostgreSQL, vertical slices (`domain`, `repo`, `service`, `handler`), utoipa OpenAPI, `crates/` + `web/` in one repo, one Railway deploy. Kotlin/Spring Boot and a separate API repo were considered and dropped by the owner.
 
+Update (2026-12-08, SOL-223): superseded by D62; the Rust server is deleted from this repository.
+
 ## D5 — Next.js static export served by the axum binary (2026-11-05, owner picked option A)
 
 `web/` is `next-shadcn-admin-dashboard` with `output: "export"`; the server serves `web/out` at `/` and answers `/api/*`. Trade-off: no SSR or server components with data; a logged-in dashboard does not need them. Alternatives: Next as a separate service (two deploys, CORS, cross-site cookie) and a Vite SPA port (throws the template away).
+
+Update (2026-12-08, SOL-223): superseded by D62; the Rust server is deleted from this repository.
 
 ## D6 — Session cookie, argon2id, no JWT (2026-11-05, architect)
 
