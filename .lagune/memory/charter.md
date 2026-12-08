@@ -70,7 +70,7 @@ Always send security headers on every response: HSTS, frame denial, no MIME snif
 
 ### XII. Dependencies and the delivery pipeline are pinned and watched
 
-Always install from frozen lockfiles, pin CI actions and base images by digest, run the production image as a non-root user, and check both Rust and web dependencies for known advisories in CI. Never ship a build tool or unused package as a runtime dependency.
+Always install from frozen lockfiles, pin CI actions and base images by digest, run the production image as a non-root user, and check the web dependencies for known advisories in CI. Never ship a build tool or unused package as a runtime dependency.
 
 - Why: most breaches through software arrive in someone else's code; pinning stops silent swaps, and checking advisories catches known holes before users meet them.
 
@@ -102,7 +102,7 @@ A control is held even when a reason to skip it feels reasonable:
 ## Governance
 
 - This charter guides every security decision in each Lagune phase, and every change to it is reviewed and approved by the maintainer (Emerson Silva). Product and architecture decisions that touch a principle are recorded in `docs/specs/decisions.md`, and a decision that conflicts with a principle amends this charter first.
-- It holds only what a deterministic check cannot capture, so it never repeats a control that linters or automated tools already enforce (sqlx compile-time checked queries, `unsafe_code = "forbid"`, `cargo deny`, Biome, typecheck).
+- It holds only what a deterministic check cannot capture, so it never repeats a control that linters or automated tools already enforce (`pnpm audit`, Biome, typecheck).
 - Amendments follow semantic versioning: MAJOR when a principle is removed or redefined, MINOR when one is added or materially expanded, PATCH for wording.
 
 Version: 1.0.0 | Ratified: 2026-11-14
