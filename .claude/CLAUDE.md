@@ -2,7 +2,7 @@
 
 Personal-finance thermometer: a web product that replaces the owner's `Termômetro.xlsx` (daily income, bills and day-to-day spending, a running balance colored by tier, month performance, savings) and adds categories, recurring bills and a projected end-of-month balance. Multi-user, pt-BR, BRL. Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
 
-**Backend migration (D62, epic SOL-200):** the Rust server in `crates/` is being rewritten in `../soldi-api` (Node.js, Fastify, Drizzle). It keeps serving production until the cutover (SOL-221) and is deleted afterwards (SOL-223). Meanwhile: no contract or schema change unless unavoidable, and an unavoidable migration is re-pulled into soldi-api the same day. Sibling repositories: `soldi-api`, `soldi-app`.
+**Backend migration (D62, epic SOL-200):** the Rust server in `crates/` is being rewritten in `../soldi-api` (Node.js, Fastify, Drizzle). Production runs soldi-api since the cutover (SOL-221); the Rust server stays only as the rollback target until it is deleted (SOL-223). Meanwhile: no contract or schema change unless unavoidable, and an unavoidable migration is re-pulled into soldi-api the same day. Sibling repositories: `soldi-api`, `soldi-app`.
 
 ## Backlog: cards live in santi
 
