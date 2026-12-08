@@ -1,5 +1,5 @@
 // D40/D64: prints the Caddy header line for the page CSP, with every inline <script> of the export hashed.
-// Same extraction as `inline_scripts` in crates/soldi-server/src/web.rs. Usage: node scripts/csp-hashes.mjs out
+// Usage: node scripts/csp-hashes.mjs out
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

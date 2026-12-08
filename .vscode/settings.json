@@ -10,20 +10,14 @@
   "[json]": { "editor.defaultFormatter": "biomejs.biome" },
   "[jsonc]": { "editor.defaultFormatter": "biomejs.biome" },
   "[css]": { "editor.defaultFormatter": "biomejs.biome" },
-  "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer" },
   "biome.configurationPath": "web/biome.json",
-  "rust-analyzer.check.command": "clippy",
-  "rust-analyzer.check.extraArgs": ["--workspace", "--all-targets", "--", "-D", "warnings"],
-  "rust-analyzer.cargo.extraEnv": { "SQLX_OFFLINE": "true" },
   "files.eol": "\n",
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
   "search.exclude": {
     "**/node_modules": true,
-    "**/target": true,
     "web/out": true,
     "web/.next": true,
-    "web/coverage": true,
-    ".sqlx": true
+    "web/coverage": true
   }
 }
