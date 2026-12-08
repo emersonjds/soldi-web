@@ -98,7 +98,7 @@ const pairs = (names: string[]) => names.flatMap((name, index) => names.slice(in
 const hex = (name: string) => palette.get(name) ?? "";
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => `cat-${from + index}`);
 
-/** A new account's Diário holds 15 categories painted cat-1..cat-15 (crates/soldi-server/src/categories/domain.rs). */
+/** A new account's Diário holds 15 categories painted cat-1..cat-15. */
 const SEEDED_KIND = range(1, 15);
 
 describe("category palette", () => {
