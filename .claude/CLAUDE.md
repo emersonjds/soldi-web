@@ -2,7 +2,7 @@
 
 Personal-finance thermometer: a web product that replaces the owner's `Termômetro.xlsx` (daily income, bills and day-to-day spending, a running balance colored by tier, month performance, savings) and adds categories, recurring bills and a projected end-of-month balance. Multi-user, pt-BR, BRL. Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
 
-**Backend migration (D62, epic SOL-200):** the Rust server in `crates/` is being rewritten in `../soldi-api` (Node.js, Fastify, Drizzle). It keeps serving production until the cutover (SOL-221) and is deleted afterwards (SOL-223). Meanwhile: no contract or schema change unless unavoidable, and an unavoidable migration is re-pulled into soldi-api the same day. Sibling repositories: `soldi-api`, `soldi-app`.
+**Backend migration (D62, epic SOL-200):** the Rust server in `crates/` is being rewritten in `../soldi-api` (Node.js, Fastify, Drizzle). Production runs soldi-api since the cutover (SOL-221); the Rust server stays only as the rollback target until it is deleted (SOL-223). Meanwhile: no contract or schema change unless unavoidable, and an unavoidable migration is re-pulled into soldi-api the same day. Sibling repositories: `soldi-api`, `soldi-app`.
 
 ## Backlog: cards live in santi
 
@@ -47,3 +47,7 @@ Personal-finance thermometer: a web product that replaces the owner's `Termômet
 - Review: `qa` for auth, migration, contract, user isolation or > 200 lines; `pixel` only when a token or component is new. Small post-review fixes are done by the orchestrating session, not by a new agent.
 - Models: `opus` for code that lands in the repo and adversarial review; `sonnet` for briefs, votes, copy, docs and screenshots; `haiku` for mechanical diffs. Never Fable in a subagent.
 - No waiting turns: the orchestrator answers only when a result arrives.
+
+# Compact instructions
+
+When compacting, keep: the active card key and its acceptance criteria, the current branch and its last commits, decisions made in this session and why, files touched, and open test or build failures. Drop raw tool output, file contents already committed, and exploration that led nowhere.
