@@ -47,3 +47,7 @@ Personal-finance thermometer: a web product that replaces the owner's `Termômet
 - Review: `qa` for auth, migration, contract, user isolation or > 200 lines; `pixel` only when a token or component is new. Small post-review fixes are done by the orchestrating session, not by a new agent.
 - Models: `opus` for code that lands in the repo and adversarial review; `sonnet` for briefs, votes, copy, docs and screenshots; `haiku` for mechanical diffs. Never Fable in a subagent.
 - No waiting turns: the orchestrator answers only when a result arrives.
+
+# Compact instructions
+
+When compacting, keep: the active card key and its acceptance criteria, the current branch and its last commits, decisions made in this session and why, files touched, and open test or build failures. Drop raw tool output, file contents already committed, and exploration that led nowhere.
