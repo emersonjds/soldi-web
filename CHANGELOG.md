@@ -7,6 +7,9 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+- The Rust server is gone from this repository (`crates/`, Cargo files, `.sqlx/`, the root Dockerfile and `web/openapi.json`); soldi-web is the web app only, and releases bump `web/package.json` alone (SOL-223).
+- CI runs the e2e suite against soldi-api v0.18.9 behind the web image's Caddy, the production shape, and no longer has the cargo and server-image jobs (SOL-223).
+
 ## 0.82.5
 
 - The page description says Soldi is free forever and open source and shows ahead of time what comes in and goes out; "Seu mês no verde" stays (SOL-247).
