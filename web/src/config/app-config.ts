@@ -5,6 +5,7 @@ export const APP_CONFIG = {
   version: packageJson.version,
   meta: {
     title: "Soldi",
-    description: "Seu mês no verde: entradas, contas e gastos do dia a dia com o saldo colorido pelo termômetro.",
+    description:
+      "Seu mês no verde: Soldi é de graça pra sempre e open source. Cuide melhor do seu dinheiro e saiba com antecedência o que entra e o que sai.",
   },
 };
