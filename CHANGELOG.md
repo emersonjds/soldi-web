@@ -7,6 +7,9 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.83.0
+
+- `/version.json` serves the web release version, and the production smoke waits for it instead of the API's `/api/health` version, which failed every tag since the cutover.
 - The Rust server is gone from this repository (`crates/`, Cargo files, `.sqlx/`, the root Dockerfile and `web/openapi.json`); soldi-web is the web app only, and releases bump `web/package.json` alone (SOL-223).
 - CI runs the e2e suite against soldi-api v0.18.9 behind the web image's Caddy, the production shape, and no longer has the cargo and server-image jobs (SOL-223).
 
