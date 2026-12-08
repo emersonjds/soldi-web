@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SOL-219: asserts the Caddy rules of a built soldi-web image (parity with crates/soldi-server/tests/web.rs).
+# SOL-219: asserts the Caddy rules of a built soldi-web image.
 # Usage: web/scripts/check-image.sh <image>
 set -euo pipefail
 
