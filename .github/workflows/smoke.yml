@@ -27,7 +27,7 @@ jobs:
         run: |
           expected="${VERSION#v}"
           for _ in $(seq 60); do
-            deployed=$(curl -sf https://getsoldi.app/api/health | jq -r .version || true)
+            deployed=$(curl -sf https://getsoldi.app/version.json | jq -r .version || true)
             [ "$deployed" = "$expected" ] && exit 0
             echo "production serves ${deployed:-nothing}, waiting for $expected"; sleep 10
           done
