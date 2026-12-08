@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Usage: scripts/release.sh X.Y.Z "PR title"
 # Run on an up-to-date `developer` whose CHANGELOG.md already has a `## X.Y.Z` section.
-# Bumps the versions, refreshes web/openapi.json, opens and merges the release PR once CI is
-# green, tags `vX.Y.Z`, fast-forwards developer to main and deploys the tag's `web/` (the Caddy
-# image, D64) to the `soldi` service, failing unless the deployment ends in SUCCESS (Railway does
-# not deploy `main` by itself). Since SOL-221 the API is soldi-api; the Rust server in `soldi-rust`
-# is only the rollback target and is not redeployed. Prints one line per step.
+# Bumps web/package.json, opens and merges the release PR once CI is green, tags `vX.Y.Z`,
+# fast-forwards developer to main and deploys the tag's `web/` (the Caddy image, D64) to the
+# `soldi` service, failing unless the deployment ends in SUCCESS (Railway does not deploy `main`
+# by itself). The API is soldi-api (SOL-221). Prints one line per step.
 set -euo pipefail
 
 version=${1:?usage: scripts/release.sh X.Y.Z "PR title"}
@@ -22,17 +21,11 @@ grep -q "^## $version\$" CHANGELOG.md || { step "error: CHANGELOG.md has no '## 
 git fetch -q origin
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/developer)" ] || { step "error: developer is not at origin/developer"; exit 1; }
 
-sed -i.bak -E "1,/^version = /s/^version = \"[0-9.]+\"/version = \"$version\"/" Cargo.toml
 sed -i.bak -E "1,5s/\"version\": \"[0-9.]+\"/\"version\": \"$version\"/" web/package.json
-rm -f Cargo.toml.bak web/package.json.bak
-cargo check -q --workspace
-docker compose up -d --wait >/dev/null 2>&1
-UPDATE_OPENAPI=1 SQLX_OFFLINE=true DATABASE_URL=postgres://soldi:soldi@localhost:5441/soldi \
-  cargo test -q -p soldi-server --test openapi >/dev/null
-docker compose down >/dev/null 2>&1
-step "versions bumped to $version, openapi refreshed"
+rm -f web/package.json.bak
+step "version bumped to $version"
 
-git add CHANGELOG.md Cargo.toml Cargo.lock web/package.json web/openapi.json
+git add CHANGELOG.md web/package.json
 git commit -q -m "chore: release $version"
 git push -q origin developer
 body=$(awk -v v="## $version" '$0==v{on=1;next} on&&/^## /{exit} on' CHANGELOG.md)
