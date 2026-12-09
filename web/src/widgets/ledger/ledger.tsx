@@ -214,6 +214,7 @@ const Row = ({ transaction, entry, cause, onOpen }: RowProps) => (
     <button
       type="button"
       onClick={onOpen}
+      disabled={transaction.id.startsWith("optimistic-")}
       className="hover:bg-muted focus-visible:outline-ring flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors focus-visible:outline-2"
     >
       <CategoryIcon icon={transaction.category.icon} color={transaction.category.color} />
