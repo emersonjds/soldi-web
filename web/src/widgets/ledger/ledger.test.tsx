@@ -210,6 +210,14 @@ describe("Ledger captions (SOL-159)", () => {
     expect(item("Porto antiga de outubro")).toHaveTextContent("Fatura · venceu em outubro");
   });
 
+  it("keeps a row that is still saving out of reach until the server gives it an id (SOL-252)", async () => {
+    const saving = { ...TRANSACTIONS[1], id: "optimistic-1" };
+    show({ transactions: [saving, TRANSACTIONS[0]] });
+
+    expect(await screen.findByRole("button", { name: /^Aluguel/ })).toBeDisabled();
+    expect(row(/Compras da semana/)).toBeEnabled();
+  });
+
   it("A7: keeps Saída, Guardado, Resgatado and the series chip", async () => {
     const member: Schemas["Transaction"] = {
       ...TRANSACTIONS[1],
