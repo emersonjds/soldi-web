@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.83.2
+
+- In Lista, a lançamento that is still saving can no longer be opened; tapping it right after Salvar sent Editar or Excluir to a temporary id and failed (SOL-252).
+- README tagline in English, matching the GitHub description (SOL-248).
+
 ## 0.83.1
 
 - The production smoke marks the welcome tour seen after signing in, so it works with a freshly created smoke account.
