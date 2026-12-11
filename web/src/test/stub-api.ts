@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
+import { addMonths } from "@/shared/lib/date";
 import { cents, fromCents, tierOf } from "@/shared/lib/tier";
 
 type Reply = { status: number; body?: unknown };
@@ -8,6 +9,25 @@ type Reply = { status: number; body?: unknown };
 export const problem = (status: number, detail: string) => ({ type: "about:blank", title: detail, status, detail });
 
 const DEFAULTS: Record<string, Reply> = { "GET /api/categories/pins": { status: 200, body: { category_ids: [] } } };
+
+/** `GET /api/months?from&to` from the per-month replies, newest entry first; the first failure fails the whole range (SOL-253). */
+const monthRange = (replies: Record<string, Reply>, url: URL): Reply => {
+  const months: string[] = [];
+  for (
+    let month = url.searchParams.get("from") ?? "";
+    month <= (url.searchParams.get("to") ?? "");
+    month = addMonths(month, 1)
+  )
+    months.push(month);
+  const views = months.flatMap((month) => replies[`GET /api/months/${month}`] ?? []);
+  const lists = months.toReversed().flatMap((month) => replies[`GET /api/transactions?month=${month}`] ?? []);
+  const shared = replies["GET /api/transactions"] ?? [];
+  const replied = [...views, ...lists, shared].flat();
+  const failed = replied.find((reply) => reply.status >= 400);
+  if (failed) return failed;
+  const entries = [...lists, shared].flat().flatMap((reply) => (Array.isArray(reply.body) ? reply.body : []));
+  return { status: 200, body: { months: views.map((reply) => reply.body), transactions: entries } };
+};
 
 /** Answers `fetch` by `"METHOD /path?query"`, else `"METHOD /path"`, else `DEFAULTS`; unknown calls get a 404 problem. Returns the requests seen. */
 export const stubApi = (replies: Record<string, Reply>) => {
@@ -18,6 +38,7 @@ export const stubApi = (replies: Record<string, Reply>) => {
     const route = `${request.method} ${url.pathname}`;
     const reply = replies[`${route}${url.search}`] ??
       replies[route] ??
+      (route === "GET /api/months" ? monthRange(replies, url) : undefined) ??
       DEFAULTS[route] ?? { status: 404, body: problem(404, route) };
     const body = reply.body === undefined ? null : JSON.stringify(reply.body);
     const type = reply.status >= 400 ? "application/problem+json" : "application/json";

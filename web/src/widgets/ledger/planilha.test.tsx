@@ -21,9 +21,9 @@ const show = (replies: Record<string, Reply> = {}, openingDate = "2026-03-10") =
   const requests = stubApi({ "GET /api/months/2026-11": { status: 200, body: PLANILHA_MONTH }, ...replies });
   const intersection = stubIntersection();
   renderWithQuery(<Planilha today="2026-11-05" openingDate={openingDate} />);
-  const months = () =>
-    requests.flatMap(({ url }) => (new URL(url).pathname.startsWith("/api/months/") ? [new URL(url).pathname] : []));
-  return { months, reveal: (name: string) => intersection.show(screen.getByRole("table", { name })), intersection };
+  const ranges = () =>
+    requests.flatMap(({ url }) => (new URL(url).pathname === "/api/months" ? [new URL(url).search] : []));
+  return { ranges, reveal: (name: string) => intersection.show(screen.getByRole("table", { name })), intersection };
 };
 
 /** The row of `day`'s button and its cells: Data, Entrada, Saída, Diário, Saldo. */
@@ -34,23 +34,23 @@ const row = async (name: string) => {
 };
 
 describe("Planilha", () => {
-  it("lays out Março 2026 to Outubro 2027 and never asks for a month before the opening", async () => {
-    const { months, reveal } = show();
+  it("lays out Março 2026 to Outubro 2027 and loads them all in one request from the opening on (SOL-253)", async () => {
+    const { ranges, reveal } = show();
 
     const names = screen.getAllByRole("table").map((table) => table.getAttribute("aria-label"));
     expect(names).toHaveLength(20);
     expect(names[0]).toBe("Março 2026");
     expect(names[8]).toBe("Novembro 2026");
     expect(names.at(-1)).toBe("Outubro 2027");
-    expect(months()).toEqual([]);
+    expect(ranges()).toEqual([]);
 
     for (const name of names) reveal(name ?? "");
-    await waitFor(() => expect(months()).toHaveLength(20));
-    expect(months().every((path) => path >= "/api/months/2026-03")).toBe(true);
+    await screen.findByRole("button", { name: "Quinta-feira, 5 de novembro, hoje" });
+    expect(ranges()).toEqual(["?from=2026-03&to=2027-10"]);
   });
 
-  it("fetches a month only once it comes near the scroller's view, with a same-size skeleton until then", async () => {
-    const { months, reveal, intersection } = show();
+  it("fetches once a month comes near the scroller's view, with a same-size skeleton until then", async () => {
+    const { ranges, reveal, intersection } = show();
     const november = screen.getByRole("table", { name: "Novembro 2026" });
 
     expect(within(november).getByRole("columnheader", { name: "Novembro 2026" })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("Planilha", () => {
 
     reveal("Novembro 2026");
     await screen.findByRole("button", { name: "Quinta-feira, 5 de novembro, hoje" });
-    expect(months()).toEqual(["/api/months/2026-11"]);
+    expect(ranges()).toEqual(["?from=2026-03&to=2027-10"]);
     expect(within(november).getAllByRole("row")).toHaveLength(33);
   });
 
@@ -146,7 +146,7 @@ describe("Planilha", () => {
   });
 
   it("leaves the days before the opening date blank, Saldo included", async () => {
-    const { months, reveal } = show({}, "2026-11-03");
+    const { ranges, reveal } = show({}, "2026-11-03");
     expect(screen.getAllByRole("table")[0]).toHaveAccessibleName("Novembro 2026");
     reveal("Novembro 2026");
 
@@ -157,7 +157,7 @@ describe("Planilha", () => {
       expect(tr).toHaveClass("text-muted-foreground");
     }
     expect((await row("Terça-feira, 3 de novembro")).cells[2]).toHaveTextContent("200,00");
-    expect(months()).toEqual(["/api/months/2026-11"]);
+    expect(ranges()).toHaveLength(1);
   });
 
   it("widens a column for a large value instead of cutting it", async () => {
@@ -173,7 +173,7 @@ describe("Planilha", () => {
     expect(saldo).not.toHaveClass("truncate");
   });
 
-  it("shows a month's failure inside its block only, and retries that month", async () => {
+  it("shows a failed load inside each shown block, and one retry reloads them all", async () => {
     const { reveal } = show({ "GET /api/months/2026-12": { status: 500, body: problem(500, "boom") } });
     reveal("Novembro 2026");
     reveal("Dezembro 2026");
@@ -181,12 +181,16 @@ describe("Planilha", () => {
     const december = screen.getByRole("table", { name: "Dezembro 2026" });
     expect(await within(december).findByText("Não foi possível carregar Dezembro 2026.")).toBeInTheDocument();
     expect(within(december).queryByRole("rowheader")).not.toBeInTheDocument();
-    expect(await row("Quinta-feira, 5 de novembro, hoje")).toBeTruthy();
+    expect(screen.getByText("Não foi possível carregar Novembro 2026.")).toBeInTheDocument();
 
-    stubApi({ "GET /api/months/2026-12": { status: 200, body: { ...PLANILHA_MONTH, month: "2026-12", days: [] } } });
+    stubApi({
+      "GET /api/months/2026-11": { status: 200, body: PLANILHA_MONTH },
+      "GET /api/months/2026-12": { status: 200, body: { ...PLANILHA_MONTH, month: "2026-12", days: [] } },
+    });
     await userEvent.click(within(december).getByRole("button", { name: "Tentar de novo" }));
     expect(await within(december).findByRole("button", { name: "Quinta-feira, 31 de dezembro" })).toBeInTheDocument();
     expect(within(december).queryByRole("rowheader")).not.toBeInTheDocument();
+    expect(await row("Quinta-feira, 5 de novembro, hoje")).toBeTruthy();
   });
 
   it("says a month before the opening has no data, without a retry", async () => {
