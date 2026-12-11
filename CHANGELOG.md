@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.84.0
+
+- The planilha loads every month and its entries in one request (`GET /api/months?from&to`, soldi-api 0.20) instead of two per month, and one request again after a change (SOL-253).
+- Menu links prefetch their page on hover, focus or touch instead of as soon as they show (SOL-253).
+
 ## 0.83.3
 
 - Excluir works again after visiting Ajustes; the cached entry count there made every delete fail with "Não foi possível excluir o lançamento" before reaching the server (SOL-254).
