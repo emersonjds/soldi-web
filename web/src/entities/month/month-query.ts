@@ -10,3 +10,10 @@ export const monthQuery = (month: string) =>
   });
 
 export const useMonth = (month: string) => useQuery(monthQuery(month));
+
+/** SOL-253, under `["month", …]` so every mutation that refreshes the months refreshes it: the months from `from` to `to` (`YYYY-MM`, at most 24) and their entries, in one request. */
+export const monthRangeQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: ["month", "range", from, to],
+    queryFn: async () => dataOrThrow(await api.GET("/api/months", { params: { query: { from, to } } })),
+  });
