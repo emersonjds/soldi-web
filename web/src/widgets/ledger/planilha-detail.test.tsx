@@ -5,8 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
-import { useMonth } from "@/entities/month/month-query";
-import { useTransactions } from "@/entities/transaction/transaction-queries";
+import { monthRangeQuery } from "@/entities/month/month-query";
 import type { Schemas } from "@/shared/api/client";
 import { stubIntersection } from "@/test/intersection";
 import { renderWithQuery } from "@/test/render";
@@ -93,10 +92,7 @@ const show = (replies: Record<string, Reply> = {}, openingDate = "2026-03-10", e
   return {
     client,
     rerender,
-    transactions: () =>
-      requests.flatMap(({ url }) =>
-        new URL(url).pathname === "/api/transactions" ? [new URL(url).searchParams.get("month")] : [],
-      ),
+    ranges: () => requests.flatMap(({ url }) => (new URL(url).pathname === "/api/months" ? [new URL(url).search] : [])),
   };
 };
 
@@ -141,7 +137,7 @@ describe("Planilha day detail", () => {
   afterEach(() => vi.useRealTimers());
 
   it("opens a bottom sheet on a tap anywhere on the row, with the day's entries under totals equal to its cells", async () => {
-    const { transactions } = show();
+    const { ranges } = show();
     const { cells } = await row("Segunda-feira, 2 de novembro");
 
     const detail = await tap("Segunda-feira, 2 de novembro");
@@ -156,7 +152,7 @@ describe("Planilha day detail", () => {
     expect(text(within(detail).getByRole("heading", { name: /Entrada/ }))).toContain(cells[1].textContent);
     expect(within(detail).getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(within(detail).queryByRole("button", { name: /Editar|Excluir/ })).not.toBeInTheDocument();
-    expect(transactions()).toEqual(["2026-11"]);
+    expect(ranges()).toEqual(["?from=2026-03&to=2027-10"]);
   });
 
   it("lists a day's paid conta, then its unpaid contas after the entries, and Diário last", async () => {
@@ -220,16 +216,14 @@ describe("Planilha day detail", () => {
     expect(screen.getByRole("button", { name: "Domingo, 1 de novembro" })).toHaveFocus();
   });
 
-  it("keeps the cells and the landed contas when the entries fail, with a retry", async () => {
-    show({ "GET /api/transactions": { status: 500, body: problem(500, "boom") } });
+  it("keeps the cells and the day's entries when a reload fails, with a retry", async () => {
+    await reloadFails(show());
     expect((await row("Segunda-feira, 2 de novembro")).cells[1]).toHaveTextContent("350,00");
 
     const detail = await tap("Quinta-feira, 5 de novembro, hoje");
 
     expect(await within(detail).findByText("Não foi possível carregar os lançamentos deste dia.")).toBeInTheDocument();
-    expect(groups(detail)).toEqual([
-      ["Saída", "Saída R$ 400,00", "Internet | - R$ 400,00 | Conta fixa · venceu dia 02/11"],
-    ]);
+    expect(within(detail).getByText("Comida fora")).toBeInTheDocument();
     expect(detail).not.toHaveTextContent("Nada lançado neste dia.");
     const retry = within(detail).getByRole("button", { name: "Tentar de novo" });
     expect(retry).toHaveClass("min-h-11");
@@ -237,8 +231,10 @@ describe("Planilha day detail", () => {
     stubApi(REPLIES);
     await userEvent.click(retry);
 
-    expect(await within(detail).findByText("Comida fora")).toBeInTheDocument();
-    expect(within(detail).queryByText("Não foi possível carregar os lançamentos deste dia.")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(detail).queryByText("Não foi possível carregar os lançamentos deste dia.")).not.toBeInTheDocument(),
+    );
+    expect(within(detail).getByText("Comida fora")).toBeInTheDocument();
   });
 
   it("lists a card spend in Diário after the cash ones, on the fatura and out of the total, which stays the cell's", async () => {
@@ -265,8 +261,17 @@ describe("Planilha day detail", () => {
 });
 
 /** Waits for November's entries: before them a money cell only opens the detail. */
+/** The planilha loaded, then its reload failed: the cells stay, the entries read as failed (SOL-253). */
+const reloadFails = async ({ client }: ReturnType<typeof show>) => {
+  await ready(client);
+  stubApi({ ...REPLIES, "GET /api/transactions": { status: 500, body: problem(500, "boom") } });
+  await act(() => client.refetchQueries({ queryKey: ["month", "range"] }));
+};
+
 const ready = (client: ReturnType<typeof show>["client"]) =>
-  waitFor(() => expect(client.getQueryState(["transactions", "2026-11"])?.status).toBe("success"));
+  waitFor(() =>
+    expect(client.getQueryCache().find({ queryKey: ["month", "range"], exact: false })?.state.status).toBe("success"),
+  );
 
 describe("Planilha cell actions (SOL-171)", () => {
   beforeEach(() => {
@@ -368,7 +373,7 @@ describe("Planilha cell actions (SOL-171)", () => {
   });
 
   it("A14: opens the detail, never Lançar, while the entries cannot be read", async () => {
-    show({ "GET /api/transactions": { status: 500, body: problem(500, "boom") } });
+    await reloadFails(show());
 
     await userEvent.click((await row("Domingo, 1 de novembro")).cells[1]);
 
@@ -640,7 +645,11 @@ describe("Planilha day detail with a fine pointer", () => {
   const loaded = async () => {
     const shown = show();
     await screen.findByRole("button", { name: "Segunda-feira, 2 de novembro" });
-    await waitFor(() => expect(shown.client.getQueryState(["transactions", "2026-11"])?.status).toBe("success"));
+    await waitFor(() =>
+      expect(shown.client.getQueryCache().find({ queryKey: ["month", "range"], exact: false })?.state.status).toBe(
+        "success",
+      ),
+    );
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(new Date(2026, 10, 5, 12));
     return shown;
@@ -766,8 +775,7 @@ describe("Planilha day detail with a fine pointer", () => {
   it("drops a pending hover when the planilha goes", async () => {
     const { client, rerender } = await loaded();
     const Kept = () => {
-      useMonth("2026-11");
-      useTransactions("2026-11");
+      useQuery(monthRangeQuery("2026-03", "2027-10"));
       useQuery(categoriesQuery);
       useBills({ includeInactive: true });
       useCards({ includeInactive: true });

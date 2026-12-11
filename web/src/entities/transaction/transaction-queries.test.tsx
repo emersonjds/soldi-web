@@ -14,6 +14,11 @@ import {
   useUpdateTransaction,
 } from "./transaction-queries";
 
+const PLANILHA = ["month", "range", "2026-03", "2027-10"];
+
+const planilhaIds = (view: ReturnType<typeof seeded>) =>
+  view.client.getQueryData<{ transactions: { id: string }[] }>(PLANILHA)?.transactions.map((each) => each.id);
+
 const NEW = { date: "2026-11-05", amount: "35.00", kind: "daily", category_id: MERCADO.id, note: null } as const;
 const CREATED = { id: "t1000000-0000-4000-8000-000000000009", ...NEW, category: MERCADO };
 
@@ -27,6 +32,7 @@ const seeded = () => {
   view.client.setQueryData(["month", "2026-11"], MONTH);
   view.client.setQueryData(["report", "categories", "2026-11"], {});
   view.client.setQueryData(["cofrinhos"], {});
+  view.client.setQueryData(PLANILHA, { months: [MONTH], transactions: TRANSACTIONS });
   return view;
 };
 
@@ -73,11 +79,14 @@ describe("useCreateTransaction", () => {
       expect(list?.[0]).toMatchObject({ amount: "35.00", category: MERCADO });
       expect(list).toHaveLength(4);
     });
+    expect(planilhaIds(view)?.[0]).toMatch(/^optimistic-/);
+    expect(planilhaIds(view)).toHaveLength(4);
     release();
     await waitFor(() => expect(view.result.current.create.isSuccess).toBe(true));
     expect(requests).toHaveLength(1);
     expect(isStale(view, ["month", "2026-11"])).toBe(true);
     expect(isStale(view, ["transactions", "2026-11"])).toBe(true);
+    expect(isStale(view, PLANILHA)).toBe(true);
   });
 
   it("shows parcela 1 optimistically, never the total", async () => {
@@ -179,7 +188,9 @@ describe("useUpdateTransaction and useDeleteTransaction", () => {
 
     await act(() => view.result.current.remove.mutateAsync({ id: TRANSACTIONS[1].id }));
     expect(view.client.getQueryData(transactionsQuery("2026-11").queryKey)).toEqual([TRANSACTIONS[0], TRANSACTIONS[2]]);
+    expect(planilhaIds(view)).toEqual([TRANSACTIONS[0].id, TRANSACTIONS[2].id]);
     expect(isStale(view, ["transactions", "2026-11"])).toBe(true);
+    expect(isStale(view, PLANILHA)).toBe(true);
 
     await expect(view.result.current.remove.mutateAsync({ id: "t2" })).rejects.toThrow("Não encontrado.");
   });

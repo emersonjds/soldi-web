@@ -81,11 +81,19 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const [year, month] = today.split("-").map(Number);
   const opening = new Date(Date.UTC(year, month - 7, 1)).toISOString().slice(0, 10);
   expect((await page.request.patch("/api/settings", { data: { opening_date: opening } })).ok()).toBe(true);
-  const fetched = new Set<string>();
+  const fetched: string[] = [];
   page.on("request", (request) => {
-    const hit = new URL(request.url()).pathname.match(/^\/api\/months\/(\d{4}-\d{2})$/);
-    if (hit) fetched.add(hit[1]);
+    const { pathname, search } = new URL(request.url());
+    if (pathname === "/api/months" || (pathname === "/api/transactions" && search.startsWith("?month="))) {
+      fetched.push(`${pathname}${search}`);
+    }
   });
+  /** SOL-253: the whole planilha in one request; only the page's own sections read this month's entries apart. */
+  const expectOneRequest = () => {
+    expect(fetched.filter((path) => path.startsWith("/api/months?"))).toHaveLength(1);
+    const others = fetched.filter((path) => path.startsWith("/api/transactions") && !path.endsWith(today.slice(0, 7)));
+    expect(others).toEqual([]);
+  };
 
   await page.goto("/mes");
   const ledger = page.getByRole("region", { name: "Lançamentos" });
@@ -95,7 +103,7 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const address = page.url();
 
   await views.getByRole("radio", { name: "Planilha" }).click();
-  fetched.clear();
+  fetched.length = 0;
   await page.reload();
   await expect(views.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
   expect(page.url()).toBe(address);
@@ -105,8 +113,7 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const goToday = ledger.getByRole("button", { name: "Ir pra hoje" });
   await expect(goToday).toHaveCount(0);
   await page.waitForLoadState("networkidle");
-  // One month in view and its neighbour on each side.
-  expect(fetched.size).toBeLessThanOrEqual(3);
+  expectOneRequest();
 
   // SOL-188: today's month closes with its total row; it sums the cells and is neither a day nor a tab stop.
   const total = ledger.locator(`table[data-month="${today.slice(0, 7)}"] tfoot tr`);
@@ -138,12 +145,11 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   expect(cardWidth[1920]).toBeGreaterThan(cardWidth[1440]);
   expect(cardWidth[2560]).toBeGreaterThan(cardWidth[1920]);
 
-  fetched.clear();
+  fetched.length = 0;
   await page.reload();
   await expect.poll(() => todayInView(page, today)).toBe(true);
   await page.waitForLoadState("networkidle");
-  // Five months in view and a neighbour on each side.
-  expect(fetched.size).toBeLessThanOrEqual(7);
+  expectOneRequest();
 
   await page.setViewportSize({ width: 1920, height: 900 });
   const main = page.getByRole("main");
