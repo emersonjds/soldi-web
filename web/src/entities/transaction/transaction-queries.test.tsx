@@ -183,6 +183,18 @@ describe("useUpdateTransaction and useDeleteTransaction", () => {
 
     await expect(view.result.current.remove.mutateAsync({ id: "t2" })).rejects.toThrow("Não encontrado.");
   });
+
+  it("deletes with a cached entry count from Ajustes, leaving the count alone (SOL-254)", async () => {
+    const requests = stubApi({ [`DELETE /api/transactions/${TRANSACTIONS[1].id}`]: { status: 204 } });
+    const view = seeded();
+    view.client.setQueryData(["transactions", "count", "all"], 42);
+
+    await act(() => view.result.current.remove.mutateAsync({ id: TRANSACTIONS[1].id }));
+
+    expect(requests.map((request) => request.method)).toContain("DELETE");
+    expect(view.client.getQueryData(transactionsQuery("2026-11").queryKey)).toEqual([TRANSACTIONS[0], TRANSACTIONS[2]]);
+    expect(view.client.getQueryData(["transactions", "count", "all"])).toBe(42);
+  });
 });
 
 describe("useTransactionCount", () => {

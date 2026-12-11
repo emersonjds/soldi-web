@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.83.3
+
+- Excluir works again after visiting Ajustes; the cached entry count there made every delete fail with "Não foi possível excluir o lançamento" before reaching the server (SOL-254).
+
 ## 0.83.2
 
 - In Lista, a lançamento that is still saving can no longer be opened; tapping it right after Salvar sent Editar or Excluir to a temporary id and failed (SOL-252).
