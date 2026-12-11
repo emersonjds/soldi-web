@@ -64,8 +64,9 @@ export const useDeleteTransaction = () => {
       okOrThrow(await api.DELETE("/api/transactions/{id}", { params: { path: { id }, query: { scope } } })),
     onMutate: async ({ id }) => {
       await client.cancelQueries({ queryKey: ["transactions"] });
+      // ["transactions", "count", period] holds a number, not a list.
       client.setQueriesData<Transaction[]>({ queryKey: ["transactions"] }, (list) =>
-        list?.filter((transaction) => transaction.id !== id),
+        Array.isArray(list) ? list.filter((transaction) => transaction.id !== id) : list,
       );
     },
     onSettled: () => refresh(client),
