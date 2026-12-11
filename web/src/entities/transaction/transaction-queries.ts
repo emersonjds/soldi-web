@@ -8,6 +8,8 @@ export type Transaction = Schemas["Transaction"];
 
 export type Scope = Schemas["Scope"];
 
+type MonthRange = Schemas["MonthRange"];
+
 /** What the API takes, plus the chosen category so the optimistic row can draw its icon. */
 export type NewTransaction = Schemas["CreateTransaction"] & { category: Schemas["Category"] };
 
@@ -38,7 +40,12 @@ export const useCreateTransaction = () => {
       const previous = client.getQueryData(queryKey);
       const { category_id: _id, installments, ...row } = input;
       const amount = installments ? fromCents(installmentCents(cents(row.amount), installments)[0]) : row.amount;
-      client.setQueryData(queryKey, (list) => list && [{ ...row, amount, id: `optimistic-${Date.now()}` }, ...list]);
+      const optimistic = { ...row, amount, id: `optimistic-${Date.now()}` };
+      client.setQueryData(queryKey, (list) => list && [optimistic, ...list]);
+      client.setQueriesData<MonthRange>(
+        { queryKey: ["month", "range"] },
+        (range) => range && { ...range, transactions: [optimistic, ...range.transactions] },
+      );
       return { queryKey, previous };
     },
     onError: (_error, _input, context) => {
@@ -67,6 +74,11 @@ export const useDeleteTransaction = () => {
       // ["transactions", "count", period] holds a number, not a list.
       client.setQueriesData<Transaction[]>({ queryKey: ["transactions"] }, (list) =>
         Array.isArray(list) ? list.filter((transaction) => transaction.id !== id) : list,
+      );
+      client.setQueriesData<MonthRange>(
+        { queryKey: ["month", "range"] },
+        (range) =>
+          range && { ...range, transactions: range.transactions.filter((transaction) => transaction.id !== id) },
       );
     },
     onSettled: () => refresh(client),
