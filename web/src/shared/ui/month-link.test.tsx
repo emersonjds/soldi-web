@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setSearch } from "@/test/next-navigation";
@@ -6,6 +8,11 @@ import { setSearch } from "@/test/next-navigation";
 import { MonthLink } from "./month-link";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
+vi.mock("next/link", () => ({
+  default: ({ prefetch, ...props }: ComponentProps<"a"> & { prefetch?: boolean | null }) => (
+    <a data-prefetch={String(prefetch)} {...props} />
+  ),
+}));
 
 describe("MonthLink", () => {
   beforeEach(() => setSearch(""));
@@ -29,5 +36,19 @@ describe("MonthLink", () => {
     render(<MonthLink href="/mes">Mês</MonthLink>);
 
     expect(screen.getByRole("link", { name: "Mês" })).toHaveAttribute("href", "/mes");
+  });
+
+  it.each([
+    ["the pointer", fireEvent.mouseEnter],
+    ["focus", fireEvent.focus],
+    ["a touch", fireEvent.touchStart],
+  ])("prefetches its page only once %s shows intent, never on sight (SOL-253)", (_intent, show) => {
+    render(<MonthLink href="/ajustes">Ajustes</MonthLink>);
+    const link = screen.getByRole("link", { name: "Ajustes" });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+
+    show(link);
+
+    expect(link).toHaveAttribute("data-prefetch", "null");
   });
 });

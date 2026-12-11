@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { CalendarCheck, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -21,10 +21,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
 import { billKey, previstoKey } from "@/entities/month/forecast-alert";
-import { useMonth } from "@/entities/month/month-query";
+import { monthRangeQuery } from "@/entities/month/month-query";
 import { activeEstimate } from "@/entities/settings/daily-estimate";
 import { useSettings } from "@/entities/settings/settings-query";
-import { type Transaction, useTransactions } from "@/entities/transaction/transaction-queries";
+import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
@@ -87,7 +87,7 @@ const dayName = (date: string, today: string) => {
   return date === today ? `${name}, hoje` : name;
 };
 
-type Entries = ReturnType<typeof useTransactions>;
+type Entries = UseQueryResult<Transaction[]>;
 
 /** `estimate`: the Diário previsto, never a Lançamento (SOL-164 S9); `transaction`: a lançamento; `due`: an unpaid conta. */
 type Item = {
@@ -636,19 +636,28 @@ const TotalRow = ({ month, income, outflow, daily, last }: { month: string } & R
     </tfoot>
   );
 
+/** The planilha's first and last months, `YYYY-MM`: one request loads them all (SOL-253). */
+type Range = { from: string; to: string };
+
 type MonthProps = Pick<RowProps, "act" | "today" | "claim" | "estimate"> & {
+  range: Range;
   month: string;
   openingDate: string;
   highlight: string | null;
   flash: string | null;
 };
 
-const MonthBody = ({ act, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
-  const view = useMonth(month);
-  const entries = useTransactions(month);
+const MonthBody = ({ act, range, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
+  const query = monthRangeQuery(range.from, range.to);
+  const view = useQuery({ ...query, select: (loaded) => loaded.months.find((each) => each.month === month) });
+  const entries = useQuery({
+    ...query,
+    select: (loaded) => loaded.transactions.filter((transaction) => transaction.date.startsWith(month)),
+  });
   const [stop, setStop] = useState(today.startsWith(month) ? today : `${month}-01`);
-  if (view.isSuccess) {
-    const rows = planilhaRows(view.data, openingDate);
+  const shown = view.data;
+  if (shown) {
+    const rows = planilhaRows(shown, openingDate);
     return (
       <>
         <tbody>
@@ -658,7 +667,7 @@ const MonthBody = ({ act, month, today, openingDate, highlight, flash, claim, es
               act={act}
               row={row}
               today={today}
-              view={view.data}
+              view={shown}
               entries={entries}
               stop={row.date === stop}
               onFocus={() => setStop(row.date)}
@@ -689,7 +698,7 @@ const MonthBody = ({ act, month, today, openingDate, highlight, flash, claim, es
   );
 };
 
-const MonthBlock = ({ act, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
+const MonthBlock = ({ act, range, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
   const [near, setNear] = useState(false);
   const label = monthLabel(month);
 
@@ -735,6 +744,7 @@ const MonthBlock = ({ act, month, today, openingDate, highlight, flash, claim, e
       {near ? (
         <MonthBody
           act={act}
+          range={range}
           month={month}
           today={today}
           openingDate={openingDate}
@@ -796,6 +806,7 @@ export const Planilha = ({
   const placed = useRef<string>(null);
   const [seen, setSeen] = useState(true);
   const months = planilhaMonths(today, openingDate);
+  const range = { from: months[0], to: months[months.length - 1] };
   const current = today.slice(0, 7);
 
   /** Spec §5: `target`'s table at the start (clamped to the range), today's row centered; the page stays put. */
@@ -925,6 +936,7 @@ export const Planilha = ({
           <MonthBlock
             key={each}
             act={act}
+            range={range}
             month={each}
             today={today}
             openingDate={openingDate}
