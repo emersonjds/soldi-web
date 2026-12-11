@@ -1,6 +1,6 @@
 {
   "name": "soldi-web",
-  "version": "0.83.3",
+  "version": "0.84.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
