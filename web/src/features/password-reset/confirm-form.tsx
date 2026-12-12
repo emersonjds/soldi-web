@@ -28,7 +28,7 @@ const focus = (node: HTMLElement | null) => node?.focus();
 
 /** Sets a new password with the token the e-mailed link carries in its fragment. */
 export const ConfirmForm = () => {
-  const [token, setToken] = useState<string>();
+  const [token, setToken] = useState<string | undefined>(undefined);
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
