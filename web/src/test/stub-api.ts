@@ -11,7 +11,7 @@ export const problem = (status: number, detail: string) => ({ type: "about:blank
 const DEFAULTS: Record<string, Reply> = { "GET /api/categories/pins": { status: 200, body: { category_ids: [] } } };
 
 /** `GET /api/months?from&to` from the per-month replies, newest entry first; the first failure fails the whole range (SOL-253). */
-const monthRange = (replies: Record<string, Reply>, url: URL): Reply => {
+const monthRange = (replies: Partial<Record<string, Reply>>, url: URL): Reply => {
   const months: string[] = [];
   for (
     let month = url.searchParams.get("from") ?? "";
