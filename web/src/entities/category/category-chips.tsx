@@ -88,7 +88,7 @@ export const CategoryChips = ({
   const errorId = useId();
   const chipRow = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
-  const picked = useRef(false);
+  const picked = useRef<boolean>(false);
 
   const pick = (category: Category) => {
     picked.current = true;
