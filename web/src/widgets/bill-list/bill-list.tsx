@@ -77,7 +77,7 @@ const Row = ({
   onToggle: (active: boolean) => void;
 }) => {
   // Editar moves focus to the form, so the menu must not hand it back to ⋮; Radix holds it in the menu until it closes.
-  const editing = useRef(false);
+  const editing = useRef<boolean>(false);
   const parcelado = bill.installments != null;
   let end: string | undefined;
   if (bill.last_month && hasEnded(bill, todayISO())) end = `terminou em ${monthAbbrev(bill.last_month)}`;

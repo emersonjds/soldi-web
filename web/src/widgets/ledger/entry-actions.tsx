@@ -34,7 +34,7 @@ export const useEntryActions = (
   open: (transaction: Transaction, entry: Entry) => void;
   actions: ReactNode;
 } => {
-  const [selected, setSelected] = useState<{ transaction: Transaction; entry: Entry }>();
+  const [selected, setSelected] = useState<{ transaction: Transaction; entry: Entry } | undefined>(undefined);
   const [acting, setActing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
