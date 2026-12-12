@@ -32,7 +32,7 @@ export const DashCard = ({
       role="region"
       aria-labelledby={label ? undefined : id}
       aria-label={label}
-      className={cn("rounded-2xl shadow-sm ring-0 lg:[--card-spacing:--spacing(6)]", className)}
+      className={cn("lg:[--card-spacing:--spacing(6)] rounded-2xl shadow-sm ring-0", className)}
     >
       <CardHeader className="items-center">
         <h2 id={id} className="text-foreground flex items-center gap-2 text-lg leading-6 font-semibold">
