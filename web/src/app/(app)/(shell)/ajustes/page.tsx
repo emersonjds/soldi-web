@@ -14,7 +14,6 @@ import {
   Tags,
   Thermometer,
   Trash2,
-  TrendingUp,
   UserRoundCog,
 } from "lucide-react";
 
@@ -36,7 +35,7 @@ import { monthParam } from "@/shared/lib/date";
 import { MonthLink } from "@/shared/ui/month-link";
 import { AccountSection } from "@/widgets/settings/account-section";
 import { SettingsNav } from "@/widgets/settings/settings-nav";
-import { SettingsSection, WithSettings } from "@/widgets/settings/settings-section";
+import { LiveBadge, SettingsSection, WithSettings } from "@/widgets/settings/settings-section";
 
 type Item = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -71,13 +70,6 @@ const ORGANIZATION: Item[] = [
 const HELP: Item[] = [
   { href: "/tour?replay=1", label: "Como funciona", hint: "Entradas, saídas, projeção e economia", icon: CircleHelp },
 ];
-
-const LiveBadge = () => (
-  <span className="bg-secondary text-primary flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold">
-    <TrendingUp aria-hidden className="size-3.5" />
-    Projeção em tempo real
-  </span>
-);
 
 const AjustesPage = () => {
   const month = monthParam(useSearchParams().get("m"));
