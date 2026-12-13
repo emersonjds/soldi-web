@@ -1,52 +1,44 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+
+import { useRouter } from "next/navigation";
 
 import {
-  CalendarClock,
   ChevronRight,
   CircleHelp,
   Coins,
   type LucideIcon,
   Palette,
+  PiggyBank,
   ReceiptText,
-  Shapes,
   Tags,
   Thermometer,
   Trash2,
   UserRoundCog,
 } from "lucide-react";
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { APP_CONFIG } from "@/config/app-config";
-import { DeleteEntriesForm } from "@/features/delete-entries/delete-entries-form";
-import { CurrencyForm } from "@/features/edit-settings/currency-form";
-import { DailyEstimateForm } from "@/features/edit-settings/daily-estimate-form";
-import { OpeningForm } from "@/features/edit-settings/opening-form";
-import { ThermometerForm } from "@/features/edit-settings/thermometer-form";
-import { PalettePicker } from "@/features/pick-palette/palette-picker";
-import { monthParam } from "@/shared/lib/date";
+import { useCachedSettings } from "@/entities/settings/settings-query";
+import { cn } from "@/lib/utils";
+import type { Currency } from "@/shared/lib/currency";
 import { MonthLink } from "@/shared/ui/month-link";
-import { AccountSection } from "@/widgets/settings/account-section";
-import { SettingsNav } from "@/widgets/settings/settings-nav";
-import { LiveBadge, SettingsSection, WithSettings } from "@/widgets/settings/settings-section";
 
-type Item = { href: string; label: string; hint: string; icon: LucideIcon };
+type Item = { href: string; label: string; hint: string; icon: LucideIcon; danger?: boolean };
 
-const Row = ({ href, label, hint, icon: Icon }: Item) => (
+const Row = ({ href, label, hint, icon: Icon, danger }: Item) => (
   <li>
     <MonthLink href={href} className="hover:bg-muted flex min-h-16 items-center gap-3 px-4 py-2 transition-colors">
-      <span className="bg-secondary text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+      <span
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-full",
+          danger ? "bg-destructive/10 text-destructive" : "bg-secondary text-primary",
+        )}
+      >
         <Icon className="size-5" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-base font-medium">{label}</span>
+        <span className={cn("text-base font-medium", danger && "text-destructive")}>{label}</span>
         <span className="text-muted-foreground text-xs">{hint}</span>
       </span>
       <ChevronRight className="text-muted-foreground size-5" aria-hidden />
@@ -54,114 +46,102 @@ const Row = ({ href, label, hint, icon: Icon }: Item) => (
   </li>
 );
 
-const Rows = ({ items }: { items: Item[] }) => (
-  <ul className="flex flex-col divide-y overflow-hidden rounded-xl border">
+const Rows = ({ items, className }: { items: Item[]; className?: string }) => (
+  <ul className={cn("flex flex-col divide-y overflow-hidden rounded-xl border", className)}>
     {items.map((item) => (
       <Row key={item.href} {...item} />
     ))}
   </ul>
 );
 
-const ORGANIZATION: Item[] = [
-  { href: "/ajustes/contas", label: "Contas fixas", hint: "Aluguel, luz, internet", icon: ReceiptText },
-  { href: "/ajustes/categorias", label: "Categorias", hint: "Grupos e subcategorias", icon: Tags },
+const CURRENCY_NAME: Record<Currency, string> = {
+  BRL: "Real (R$)",
+  USD: "Dólar ($)",
+  EUR: "Euro (€)",
+  GBP: "Libra (£)",
+};
+
+const groups = (currency: Currency | undefined): [string, Item[]][] => [
+  [
+    "Organização",
+    [
+      { href: "/ajustes/contas", label: "Contas fixas", hint: "Aluguel, luz, internet", icon: ReceiptText },
+      { href: "/ajustes/categorias", label: "Categorias", hint: "Grupos e subcategorias", icon: Tags },
+    ],
+  ],
+  [
+    "Termômetro",
+    [
+      { href: "/ajustes/termometro", label: "Termômetro", hint: "Faixas de cor e diário previsto", icon: Thermometer },
+      {
+        href: "/ajustes/saldo-inicial",
+        label: "Saldo inicial",
+        hint: "Quanto havia quando você começou",
+        icon: PiggyBank,
+      },
+    ],
+  ],
+  [
+    "Preferências",
+    [
+      { href: "/ajustes/moeda", label: "Moeda", hint: currency ? CURRENCY_NAME[currency] : "", icon: Coins },
+      { href: "/ajustes/cores", label: "Cores do app", hint: "Vale só neste aparelho", icon: Palette },
+    ],
+  ],
+  ["Conta", [{ href: "/ajustes/conta", label: "Minha conta", hint: "E-mail, senha e sair", icon: UserRoundCog }]],
+  [
+    "Ajuda",
+    [
+      {
+        href: "/tour?replay=1",
+        label: "Como funciona",
+        hint: "Entradas, saídas, projeção e economia",
+        icon: CircleHelp,
+      },
+    ],
+  ],
 ];
 
-const HELP: Item[] = [
-  { href: "/tour?replay=1", label: "Como funciona", hint: "Entradas, saídas, projeção e economia", icon: CircleHelp },
-];
+const DELETE: Item = {
+  href: "/ajustes/apagar",
+  label: "Apagar lançamentos",
+  hint: "Não dá para desfazer",
+  icon: Trash2,
+  danger: true,
+};
+
+/** The sections of the one long page this list replaced, kept for bookmarks and old links. */
+const OLD_ANCHORS = new Map([
+  ["cores", "/ajustes/cores"],
+  ["termometro", "/ajustes/termometro"],
+  ["diario-previsto", "/ajustes/termometro"],
+  ["moeda", "/ajustes/moeda"],
+  ["organizacao", "/ajustes/contas"],
+  ["dados", "/ajustes/apagar"],
+  ["conta", "/ajustes/conta"],
+]);
 
 const AjustesPage = () => {
-  const month = monthParam(useSearchParams().get("m"));
+  const router = useRouter();
+  const currency = useCachedSettings().data?.currency;
+
+  useEffect(() => {
+    const target = OLD_ANCHORS.get(window.location.hash.slice(1));
+    if (!target) return;
+    router.replace(`${target}${window.location.search}`);
+  }, [router]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>Configurações</BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>Ajustes do Sistema</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h1 className="text-[22px] leading-7 font-bold lg:text-[28px] lg:leading-9">Ajustes & Preferências</h1>
-        <p className="text-muted-foreground">
-          Personalize os parâmetros de cálculo do termômetro, organização de contas e segurança dos seus dados
-        </p>
-      </header>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_3fr] lg:items-start">
-        <SettingsNav />
-        <div className="flex min-w-0 flex-col gap-6">
-          <SettingsSection
-            id="cores"
-            icon={Palette}
-            title="Cores do app"
-            subtitle="Escolha a paleta do Soldi. Vale só neste aparelho."
-          >
-            <PalettePicker />
-          </SettingsSection>
-          <SettingsSection
-            id="termometro"
-            icon={Thermometer}
-            title="Calibragem do Termômetro Financeiro"
-            subtitle="Defina os pontos de corte de saldo disponível projetado que determinam em qual cor o seu mês fechará."
-            badge={<LiveBadge />}
-          >
-            <WithSettings>{(settings) => <ThermometerForm settings={settings} />}</WithSettings>
-          </SettingsSection>
-          <SettingsSection
-            id="diario-previsto"
-            icon={CalendarClock}
-            title="Diário previsto"
-            subtitle="Uma estimativa do que você gasta por dia, para a projeção não ficar mais verde do que vai ser. Não vira lançamento e não entra nos relatórios."
-          >
-            <WithSettings>{(settings) => <DailyEstimateForm settings={settings} />}</WithSettings>
-          </SettingsSection>
-          <SettingsSection
-            id="moeda"
-            icon={Coins}
-            title="Moeda & Saldo Inicial"
-            subtitle="Configure a unidade monetária principal e o saldo de largada das suas contas."
-          >
-            <WithSettings>
-              {(settings) => (
-                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[3fr_2fr]">
-                  <CurrencyForm settings={settings} />
-                  <OpeningForm settings={settings} />
-                </div>
-              )}
-            </WithSettings>
-          </SettingsSection>
-          <SettingsSection id="organizacao" icon={Shapes} title="Organização (Contas)">
-            <Rows items={ORGANIZATION} />
-          </SettingsSection>
-          <SettingsSection
-            id="dados"
-            icon={Trash2}
-            danger
-            title="Gestão de Dados & Zona de Perigo"
-            subtitle="Operações irreversíveis sobre seus lançamentos históricos."
-          >
-            <WithSettings>
-              {(settings) => <DeleteEntriesForm key={month} month={month} opening={settings.opening_date} />}
-            </WithSettings>
-          </SettingsSection>
-          <SettingsSection
-            id="conta"
-            icon={UserRoundCog}
-            title="Minha Conta & Segurança"
-            subtitle="Credenciais de acesso, e-mail de recuperação e encerramento de sessão."
-          >
-            <AccountSection />
-          </SettingsSection>
-          <SettingsSection id="ajuda" icon={CircleHelp} title="Ajuda & Como Funciona">
-            <Rows items={HELP} />
-            <p className="text-muted-foreground text-xs">Versão {APP_CONFIG.version}</p>
-          </SettingsSection>
-        </div>
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <h1 className="text-[22px] leading-7 font-bold lg:text-[28px] lg:leading-9">Ajustes</h1>
+      {groups(currency).map(([title, items]) => (
+        <section key={title} aria-label={title} className="flex flex-col gap-2">
+          <h2 className="text-muted-foreground px-1 text-sm font-medium">{title}</h2>
+          <Rows items={items} />
+        </section>
+      ))}
+      <Rows items={[DELETE]} className="mt-8" />
+      <p className="text-muted-foreground text-xs">Versão {APP_CONFIG.version}</p>
     </div>
   );
 };

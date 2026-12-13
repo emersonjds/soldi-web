@@ -95,9 +95,8 @@ describe("Ajustes › Categorias", () => {
 
     const heading = screen.getByRole("heading", { level: 1, name: "Categorias" });
     expect(heading.nextElementSibling).toHaveAccessibleName("Nova categoria");
-    const crumbs = screen.getByRole("navigation", { name: "breadcrumb" });
-    expect(within(crumbs).getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/ajustes");
-    expect(within(crumbs).getByText("Categorias")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/ajustes");
+    expect(screen.queryByRole("navigation", { name: "breadcrumb" })).not.toBeInTheDocument();
     const daily = await list();
     expect(screen.getAllByRole("radio").map((tab) => tab.textContent)).toEqual(["Diário", "Contas", "Entradas"]);
     expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
