@@ -14,6 +14,7 @@ import { useTransactions } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { cn } from "@/lib/utils";
+import { PLANILHA_OPEN } from "@/shared/api/month-range";
 import { monthParam } from "@/shared/lib/date";
 import { replaceUrl } from "@/shared/lib/url";
 import { useStoredOpen } from "@/shared/lib/use-stored-open";
@@ -40,7 +41,7 @@ const MonthScreen = () => {
   const [highlight, setHighlight] = useState<{ date: string } | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>("all");
   const ledgerOpen = useStoredOpen("ledger");
-  const planilha = useStoredOpen("ledger-planilha", false);
+  const planilha = useStoredOpen(PLANILHA_OPEN, false);
   const [filterMonth, setFilterMonth] = useState(month);
   if (filterMonth !== month) {
     setFilterMonth(month);
