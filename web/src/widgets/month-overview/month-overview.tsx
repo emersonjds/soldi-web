@@ -21,7 +21,6 @@ type MonthView = Schemas["MonthView"];
 
 const figure = "flex min-w-0 flex-col items-center gap-1 text-center";
 
-/** With `onClick` the figure is a button that opens Lançar on its kind (`Lançar entrada`, `Lançar saída`). */
 const Figure = ({
   icon,
   label,
@@ -125,7 +124,7 @@ const MonthSummary = ({
   </section>
 );
 
-/** The split of the month's entrada (spec 2026-11-10 §2.1), from 1024 and only with an entrada. */
+/** Spec 2026-11-10 §2.1. */
 const Split = ({ totals }: { totals: MonthView["totals"] }) => {
   const split = splitOf(totals);
   if (!split) return null;
@@ -143,10 +142,7 @@ const Split = ({ totals }: { totals: MonthView["totals"] }) => {
   );
 };
 
-/**
- * C1 (SOL-79 §2.3). A white card. Below 1024: the greeting, `switcher`, today's balance and the summary over its
- * edge. From 1024: today's balance, the Projetado box and the split.
- */
+/** C1 (SOL-79 §2.3). */
 export const MonthHero = ({
   view,
   onLaunch,
@@ -320,7 +316,6 @@ export const ThermometerCard = ({
   );
 };
 
-/** C1 while the month loads: the hero and the summary. */
 export const HeroSkeleton = ({ className }: { className?: string }) => (
   <div aria-busy="true" className={cn("flex flex-col gap-4", className)}>
     <Skeleton data-testid="hero-figure-skeleton" className="h-40 w-full rounded-3xl" />

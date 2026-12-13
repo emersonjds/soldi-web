@@ -25,7 +25,6 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
   await page.getByRole("button", { name: "Pular" }).click();
   await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
 
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const categories: { id: string; kind: string; is_savings: boolean; parent_id: string | null }[] = await (
     await page.request.get("/api/categories")
@@ -108,7 +107,6 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
 test("a parcelado conta fixa shows its parcela each month and leaves after the last", async ({ page, request }) => {
   await requireServer(request);
   test.setTimeout(90_000);
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const month = (offset: number) => {
     const date = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1));
@@ -161,7 +159,6 @@ test("a parcelado conta fixa shows its parcela each month and leaves after the l
 test("a parcelada becomes a conta fixa from its payment's Editar conta (SOL-161)", async ({ page, request }) => {
   await requireServer(request);
   test.setTimeout(90_000);
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const month = (offset: number) => {
     const date = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1));
@@ -229,7 +226,6 @@ test("a conta fixa pays itself on its due day; Não paguei opens it again and De
 }) => {
   await requireServer(request);
   test.setTimeout(90_000);
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const api = page.request;
   await api.post("/api/auth/sign-up", {

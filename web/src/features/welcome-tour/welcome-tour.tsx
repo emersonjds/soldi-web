@@ -41,7 +41,7 @@ const STEPS: { title: string; text: string; illustration: ReactNode }[] = [
 
 const LAST = STEPS.length - 1;
 
-/** Four cards after onboarding; `?replay=1` (from Ajustes) shows them again and only goes back to Mês. */
+/** `?replay=1` (from Ajustes) shows them again and only goes back to Mês. */
 export const WelcomeTour = () => {
   const router = useRouter();
   const replay = useSearchParams().get("replay") === "1";

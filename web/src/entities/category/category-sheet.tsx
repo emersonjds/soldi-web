@@ -79,14 +79,12 @@ export const COLOR_NAMES: [token: string, name: string][] = [
 const holderOf = (list: Category[], token: string, except?: string) =>
   list.find((each) => !each.parent_id && each.id !== except && each.color === token);
 
-/** The first palette token no other top-level category of the kind wears; undefined once all 24 are taken. */
 const freeColor = (list: Category[], except?: string) =>
   COLOR_NAMES.find(([token]) => !holderOf(list, token, except))?.[0];
 
 const allTaken = (editing: boolean) =>
   `Todas as 24 cores estão em uso. ${editing ? "Mantenha" : "Crie"} como subcategoria ou exclua uma categoria.`;
 
-/** Names a new cofrinho can start from, with their icons. */
 const SUGGESTIONS: [name: string, icon: string][] = [
   ["Reserva de emergência", "shield"],
   ["Viagem", "plane"],
@@ -100,7 +98,6 @@ const chip =
 
 const field = "h-12 text-base md:text-base";
 
-/** The kind words Lançar uses. */
 export const KIND_NAMES: Record<Kind, string> = { daily: "Diário", bill: "Conta", income: "Entrada" };
 
 const OUTFLOW_KINDS: Kind[] = ["daily", "bill"];
@@ -143,9 +140,7 @@ const segment =
 
 type FormProps = {
   kind: Kind;
-  /** Given: the form edits it and offers `Excluir`. */
   category?: Category;
-  /** The group a "+" opened the form under: shown read-only. */
   parentId?: string;
   onSaved: (category: Category) => void;
   onArchive: (category: Category) => void;
@@ -153,7 +148,6 @@ type FormProps = {
   onKindChange?: (kind: Kind) => void;
   /** Told the parent the form links to, which makes it a cofrinho under Economia. */
   onParentChange?: (parentId: string) => void;
-  /** Creating: the name and goal the form starts with. */
   initial?: { name: string; target: string };
   /** Editing a cofrinho: its stored note, which `Category` does not carry. */
   note?: string | null;
@@ -610,7 +604,6 @@ type CategorySheetProps = Omit<FormProps, "onSaved" | "onArchive"> & {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-/** The title and the saved toast: a category's, or a cofrinho's under Economia. */
 const useHeading = (category: Category | undefined, linked: string | null | undefined, preset?: string) => {
   const list = useQuery(categoriesQuery).data;
   const cofrinho = Boolean(list?.find((each) => each.id === linked)?.is_savings);
@@ -623,7 +616,6 @@ const useHeading = (category: Category | undefined, linked: string | null | unde
 const formKey = ({ category, parentId }: Pick<FormProps, "category" | "parentId">) =>
   category?.id ?? `new-${parentId ?? ""}`;
 
-/** The form once the categories arrived; a failure offers to retry. */
 const LoadedForm = (props: FormProps) => {
   const categories = useQuery(categoriesQuery);
   if (categories.data) return <CategoryForm {...props} />;
@@ -632,11 +624,7 @@ const LoadedForm = (props: FormProps) => {
   return <PageLoading />;
 };
 
-/**
- * `Nova categoria`, `Nova subcategoria` (a group's "+") or `Editar categoria`: name, kind, group, icon and a free palette color.
- * Editing a Diário or Conta category offers `Tipo`, which moves it and its entries after a confirmation.
- * Under Economia it is a cofrinho: `Novo cofrinho` or `Editar cofrinho`, with an optional goal and deadline.
- */
+/** Editing a Diário or Conta category offers `Tipo`, which moves it and its entries after a confirmation. */
 export const CategorySheet = ({
   open,
   onOpenChange,

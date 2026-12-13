@@ -21,7 +21,6 @@ export type PlanilhaRow = {
   outflow: string;
   /** Diário: the cash Diário typed plus the Diário previsto (SOL-164 R8). */
   daily: string;
-  /** The unpaid contas landed on the day. */
   landed: Schemas["BillOfMonth"][];
   /** Skipped contas due on the day, listed, never summed (D56). */
   skipped: Schemas["BillOfMonth"][];

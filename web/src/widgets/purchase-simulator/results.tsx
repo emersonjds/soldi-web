@@ -31,7 +31,6 @@ import { PageError } from "@/shared/ui/page-state";
 
 import { type MonthProjection, projectedUntil, projectMonths } from "./projection";
 
-/** `2027-03` → `Março`. */
 export const monthOnly = (month: string) => monthSlashYear(month).slice(0, -5);
 const monthTitle = (month: string) => monthSlashYear(month).replace("/", " ");
 const list = new Intl.ListFormat("pt-BR", { type: "conjunction" });

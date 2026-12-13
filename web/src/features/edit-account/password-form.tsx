@@ -20,7 +20,7 @@ const lengthProblem = (password: string) => {
   return undefined;
 };
 
-/** Swaps the password; the server signs out every other session. */
+/** The server signs out every other session. */
 export const PasswordForm = () => {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

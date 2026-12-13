@@ -18,7 +18,7 @@ type Opening = { opening_balance: string; opening_date: string };
 
 const failed = (error: unknown) => toast.error(problemMessage(error) ?? "Não foi possível salvar.");
 
-/** The balance everything starts from, and the day it was true; each saves on its own, with undo. */
+/** Each field saves on its own, with undo. */
 export const OpeningForm = ({ settings }: { settings: Schemas["Settings"] }) => {
   const [amount, setAmount] = useState(settings.opening_balance);
   const [date, setDate] = useState(settings.opening_date);

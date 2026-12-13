@@ -12,7 +12,6 @@ import { PageError, PageLoading } from "@/shared/ui/page-state";
 
 export type User = Schemas["User"];
 
-/** The signed-in user, or `null` for a visitor without a session. */
 export const meQuery = queryOptions({
   queryKey: ["me"],
   queryFn: async () => {
@@ -25,7 +24,6 @@ export const meQuery = queryOptions({
 
 export const useMe = () => useQuery(meQuery);
 
-/** Where a user at `pathname` must go instead, or `undefined` to stay. */
 export const redirectFor = (user: User | null, pathname: string) => {
   if (!user) return "/entrar";
   if (!user.onboarded) return pathname === "/onboarding" ? undefined : "/onboarding";
@@ -58,7 +56,6 @@ export const SessionGate = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
-/** Runs `leave`, then forgets every cached answer and goes to sign-in. */
 export const useLeave = (leave: () => Promise<void>) => {
   const router = useRouter();
   const queryClient = useQueryClient();

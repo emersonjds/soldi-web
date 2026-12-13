@@ -28,17 +28,14 @@ const chip =
 
 type MonthChipsProps = {
   months: MonthAhead[];
-  /** Nothing lands ahead: no tier, no amount. */
   neutral?: boolean;
-  /** `YYYY-MM` on screen, ringed. */
   current?: string;
   onOpen: (month: string) => void;
   /** The same months without the draft: a moved low reads `antes`. */
   before?: MonthAhead[];
 };
 
-/** A 4-column month grid: each month's lowest balance in whole units, its tier dot and its tier word (D22), a red month on `expense-soft`. */
-/** A low fills the cell left of its tier dot (0.75rem with the gap) at 0.68em per glyph (Linux hinting draws wider than macOS), capped at `text-sm`. */
+/** D22 grid. A low fills the cell left of its tier dot (0.75rem with the gap) at 0.68em per glyph (Linux hinting draws wider than macOS), capped at `text-sm`. */
 const lowFit = "[--low-fit:min(var(--text-sm),calc((100cqi_-_0.75rem)/(var(--glyphs)*0.68)))] text-(length:--low-fit)";
 const glyphs = (amount: string): CSSProperties & { "--glyphs": number } => ({ "--glyphs": amount.length });
 

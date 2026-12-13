@@ -4,12 +4,10 @@ import { cn } from "@/lib/utils";
 
 import type { BillOfMonth } from "./bill-queries";
 
-/** The status pill's shape; Contas fixas reuses it. */
 export const statusPill = "inline-flex min-h-8 items-center justify-center rounded-full px-2.5 font-semibold text-xs";
 
 export const PAID_TONE = "bg-income-soft text-tier-green-foreground";
 
-/** A 44 px target around a 32 px pill. */
 const PillButton = ({
   label,
   pressed,

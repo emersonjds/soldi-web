@@ -77,7 +77,6 @@ const firstWrong = (draft: TierBounds) => {
   });
 };
 
-/** `-500.00` → `-R$ 500`: whole units after the symbol. */
 const whole = (amount: string, symbol: string) =>
   amount.startsWith("-") ? `-${symbol} ${formatWhole(amount.slice(1))}` : `${symbol} ${formatWhole(amount)}`;
 
@@ -92,7 +91,6 @@ const ranges = ({ tier_red, tier_zero, tier_yellow, tier_green }: TierBounds, sy
   ];
 };
 
-/** The four bounds of the thermometer, with today's balance placed on the scale live as they change. */
 export const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
   const [draft, setDraft] = useState<TierBounds>({
     tier_red: settings.tier_red,

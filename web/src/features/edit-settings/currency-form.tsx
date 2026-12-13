@@ -15,7 +15,7 @@ const CURRENCIES: { code: Currency; name: string; caption: string }[] = [
   { code: "GBP", name: "Libra (GBP - £)", caption: "Reino Unido" },
 ];
 
-/** Radio cards for the app's currency; picking one saves it. */
+/** Picking one saves it. */
 export const CurrencyForm = ({ settings }: { settings: Schemas["Settings"] }) => {
   const [currency, setCurrency] = useState(settings.currency);
   const save = useUpdateSettings();

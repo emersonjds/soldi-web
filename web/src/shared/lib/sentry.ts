@@ -6,7 +6,6 @@ type Sdk = typeof import("./sentry-sdk");
 // The SDK (~38 KB gzip) stays out of the first load: fetched after first paint, only with a DSN.
 let sdk: Sdk | undefined;
 let started = false;
-// Errors captured while the SDK loads, at most `PENDING_LIMIT`.
 const pending: unknown[] = [];
 const PENDING_LIMIT = 20;
 

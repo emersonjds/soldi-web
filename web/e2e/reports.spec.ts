@@ -61,7 +61,6 @@ test("Para onde vai keeps Guardado no mês apart from the shares, unclipped from
   test.setTimeout(90_000);
   await signUp(page, "guardado");
 
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const categories: { id: string; kind: string; is_savings: boolean; parent_id: string | null }[] = await (
     await page.request.get("/api/categories")

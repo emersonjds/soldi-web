@@ -82,7 +82,6 @@ const choose = async (option: "Grupo" | "Subcategoria") => {
   await userEvent.click(within(sheet).getByRole("radio", { name: option }));
 };
 
-/** The sheet once its form arrived with the category list. */
 const sheetNamed = async (name: string | RegExp) => {
   const sheet = await screen.findByRole("dialog", { name });
   await within(sheet).findByLabelText("Nome");

@@ -13,7 +13,6 @@ const MONTH = /^(20\d\d|2100)-(0[1-9]|1[0-2])$/;
 
 export const isMonth = (value: string | null): value is string => value !== null && MONTH.test(value);
 
-/** The `?m=YYYY-MM` of the address, or the current month when absent or malformed. */
 export const monthParam = (asked: string | null) => (isMonth(asked) ? asked : todayISO().slice(0, 7));
 
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -66,26 +65,21 @@ export const monthName = (date: string, viewing: string) => {
   return date.slice(0, 4) === viewing.slice(0, 4) ? name : `${name} de ${date.slice(0, 4)}`;
 };
 
-/** `2026-11-02` → `02/11`. */
 export const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
-/** `2026-11` plus 2 → `2027-01`. */
 export const addMonths = (month: string, count: number) => {
   const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + count;
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 };
 
-/** `2027-02` → `28`. */
 export const lastDay = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 
 const utc = (date: string, days = 0) =>
   new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)) + days));
 
-/** `2026-12-31` plus 7 → `2027-01-07`. */
 export const addDays = (date: string, days: number) => utc(date, days).toISOString().slice(0, 10);
 
-/** `2026-12-24` → `24/12/2026`. */
 export const slashDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 
 const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" });
@@ -93,7 +87,6 @@ const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "U
 /** `2026-11-12` → `quinta-feira`. */
 export const weekdayName = (date: string) => WEEKDAY.format(utc(date));
 
-/** The Monday of `date`'s ISO week. */
 export const isoWeekStart = (date: string) => addDays(date, -((utc(date).getUTCDay() + 6) % 7));
 
 /** The server's `repeat_dates`: `date`'s day in each of the next `count - 1` months, clamped to the month's last day. */

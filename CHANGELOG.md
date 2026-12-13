@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.85.0
+
+- Cofrinhos: a goal past its deadline reads Prazo vencido, with no monthly suggestion; the Aporte automático chip ends with até <mês> when the series or conta fixa has an end (SOL-197).
+- Mês fetches the settings once with the planilha open (SOL-257).
+- Comments trimmed to facts the code cannot show (SOL-244).
+
 ## 0.84.1
 
 - With the planilha open, Mês reads every month from the planilha's one request: the hero, the bills of the month, the list and the balance badge no longer fetch the month apart (SOL-255).

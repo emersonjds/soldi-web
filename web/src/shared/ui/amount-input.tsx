@@ -18,7 +18,6 @@ const caretToEnd = (event: SyntheticEvent<HTMLInputElement>) => {
   if (input.selectionStart === input.selectionEnd && input.selectionStart !== end) input.setSelectionRange(end, end);
 };
 
-/** Props for any `<input>` that takes money the way banking apps do. */
 export const amountMask = ({ value, onValueChange, negative = false }: Mask) => ({
   value: toInput(value),
   inputMode: "numeric" as const,
@@ -33,7 +32,6 @@ export const amountMask = ({ value, onValueChange, negative = false }: Mask) => 
   onFocus: caretToEnd,
 });
 
-/** The template `Input` as a bank-style money field. */
 export const AmountInput = ({
   value,
   onValueChange,

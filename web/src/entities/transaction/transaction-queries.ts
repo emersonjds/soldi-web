@@ -14,7 +14,6 @@ type MonthRange = Schemas["MonthRange"];
 /** What the API takes, plus the chosen category so the optimistic row can draw its icon. */
 export type NewTransaction = Schemas["CreateTransaction"] & { category: Schemas["Category"] };
 
-/** `month` is `YYYY-MM`; `categoryId` narrows the list to one category. */
 export const transactionsQuery = (month: string, categoryId?: string) =>
   queryOptions({
     queryKey: categoryId ? ["transactions", month, categoryId] : ["transactions", month],

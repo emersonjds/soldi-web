@@ -41,7 +41,6 @@ export const UNITS: Record<
   },
 };
 
-/** The chip of an open series, in place of `k/N`. */
 export const OPEN_LABEL: Record<Every, string> = {
   month: "Todo mês",
   week: "Toda semana",
@@ -73,7 +72,6 @@ export const seriesEnd = (every: Every, last: string, added: number) => {
   return monthSlashYear(addMonths(last.slice(0, 7), added));
 };
 
-/** `Série estendida: …` / `Série encurtada: …`. */
 export const resizeLine = (every: Every, last: string, added: number) => {
   const unit = UNITS[every];
   const end = seriesEnd(every, last, added);

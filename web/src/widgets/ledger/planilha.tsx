@@ -22,7 +22,7 @@ import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
 import { billKey, previstoKey } from "@/entities/month/forecast-alert";
 import { activeEstimate } from "@/entities/settings/daily-estimate";
-import { useSettings } from "@/entities/settings/settings-query";
+import { useCachedSettings } from "@/entities/settings/settings-query";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
@@ -67,7 +67,6 @@ const MONEY = cn(LINES, "px-1.5 text-right whitespace-nowrap");
 /** The weekend tint over the card, opaque for the sticky Data cell. */
 const WEEKEND_OPAQUE = "bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]";
 
-/** The sheet's number format: pt-BR, no symbol. */
 const amountOf = (amount: string) => (cents(amount) === 0 ? null : toInput(amount));
 
 /** A money cell's value, a zero as a muted "-" a screen reader reads as "sem valor". */
@@ -184,7 +183,7 @@ const groupsOf = (
   ];
 };
 
-/** Spec SOL-163 §9: the day's items under the planilha's columns, read-only. */
+/** Spec SOL-163 §9. */
 const DayDetail = ({
   row,
   view,
@@ -391,7 +390,6 @@ const Row = ({ act, row, today, view, entries, stop, onFocus, ringed, flashing, 
   const { date, day, income, outflow, daily, landed } = row;
   const estimated = Boolean(estimate) && cents(day?.previsto ?? "0.00") > 0;
   const [shown, setShown] = useState<Shown>(null);
-  /** The group a money cell's click asked the detail to focus. */
   const [group, setGroup] = useState<Column | undefined>(undefined);
   const tr = useRef<HTMLTableRowElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -794,7 +792,7 @@ type PlanilhaProps = {
   estimate?: string | null;
 };
 
-/** Spec SOL-163 §3–§8: the month view as the owner's sheet, one table per month side by side. */
+/** Spec SOL-163 §3–§8. */
 export const Planilha = ({
   today,
   openingDate,
@@ -992,9 +990,9 @@ export const Planilha = ({
   );
 };
 
-/** Spec SOL-163 §2: the planilha in the Lançamentos slot, from the opening date in the settings. */
+/** Spec SOL-163 §2. */
 export const PlanilhaView = ({ month, highlight }: Pick<PlanilhaProps, "highlight"> & { month: string }) => {
-  const settings = useSettings();
+  const settings = useCachedSettings();
   if (settings.isError)
     return <PageError message="Não foi possível carregar a planilha." onRetry={() => settings.refetch()} />;
   if (!settings.data)

@@ -17,7 +17,7 @@ const causeOf = (outflows: Outflow[], rate: string | null) => {
   return first ? ` Conta de ${first} prevista excede o saldo em caixa projetado.` : "";
 };
 
-/** SOL-79 §2.2: the first red day ahead and its two largest `outflows` (SOL-164: the Diário previsto by its rate), full width above the cards; the button jumps to the day. */
+/** SOL-79 §2.2; SOL-164: the Diário previsto by its rate. */
 export const RedDayAlert = ({
   alert,
   outflows,

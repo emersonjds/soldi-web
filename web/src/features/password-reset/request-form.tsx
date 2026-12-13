@@ -24,7 +24,7 @@ const failure = (error: Error) =>
 
 const focus = (node: HTMLElement | null) => node?.focus();
 
-/** Asks for a reset link; the answer never tells whether the e-mail has an account. */
+/** The answer never tells whether the e-mail has an account. */
 export const RequestForm = () => {
   const form = useForm<RequestReset>({ resolver: zodResolver(formSchema), defaultValues: { email: "" } });
   const send = useMutation({

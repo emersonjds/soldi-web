@@ -4,13 +4,11 @@ import { expectNoClipped } from "./clipped";
 import { pickDate } from "./pick-date";
 import { requireServer, test, today } from "./server";
 
-/** `YYYY-MM` of the month `offset` months from now. */
 const monthFrom = (offset: number) => {
   const [year, month] = today().split("-").map(Number);
   return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7);
 };
 
-/** `YYYY-MM-DD` of the day `offset` days from today. */
 const dayFrom = (offset: number) => {
   const [year, month, day] = today().split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
