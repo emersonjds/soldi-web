@@ -4,7 +4,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 import { renderHookWithQuery, renderWithQuery } from "@/test/render";
@@ -133,9 +133,6 @@ const openCreate = async (parent?: string) => {
 };
 
 describe("CategoryChips", () => {
-  // The lazy sheet's first transform outlasts findBy's timeout.
-  beforeAll(() => import("./category-sheet"));
-
   beforeEach(() => {
     window.innerWidth = 375;
   });
@@ -330,6 +327,30 @@ describe("CategoryChips", () => {
       expect(screen.queryByRole("radiogroup", { name: "Subcategoria" })).not.toBeInTheDocument();
       const nova = screen.getByRole("button", { name: "Nova subcategoria em Mercado" });
       expect(nova.parentElement).toHaveTextContent(/^Sub:\+ Nova$/);
+    });
+
+    it("offers no + Nova under a savings parent", async () => {
+      const economia: Schemas["Category"] = {
+        ...PETS,
+        id: "c1000000-0000-4000-8000-000000000020",
+        name: "Economia",
+        is_savings: true,
+      };
+      setup({}, [...CATEGORIES, economia]);
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Economia" }));
+
+      expect(screen.queryByRole("button", { name: "Nova subcategoria em Economia" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Sub:")).not.toBeInTheDocument();
+    });
+
+    it("returns focus to + Nova when its sheet closes with Esc", async () => {
+      setup({}, WITH_CHILDREN);
+
+      await openNova("Pets");
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Nova subcategoria em Pets" })).toHaveFocus());
     });
 
     it("asks only the name under the locked parent, then picks the new sub and refocuses it without a toast", async () => {
