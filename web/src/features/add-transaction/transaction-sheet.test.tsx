@@ -21,6 +21,7 @@ import {
   SETTINGS,
   stubApi,
   TRANSACTIONS,
+  VIAGEM,
   WITH_COFRINHOS,
 } from "@/test/stub-api";
 
@@ -290,6 +291,68 @@ describe("TransactionSheet", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
 
     expect(await sent("POST")).toMatchObject({ amount: "200.00", kind: "bill", category_id: RESERVA.id });
+  });
+
+  describe("a cofrinho deposit like one already made today (SOL-198)", () => {
+    const EARLIER: Schemas["Transaction"] = {
+      id: "t1000000-0000-4000-8000-0000000000d1",
+      date: "2026-11-05",
+      amount: "50.00",
+      kind: "bill",
+      category: VIAGEM,
+      note: null,
+    };
+    const CREATED = { ...EARLIER, id: "t1000000-0000-4000-8000-0000000000d2" };
+
+    const deposit = async (month: Schemas["Transaction"][], deleteReply = { status: 204 }) => {
+      const result = setup(
+        { initialKind: "bill", initialCategory: VIAGEM },
+        {
+          "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
+          "GET /api/transactions": { status: 200, body: month },
+          "POST /api/transactions": { status: 201, body: CREATED },
+          [`DELETE /api/transactions/${CREATED.id}`]: deleteReply,
+        },
+      );
+      expect(await screen.findByRole("radio", { name: "Economia › Viagem" })).toHaveAttribute("aria-checked", "true");
+      await waitFor(() =>
+        expect(result.requests.some((request) => request.url.includes("/api/transactions"))).toBe(true),
+      );
+      await userEvent.keyboard("50,00");
+      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      return result;
+    };
+
+    it("says it was saved again and Desfazer deletes the new entry", async () => {
+      const { requests } = await deposit([EARLIER]);
+
+      expect(await screen.findByText("Guardado de novo: R$ 50,00 em Viagem hoje.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+
+      await waitFor(() =>
+        expect(
+          requests.some(
+            (request) => request.method === "DELETE" && request.url.endsWith(`/api/transactions/${CREATED.id}`),
+          ),
+        ).toBe(true),
+      );
+      expect(await screen.findByText("Depósito desfeito")).toBeInTheDocument();
+    });
+
+    it("asks to delete from the list when Desfazer fails", async () => {
+      await deposit([EARLIER], { status: 500 });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+      expect(await screen.findByText("Não foi possível desfazer. Exclua pela lista.")).toBeInTheDocument();
+    });
+
+    it("says Lançado with no Desfazer for the first deposit", async () => {
+      await deposit([{ ...EARLIER, amount: "50.01" }]);
+
+      expect(await screen.findByText("Lançado")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
   });
 
   it("takes any date from the date input", async () => {
