@@ -84,16 +84,12 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const fetched: string[] = [];
   page.on("request", (request) => {
     const { pathname, search } = new URL(request.url());
-    if (pathname === "/api/months" || (pathname === "/api/transactions" && search.startsWith("?month="))) {
+    if (pathname.startsWith("/api/months") || pathname === "/api/transactions") {
       fetched.push(`${pathname}${search}`);
     }
   });
-  /** SOL-253: the whole planilha in one request; only the page's own sections read this month's entries apart. */
-  const expectOneRequest = () => {
-    expect(fetched.filter((path) => path.startsWith("/api/months?"))).toHaveLength(1);
-    const others = fetched.filter((path) => path.startsWith("/api/transactions") && !path.endsWith(today.slice(0, 7)));
-    expect(others).toEqual([]);
-  };
+  /** SOL-253, SOL-255: every month Mês reads, the planilha's and the page's own, comes from one request. */
+  const expectOneRequest = () => expect(fetched).toEqual([expect.stringMatching(/^\/api\/months\?from=/)]);
 
   await page.goto("/mes");
   const ledger = page.getByRole("region", { name: "Lançamentos" });
