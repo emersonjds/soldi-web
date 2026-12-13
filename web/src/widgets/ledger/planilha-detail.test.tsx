@@ -782,19 +782,19 @@ describe("Planilha day detail with a fine pointer", () => {
       return null;
     };
     const before = vi.getTimerCount();
-    const started = vi.spyOn(globalThis, "setTimeout");
     fireEvent.pointerEnter(rowOf("Segunda-feira, 2 de novembro"));
     expect(vi.getTimerCount()).toBe(before + 1);
-    const hover = started.mock.results.at(-1)?.value;
-    expect(hover).toBeDefined();
-    const cleared = vi.spyOn(globalThis, "clearTimeout");
 
     rerender(
       <QueryClientProvider client={client}>
         <Kept />
       </QueryClientProvider>,
     );
+    act(() => vi.advanceTimersByTime(1));
+    const pending = vi.getTimerCount();
+    act(() => vi.advanceTimersByTime(300));
 
-    expect(cleared).toHaveBeenCalledWith(hover);
+    // The queries' own timers run for a minute or more; a leaked hover would fire here.
+    expect(vi.getTimerCount()).toBe(pending);
   });
 });
