@@ -86,11 +86,12 @@ describe("Ajustes › Contas fixas", () => {
     expect(within(sheet).getByText("Informe o nome.")).toBeInTheDocument();
     expect(within(sheet).getByText("Informe um valor maior que zero.")).toBeInTheDocument();
     expect(within(sheet).getByText("Escolha um dia de 1 a 31.")).toBeInTheDocument();
+    expect(within(sheet).getByText("Escolha a categoria.")).toBeInTheDocument();
 
     await userEvent.type(within(sheet).getByLabelText("Nome da conta fixa"), " Luz (Enel) ");
     await userEvent.type(within(sheet).getByLabelText("Valor mensal fixo estimado"), "284,10");
     await userEvent.type(within(sheet).getByLabelText("Dia do vencimento recorrente"), "32");
-    expect(within(sheet).getByLabelText("Categoria")).toHaveValue(ALUGUEL.id);
+    expect(within(sheet).getByLabelText("Categoria")).toHaveValue("");
     await userEvent.selectOptions(within(sheet).getByLabelText("Categoria"), "Luz");
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
     expect(within(sheet).getByText("Escolha um dia de 1 a 31.")).toBeInTheDocument();
