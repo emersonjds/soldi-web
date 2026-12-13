@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.84.1
+
+- With the planilha open, Mês reads every month from the planilha's one request: the hero, the bills of the month, the list and the balance badge no longer fetch the month apart (SOL-255).
+- The Planilha and Lista choice stays in step between the page and the shell (SOL-255).
+- The linter runs without warnings (SOL-256).
+
 ## 0.84.0
 
 - The planilha loads every month and its entries in one request (`GET /api/months?from&to`, soldi-api 0.20) instead of two per month, and one request again after a change (SOL-253).
