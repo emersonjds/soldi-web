@@ -32,8 +32,10 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { monthsBetween } from "@/entities/bill/bill-plan";
 import { type Bill, type BillPrefill, useBills, useCards, useCreateBill } from "@/entities/bill/bill-queries";
+import { useCategories } from "@/entities/category/categories-query";
 import { CategoryChips, useCategoryChips } from "@/entities/category/category-chips";
 import { useSettings } from "@/entities/settings/settings-query";
+import { isLikelyDuplicate } from "@/entities/transaction/likely-duplicate";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
 import { type Every, OPEN_LABEL, repeatSummary, resizeLine, UNITS } from "@/entities/transaction/series-step";
@@ -42,6 +44,7 @@ import {
   type Scope,
   type Transaction,
   useCreateTransaction,
+  useDeleteTransaction,
   useTransactions,
   useUpdateTransaction,
 } from "@/entities/transaction/transaction-queries";
@@ -862,11 +865,34 @@ export const TransactionSheet = ({
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
+  const remove = useDeleteTransaction();
+  const thisMonth = useTransactions(todayISO().slice(0, 7));
+  const categories = useCategories("bill");
+  const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
   let title = "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
+
+  const isCofrinho = ({ parent_id }: Schemas["Category"]) =>
+    Boolean(categories.data?.some((category) => category.id === parent_id && category.is_savings));
+
+  const savedAgain = (created: Transaction) =>
+    toast.success(`Guardado de novo: ${formatMoney(created.amount, currency)} em ${created.category.name} hoje.`, {
+      duration: 8000,
+      action: {
+        label: "Desfazer",
+        onClick: () =>
+          remove.mutate(
+            { id: created.id },
+            {
+              onSuccess: () => toast("Depósito desfeito"),
+              onError: () => toast.error("Não foi possível desfazer. Exclua pela lista."),
+            },
+          ),
+      },
+    });
 
   const save = (fields: NewTransaction, scope?: Scope, moving = false) => {
     onOpenChange(false);
@@ -876,10 +902,15 @@ export const TransactionSheet = ({
         return toast.success(`${fields.installments - (fields.first_installment ?? 1) + 1} lançamentos criados`);
       toast.success(fields.repeat_months ? `${fields.repeat_months} lançamentos criados` : fallback);
     };
+    // Read before create, whose optimistic row would match itself.
+    const before = thisMonth.data;
     if (!transaction)
       return create.mutate(fields, {
-        onSuccess: () => {
+        onSuccess: (created) => {
           rememberCategory(fields);
+          const single = !fields.installments && !fields.repeat_months;
+          if (single && before && isCofrinho(fields.category) && isLikelyDuplicate(before, created))
+            return savedAgain(created);
           done("Lançado");
         },
         onError: failed,
