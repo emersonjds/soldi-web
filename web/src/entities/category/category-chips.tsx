@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 
 import { Check } from "lucide-react";
 
@@ -13,8 +13,9 @@ import { PageError } from "@/shared/ui/page-state";
 import { categoryLabel, useCategories } from "./categories-query";
 import { pinnedFirst, usePins } from "./category-pins";
 import { CategorySelect } from "./category-select";
-import { CategorySheet } from "./category-sheet";
 import { PinSheet } from "./pin-sheet";
+
+const CategorySheet = lazy(() => import("./category-sheet").then((module) => ({ default: module.CategorySheet })));
 
 type Kind = Schemas["CategoryKind"];
 type Category = Schemas["Category"];
@@ -77,6 +78,8 @@ export const CategoryChips = ({
   const categories = useCategoryChips(kind);
   const pins = usePins();
   const [creating, setCreating] = useState(false);
+  /** Set on the first create, which loads the sheet; `under` is the parent `+ Nova` locks. */
+  const [sheet, setSheet] = useState<{ under?: Category }>();
   const [customizing, setCustomizing] = useState(false);
   const labelId = useId();
   const errorId = useId();
@@ -87,6 +90,10 @@ export const CategoryChips = ({
   const pick = (category: Category) => {
     picked.current = true;
     onChoose(category);
+  };
+  const create = (under?: Category) => {
+    setSheet({ under });
+    setCreating(true);
   };
   const refocus = (event: Event) => {
     event.preventDefault();
@@ -137,7 +144,7 @@ export const CategoryChips = ({
             categories={list}
             chosen={chosen}
             onChoose={pick}
-            onCreate={() => setCreating(true)}
+            onCreate={() => create()}
             onCloseAutoFocus={refocus}
           />
         </span>
@@ -182,33 +189,43 @@ export const CategoryChips = ({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        {parent && children.length > 0 && (
+        {parent && (
           <div className="flex items-start gap-2">
             <span aria-hidden className="text-muted-foreground flex min-h-11 items-center text-sm font-semibold">
               Sub:
             </span>
-            <ToggleGroup
-              type="single"
-              value={chosen?.id === parent.id ? "" : (chosen?.id ?? "")}
-              onValueChange={(id: string) => {
-                const child = children.find((each) => each.id === id);
-                if (child || parent.kind === kind) onChoose(child ?? parent);
-              }}
-              aria-label="Subcategoria"
-              className="flex w-auto flex-wrap gap-2"
+            {children.length > 0 && (
+              <ToggleGroup
+                type="single"
+                value={chosen?.id === parent.id ? "" : (chosen?.id ?? "")}
+                onValueChange={(id: string) => {
+                  const child = children.find((each) => each.id === id);
+                  if (child || parent.kind === kind) onChoose(child ?? parent);
+                }}
+                aria-label="Subcategoria"
+                className="flex w-auto flex-wrap gap-2"
+              >
+                {children.map((child) => (
+                  <ToggleGroupItem
+                    key={child.id}
+                    value={child.id}
+                    aria-label={categoryLabel(child, list)}
+                    className="group/pill border-border text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground h-11 gap-1 rounded-full! border px-4 text-sm font-medium"
+                  >
+                    <Check aria-hidden className="hidden group-data-[state=on]/pill:block" />
+                    {child.name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            )}
+            <button
+              type="button"
+              onClick={() => create(parent)}
+              aria-label={`Nova subcategoria em ${parent.name}`}
+              className="border-border text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-11 shrink-0 items-center rounded-full border border-dashed px-4 text-sm font-medium outline-none focus-visible:ring-3"
             >
-              {children.map((child) => (
-                <ToggleGroupItem
-                  key={child.id}
-                  value={child.id}
-                  aria-label={categoryLabel(child, list)}
-                  className="group/pill border-border text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground h-11 gap-1 rounded-full! border px-4 text-sm font-medium"
-                >
-                  <Check aria-hidden className="hidden group-data-[state=on]/pill:block" />
-                  {child.name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              + Nova
+            </button>
           </div>
         )}
       </div>
@@ -218,7 +235,19 @@ export const CategoryChips = ({
         </p>
       )}
       <PinSheet kind={kind} tops={tops} open={customizing} onOpenChange={setCustomizing} />
-      <CategorySheet kind={kind} open={creating} onOpenChange={setCreating} onSaved={pick} onCloseAutoFocus={refocus} />
+      {sheet && (
+        <Suspense>
+          <CategorySheet
+            kind={kind}
+            parentId={sheet.under?.id}
+            nameOnly={Boolean(sheet.under)}
+            open={creating}
+            onOpenChange={setCreating}
+            onSaved={pick}
+            onCloseAutoFocus={refocus}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };
