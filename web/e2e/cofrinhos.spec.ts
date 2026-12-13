@@ -122,7 +122,6 @@ test("Economia do ano lists each month's saving and opens it on Mês, unclipped 
   await page.getByRole("button", { name: "Pular" }).click();
   await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
 
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const monthBefore = (yearMonth: string) => {
     const [year, month] = yearMonth.split("-").map(Number);

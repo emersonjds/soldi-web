@@ -3,7 +3,6 @@ import { expect } from "@playwright/test";
 import { expectNoClipped } from "./clipped";
 import { requireServer, test, today } from "./server";
 
-/** `YYYY-MM` of the month `offset` months from now. */
 const monthFrom = (offset: number) => {
   const [year, month] = today().split("-").map(Number);
   return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7);
