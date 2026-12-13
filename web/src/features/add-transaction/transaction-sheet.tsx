@@ -32,8 +32,10 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { monthsBetween } from "@/entities/bill/bill-plan";
 import { type Bill, type BillPrefill, useBills, useCards, useCreateBill } from "@/entities/bill/bill-queries";
+import { useCategories } from "@/entities/category/categories-query";
 import { CategoryChips, useCategoryChips } from "@/entities/category/category-chips";
 import { useSettings } from "@/entities/settings/settings-query";
+import { isLikelyDuplicate } from "@/entities/transaction/likely-duplicate";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
 import { type Every, OPEN_LABEL, repeatSummary, resizeLine, UNITS } from "@/entities/transaction/series-step";
@@ -42,6 +44,7 @@ import {
   type Scope,
   type Transaction,
   useCreateTransaction,
+  useDeleteTransaction,
   useTransactions,
   useUpdateTransaction,
 } from "@/entities/transaction/transaction-queries";
@@ -223,7 +226,8 @@ const TransactionForm = ({
   initial: Draft;
   transaction?: Transaction;
   /** `moving`: Este e os próximos moves the series to a new day. */
-  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean) => void;
+  /** `cofrinhoMonth`: this month's entries, given only for a cofrinho deposit. */
+  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean, cofrinhoMonth?: Transaction[]) => void;
   /** D47: the entry, then the conta parcelada linked to it. */
   onParcelada: (fields: NewTransaction, bill: BillPrefill) => void;
   onDiscard: () => void;
@@ -244,6 +248,7 @@ const TransactionForm = ({
   const keypad = useKeypad();
   const isLg = useIsLg();
   const thisMonth = useTransactions(todayISO().slice(0, 7));
+  const savings = useCategories("bill");
   const settings = useSettings();
   const cards = useCards().data ?? [];
   const [lastUsed] = useState(() =>
@@ -366,7 +371,9 @@ const TransactionForm = ({
     if (conta) return onParcelada(valid, { ...prefillOf(valid), installments: months, last_month: `${lastMonth}-01` });
     // D33: asked here, before onSave closes the sheet and this dialog with it.
     if (series && draft.scope === "all" && !confirmed) return setAsking(true);
-    onSave(valid, series ? draft.scope : undefined, moving);
+    // SOL-198: read before create, whose optimistic row would match itself.
+    const cofrinho = savings.data?.some(({ id, is_savings }) => id === valid.category.parent_id && is_savings);
+    onSave(valid, series ? draft.scope : undefined, moving, cofrinho ? thisMonth.data : undefined);
   };
 
   const submit = (event: FormEvent) => {
@@ -862,13 +869,31 @@ export const TransactionSheet = ({
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
+  const remove = useDeleteTransaction();
+  const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
   let title = "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
 
-  const save = (fields: NewTransaction, scope?: Scope, moving = false) => {
+  const savedAgain = (created: Transaction) =>
+    toast.success(`Guardado de novo: ${formatMoney(created.amount, currency)} em ${created.category.name} hoje.`, {
+      duration: 8000,
+      action: {
+        label: "Desfazer",
+        onClick: () =>
+          remove.mutate(
+            { id: created.id },
+            {
+              onSuccess: () => toast("Depósito desfeito"),
+              onError: () => toast.error("Não foi possível desfazer. Exclua pela lista."),
+            },
+          ),
+      },
+    });
+
+  const save = (fields: NewTransaction, scope?: Scope, moving = false, cofrinhoMonth?: Transaction[]) => {
     onOpenChange(false);
     const every = transaction?.series?.every ?? "month";
     const done = (fallback: string) => {
@@ -878,8 +903,10 @@ export const TransactionSheet = ({
     };
     if (!transaction)
       return create.mutate(fields, {
-        onSuccess: () => {
+        onSuccess: (created) => {
           rememberCategory(fields);
+          const single = !fields.installments && !fields.repeat_months;
+          if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
           done("Lançado");
         },
         onError: failed,
