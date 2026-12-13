@@ -204,7 +204,7 @@ test("Lançamentos shows only bills under Contas, and Lançar picks from a row o
   const tabs = page.getByRole("navigation", { name: "Navegação principal" });
   await tabs.getByRole("button", { name: "Lançar" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
-  const row = launch.getByRole("radiogroup", { name: "Categoria" });
+  const row = launch.getByRole("radiogroup", { name: "Categoria", exact: true });
   await expect(row.getByRole("radio")).toHaveText([
     "Gasto",
     "Educação",
@@ -241,7 +241,7 @@ test("Lançamentos shows only bills under Contas, and Lançar picks from a row o
   await expect(ledger.getByRole("button", { name: /Casa/ })).toBeHidden();
 
   await page.getByRole("button", { name: "Lançar", exact: true }).first().click();
-  await expect(launch.getByRole("radiogroup", { name: "Categoria" })).toBeVisible();
+  await expect(launch.getByRole("radiogroup", { name: "Categoria", exact: true })).toBeVisible();
   for (const width of [1440, 1280, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await expectNoClipped(page);

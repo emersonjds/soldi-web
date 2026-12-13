@@ -117,7 +117,7 @@ test("Personalizar pins two categories at the head of Lançar's row, kept after 
   await page.getByRole("button", { name: "Ver meu mês" }).click();
   await page.getByRole("button", { name: "Pular" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
-  const chips = launch.getByRole("radiogroup", { name: "Categoria" }).getByRole("radio");
+  const chips = launch.getByRole("radiogroup", { name: "Categoria", exact: true }).getByRole("radio");
 
   await launch.getByRole("radio", { name: "Diário" }).click();
   await launch.getByRole("button", { name: "Personalizar" }).click();
@@ -165,20 +165,11 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
   await launch.getByLabel("Valor").fill("12,00");
 
   const { tap, taken } = counter();
-  await tap(launch.getByRole("radiogroup", { name: "Categoria" }).getByRole("radio", { name: "Saúde" }));
+  await tap(launch.getByRole("radiogroup", { name: "Categoria", exact: true }).getByRole("radio", { name: "Saúde" }));
   await tap(launch.getByRole("button", { name: "Nova subcategoria em Saúde" }));
   const sheet = page.getByRole("dialog", { name: "Nova subcategoria em Saúde" });
   await sheet.getByLabel("Nome").fill("Farmácia de plantão");
-  for (const [width, height] of [
-    [375, 812],
-    [1024, 768],
-    [1280, 800],
-    [1440, 900],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await expectNoClipped(page);
-  }
-  await page.setViewportSize({ width: 375, height: 812 });
+  await expectNoClipped(page);
   await tap(sheet.getByRole("button", { name: "Criar" }));
   await expect(sheet).toHaveCount(0);
   await expect(launch.getByRole("radio", { name: "Saúde › Farmácia de plantão" })).toHaveAttribute(
@@ -191,4 +182,19 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
   await expect(
     page.getByRole("region", { name: "Lançamentos" }).getByRole("button", { name: /^Saúde › Farmácia de plantão/ }),
   ).toBeVisible();
+
+  // Crossing lg swaps the sheet for a dialog and remounts its content, so the wide check opens + Nova on its own.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Lançar", exact: true }).click();
+  await launch.getByRole("radio", { name: "Diário" }).click();
+  await launch.getByRole("button", { name: "Nova subcategoria em Saúde" }).click();
+  await expect(sheet).toBeVisible();
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expectNoClipped(page);
+  }
 });
