@@ -51,6 +51,19 @@ describe("Ajustes subpages", () => {
     expect(screen.getByText("Projeção em tempo real")).toBeInTheDocument();
   });
 
+  it("scrolls to Diário previsto once the settings arrive when the address names it", async () => {
+    window.history.replaceState(null, "", "/ajustes/termometro#diario-previsto");
+    const scrolled: string[] = [];
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      scrolled.push(this.id);
+    });
+    open(TermometroPage);
+
+    await waitFor(() => expect(scrolled).toEqual(["diario-previsto"]));
+    scroll.mockRestore();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("hands the viewed month to the delete form and back to Ajustes", async () => {
     setSearch("m=2025-03");
     open(ApagarPage, { "GET /api/transactions/count?period=2025-03": { status: 200, body: { count: 4 } } });

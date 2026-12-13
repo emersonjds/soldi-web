@@ -114,7 +114,7 @@ const DELETE: Item = {
 const OLD_ANCHORS = new Map([
   ["cores", "/ajustes/cores"],
   ["termometro", "/ajustes/termometro"],
-  ["diario-previsto", "/ajustes/termometro"],
+  ["diario-previsto", "/ajustes/termometro#diario-previsto"],
   ["moeda", "/ajustes/moeda"],
   ["organizacao", "/ajustes/contas"],
   ["dados", "/ajustes/apagar"],
@@ -128,7 +128,8 @@ const AjustesPage = () => {
   useEffect(() => {
     const target = OLD_ANCHORS.get(window.location.hash.slice(1));
     if (!target) return;
-    router.replace(`${target}${window.location.search}`);
+    const [path, section] = target.split("#");
+    router.replace(`${path}${window.location.search}${section ? `#${section}` : ""}`);
   }, [router]);
 
   return (
