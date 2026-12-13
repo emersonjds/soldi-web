@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import type { LucideIcon } from "lucide-react";
+import { type LucideIcon, TrendingUp } from "lucide-react";
 
 import { useSettings } from "@/entities/settings/settings-query";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,17 @@ export const SettingsSection = ({ id, icon: Icon, title, subtitle, badge, danger
     </header>
     {children}
   </section>
+);
+
+export const SettingsCard = ({ children }: { children: ReactNode }) => (
+  <div className="bg-card flex flex-col gap-6 rounded-2xl p-4 shadow-sm lg:p-6">{children}</div>
+);
+
+export const LiveBadge = () => (
+  <span className="bg-secondary text-primary flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold">
+    <TrendingUp aria-hidden className="size-3.5" />
+    Projeção em tempo real
+  </span>
 );
 
 export const WithSettings = ({ children }: { children: (settings: Schemas["Settings"]) => ReactNode }) => {
