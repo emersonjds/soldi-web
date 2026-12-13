@@ -24,10 +24,7 @@ export type Entry = { label: string; caption: string; card?: string };
 
 export const titleOf = (transaction: Transaction, entry: Entry) => transaction.note || entry.label;
 
-/**
- * Lista's Editar / Excluir sheet for one lançamento, with the series scope and Desfazer for 5 s.
- * `onClosed`: once the last of its sheets closes, in place of the focus going back to where it was.
- */
+/** `onClosed` runs once the last of its sheets closes, in place of the focus going back to where it was. */
 export const useEntryActions = (
   onClosed?: () => void,
 ): {

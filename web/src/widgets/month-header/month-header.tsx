@@ -13,7 +13,6 @@ type PageHeroProps = {
   level?: 1 | 2;
 };
 
-/** The hero card of the mobile frames: an eyebrow, the page's title and its switcher. */
 export const PageHero = ({ eyebrow, title, heading, subtitle, children, className, level = 1 }: PageHeroProps) => {
   const Heading = level === 1 ? "h1" : "h2";
   return (

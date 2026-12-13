@@ -54,7 +54,7 @@ type Inputs = { amount: string; count: Count; date: string; cardId: string; cate
 /** `date` empty: the forecast's today. */
 const blank = (): Inputs => ({ amount: "", count: 1, date: "", cardId: "" });
 
-/** Posso comprar isso? (D16): a purchase over the forecast, nothing written; results only after Calcular Projeção. */
+/** D16: nothing written; results only after Calcular Projeção. */
 export const PurchaseSimulator = () => {
   const [inputs, setInputs] = useState(blank);
   const [shown, setShown] = useState(false);

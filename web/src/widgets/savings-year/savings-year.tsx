@@ -58,7 +58,6 @@ const LEVELS = [
 
 const FORECAST = { word: "previsto", dot: "bg-muted-foreground/40", pill: "bg-muted text-muted-foreground" };
 
-/** Below 5 red, 5 to 15 inclusive amber, above 15 green. */
 const levelOf = (pct: string) => {
   const value = Number(pct);
   if (value < 5) return LEVELS[0];
@@ -73,7 +72,6 @@ const Dot = ({ className }: { className: string }) => (
   <span aria-hidden className={cn("size-2 shrink-0 rounded-full", className)} />
 );
 
-/** `2026-11` → `Novembro`. */
 const monthTitle = (month: string) => {
   const name = monthName(`${month}-01`, month);
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
@@ -465,7 +463,7 @@ const YearBody = ({ data, year, today }: { data: Schemas["SavingsYear"]; year: n
 const hasMoney = (month: Month) =>
   cents(month.income) !== 0 || cents(month.deposited) !== 0 || cents(month.withdrawn) !== 0;
 
-/** Spec 2026-11-11 §7: the year's Economia month by month, between the opening year and this one. */
+/** Spec 2026-11-11 §7. */
 export const SavingsYear = () => {
   const today = todayISO();
   const thisYear = Number(today.slice(0, 4));

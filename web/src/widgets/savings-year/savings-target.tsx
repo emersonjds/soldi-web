@@ -181,7 +181,7 @@ const TargetCard = ({ year, target }: { year: Year; target: Target }) => {
   );
 };
 
-/** P5: the yearly target's card, or `Definir meta anual` while unset; both open the same dialog. */
+/** P5. */
 export const SavingsTarget = ({ year }: { year: Year }) => {
   const [open, setOpen] = useState(false);
   const target = year.target;
