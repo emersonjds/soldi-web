@@ -200,5 +200,8 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await page.keyboard.press("Escape");
   await expect(create).toHaveCount(0);
   await expect(day).toBeFocused();
-  expect(await scroll()).toEqual(before);
+  const [left, top] = await scroll();
+  // Focus coming back to the day may land a fractional scroll on the neighbouring pixel.
+  expect(Math.abs((left ?? 0) - (before[0] ?? 0))).toBeLessThanOrEqual(1);
+  expect(Math.abs((top ?? 0) - (before[1] ?? 0))).toBeLessThanOrEqual(1);
 });
