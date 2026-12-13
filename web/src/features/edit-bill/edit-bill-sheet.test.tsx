@@ -349,3 +349,42 @@ describe("useArchiveLater (SOL-153)", () => {
     expect(deletes()).toHaveLength(1);
   });
 });
+
+describe("EditBillSheet category on a new conta fixa (SOL-175)", () => {
+  const CASA = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000030", name: "Casa" };
+  const CASA_ALUGUEL = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000031", parent_id: CASA.id };
+
+  it("picks none until the name matches a bill subcategory, and asks for one on Salvar", async () => {
+    stubApi({ "GET /api/categories": { status: 200, body: [...CATEGORIES, CASA, CASA_ALUGUEL] } });
+    const onCreate = vi.fn();
+    renderWithQuery(<EditBillSheet open onOpenChange={vi.fn()} onCreate={onCreate} />);
+
+    const dialog = await sheet();
+    const select = within(dialog).getByLabelText("Categoria");
+    await within(dialog).findByRole("option", { name: "Casa › Aluguel" });
+    expect(select).toHaveValue("");
+    const name = within(dialog).getByLabelText("Nome da conta fixa");
+    await userEvent.type(name, " aluguel ");
+    expect(select).toHaveDisplayValue("Casa › Aluguel");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Academia");
+    expect(select).toHaveValue("");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Salvar Conta Fixa" }));
+
+    expect(within(dialog).getByText("Escolha a categoria.")).toBeInTheDocument();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it("never matches a cofrinho by name", async () => {
+    const ECONOMIA = { ...CASA, id: "c1000000-0000-4000-8000-000000000032", name: "Economia", is_savings: true };
+    const VIAGEM = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000033", name: "Viagem", parent_id: ECONOMIA.id };
+    stubApi({ "GET /api/categories": { status: 200, body: [...CATEGORIES, CASA, CASA_ALUGUEL, ECONOMIA, VIAGEM] } });
+    renderWithQuery(<EditBillSheet open onOpenChange={vi.fn()} onCreate={vi.fn()} />);
+
+    const dialog = await sheet();
+    await within(dialog).findByRole("option", { name: "Casa › Aluguel" });
+    await userEvent.type(within(dialog).getByLabelText("Nome da conta fixa"), "Viagem");
+
+    expect(within(dialog).getByLabelText("Categoria")).toHaveValue("");
+  });
+});

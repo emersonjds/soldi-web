@@ -647,7 +647,7 @@ describe("Contas fixas", () => {
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
       expect(within(sheet).getByLabelText("Fecha dia")).toHaveAttribute("aria-invalid", "true");
       expect(within(sheet).getByLabelText("Dia do vencimento recorrente")).toHaveAttribute("aria-invalid", "false");
-      expect(within(sheet).getByText("Escolha uma categoria.")).toBeInTheDocument();
+      expect(within(sheet).getByText("Escolha a categoria.")).toBeInTheDocument();
 
       await userEvent.clear(within(sheet).getByLabelText("Fecha dia"));
       await userEvent.type(within(sheet).getByLabelText("Fecha dia"), "32");
@@ -989,6 +989,7 @@ describe("Contas fixas", () => {
       await userEvent.click(variable);
       expect(within(sheet).getByText(HELPER)).toBeInTheDocument();
       await userEvent.type(within(sheet).getByLabelText("Nome da conta fixa"), "Luz");
+      await userEvent.selectOptions(within(sheet).getByLabelText("Categoria"), "Luz");
       await userEvent.type(within(sheet).getByLabelText("Valor estimado"), "18000");
       await userEvent.type(within(sheet).getByLabelText("Dia do vencimento recorrente"), "25");
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
