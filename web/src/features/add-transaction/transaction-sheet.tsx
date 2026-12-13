@@ -226,7 +226,8 @@ const TransactionForm = ({
   initial: Draft;
   transaction?: Transaction;
   /** `moving`: Este e os próximos moves the series to a new day. */
-  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean) => void;
+  /** `cofrinhoMonth`: this month's entries, given only for a cofrinho deposit. */
+  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean, cofrinhoMonth?: Transaction[]) => void;
   /** D47: the entry, then the conta parcelada linked to it. */
   onParcelada: (fields: NewTransaction, bill: BillPrefill) => void;
   onDiscard: () => void;
@@ -247,6 +248,7 @@ const TransactionForm = ({
   const keypad = useKeypad();
   const isLg = useIsLg();
   const thisMonth = useTransactions(todayISO().slice(0, 7));
+  const savings = useCategories("bill");
   const settings = useSettings();
   const cards = useCards().data ?? [];
   const [lastUsed] = useState(() =>
@@ -369,7 +371,9 @@ const TransactionForm = ({
     if (conta) return onParcelada(valid, { ...prefillOf(valid), installments: months, last_month: `${lastMonth}-01` });
     // D33: asked here, before onSave closes the sheet and this dialog with it.
     if (series && draft.scope === "all" && !confirmed) return setAsking(true);
-    onSave(valid, series ? draft.scope : undefined, moving);
+    // SOL-198: read before create, whose optimistic row would match itself.
+    const cofrinho = savings.data?.some(({ id, is_savings }) => id === valid.category.parent_id && is_savings);
+    onSave(valid, series ? draft.scope : undefined, moving, cofrinho ? thisMonth.data : undefined);
   };
 
   const submit = (event: FormEvent) => {
@@ -866,17 +870,12 @@ export const TransactionSheet = ({
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
   const remove = useDeleteTransaction();
-  const thisMonth = useTransactions(todayISO().slice(0, 7));
-  const categories = useCategories("bill");
   const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
   let title = "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
-
-  const isCofrinho = ({ parent_id }: Schemas["Category"]) =>
-    Boolean(categories.data?.some((category) => category.id === parent_id && category.is_savings));
 
   const savedAgain = (created: Transaction) =>
     toast.success(`Guardado de novo: ${formatMoney(created.amount, currency)} em ${created.category.name} hoje.`, {
@@ -894,7 +893,7 @@ export const TransactionSheet = ({
       },
     });
 
-  const save = (fields: NewTransaction, scope?: Scope, moving = false) => {
+  const save = (fields: NewTransaction, scope?: Scope, moving = false, cofrinhoMonth?: Transaction[]) => {
     onOpenChange(false);
     const every = transaction?.series?.every ?? "month";
     const done = (fallback: string) => {
@@ -902,15 +901,12 @@ export const TransactionSheet = ({
         return toast.success(`${fields.installments - (fields.first_installment ?? 1) + 1} lançamentos criados`);
       toast.success(fields.repeat_months ? `${fields.repeat_months} lançamentos criados` : fallback);
     };
-    // Read before create, whose optimistic row would match itself.
-    const before = thisMonth.data;
     if (!transaction)
       return create.mutate(fields, {
         onSuccess: (created) => {
           rememberCategory(fields);
           const single = !fields.installments && !fields.repeat_months;
-          if (single && before && isCofrinho(fields.category) && isLikelyDuplicate(before, created))
-            return savedAgain(created);
+          if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
           done("Lançado");
         },
         onError: failed,
