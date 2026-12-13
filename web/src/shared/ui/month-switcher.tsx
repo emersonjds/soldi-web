@@ -7,14 +7,12 @@ import { addMonths } from "@/shared/lib/date";
 
 const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 
-/** `2026-11` → `Novembro 2026`. */
 export const monthLabel = (month: string) => {
   const [year, index] = month.split("-").map(Number);
   const name = monthName.format(Date.UTC(year, index - 1, 1));
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
 };
 
-/** `hero` on the palette's hero color, `surface` on a card or the top bar. */
 const TONE = {
   hero: { pill: "bg-hero-chip", button: "hover:bg-hero-chip focus-visible:outline-hero-foreground" },
   surface: { pill: "bg-muted ring-1 ring-border", button: "hover:bg-accent focus-visible:outline-ring" },
@@ -34,7 +32,6 @@ type SwitcherProps = {
   className?: string;
 };
 
-/** `‹ label ›` in a pill; the arrow keys move too. */
 export const Switcher = ({
   legend,
   label,
@@ -79,7 +76,7 @@ export const Switcher = ({
   );
 };
 
-/** The month `Switcher`: `YYYY-MM` in and out, never before `minMonth` (the opening balance's month). */
+/** `minMonth` is the opening balance's month. */
 export const MonthSwitcher = ({
   month,
   minMonth,

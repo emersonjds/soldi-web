@@ -48,7 +48,6 @@ export const okOrThrow = (result: Result<unknown>) => {
 
 export const hasStatus = (error: unknown, status: number) => error instanceof ApiError && error.status === status;
 
-/** A refused business rule by its slug (`insufficient-cofrinho`). */
 export const hasProblem = (error: unknown, slug: string) =>
   error instanceof ApiError && error.type === `urn:soldi:error:${slug}`;
 

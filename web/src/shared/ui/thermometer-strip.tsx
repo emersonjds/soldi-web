@@ -9,10 +9,6 @@ const MARKER_PLACE = [
   "right-0",
 ];
 
-/**
- * Five segments from Crítico to Folga; the current one is full color, taller and named in bold. With `marker` (the
- * Mês card) the labels wear their tier color below 1024, and from 1024 `Você está aqui` sits above the current one.
- */
 export const ThermometerStrip = ({
   tier,
   marker = false,

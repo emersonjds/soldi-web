@@ -19,10 +19,7 @@ const minorOf = (size: "figure" | "hero" | "display", type: Intl.NumberFormatPar
   return MINOR.has(type) && "text-[0.55em]";
 };
 
-/**
- * An API decimal in the user's currency with tabular figures; income gets `+` and green, a negative amount red.
- * `figure` and `hero` shrink the symbol and cents; screen readers and `getByText` still get one string.
- */
+/** `figure` and `hero` shrink the symbol and cents; screen readers and `getByText` still get one string. */
 export const Money = ({
   amount,
   income = false,
@@ -32,7 +29,6 @@ export const Money = ({
 }: {
   amount: string;
   income?: boolean;
-  /** Money leaving the balance: `- R$ …`, uncolored. */
   outflow?: boolean;
   size?: "row" | "figure" | "hero" | "display";
   className?: string;
@@ -66,7 +62,6 @@ export const Money = ({
   );
 };
 
-/** A figure that may fall below zero (Guardado): `- R$ …` in red, as Mês writes a negative Resultado. */
 export const SignedMoney = ({ amount, className }: { amount: string; className?: string }) =>
   amount.startsWith("-") ? (
     <Money amount={amount.slice(1)} outflow className={cn("text-expense", className)} />

@@ -7,7 +7,6 @@ const CURRENCIES: { code: Currency; flag: string; name: string }[] = [
   { code: "EUR", flag: "🇪🇺", name: "Euro" },
 ];
 
-/** Four large cards, one per currency the app shows amounts in. */
 export const CurrencyPicker = ({ value, onChange }: { value: Currency; onChange: (currency: Currency) => void }) => (
   <fieldset className="grid grid-cols-2 gap-3">
     <legend className="sr-only">Moeda</legend>

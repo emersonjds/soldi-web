@@ -8,7 +8,6 @@ import { DateField } from "@/shared/ui/date-field";
 const chip =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-4 font-medium text-base transition-colors aria-pressed:bg-secondary aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring";
 
-/** Hoje (`Hoje (5 nov)` from 1024px), Ontem or any day; `value`, `min` and `max` are `YYYY-MM-DD`, and a chip outside them is left out. */
 export const DateChips = ({
   legend,
   legendClassName,
