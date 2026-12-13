@@ -93,7 +93,6 @@ test("Toda a série from the second entry rewrites and deletes the first too, af
 
   await visit(second);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await edit.getByLabel("Valor").fill("120,00");
   await edit.getByRole("radio", { name: "Toda a série (3 lançamentos)" }).click();
@@ -107,8 +106,8 @@ test("Toda a série from the second entry rewrites and deletes the first too, af
 
   await visit(second);
   await internet.click();
+  await page.getByRole("button", { name: "Excluir da Série..." }).click();
   const actions = page.getByRole("dialog", { name: "Internet" });
-  await actions.getByRole("button", { name: "Excluir" }).click();
   await actions.getByRole("radio", { name: "Toda a série (3 lançamentos)" }).click();
   await actions.getByRole("button", { name: "Excluir" }).click();
   await page
@@ -174,7 +173,6 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
 
   await visit(second);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await expect(edit).toContainText("Parte de uma série de 3 meses");
   await edit.getByLabel("Valor").fill("120,00");
@@ -190,8 +188,8 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
 
   await visit(second);
   await internet.click();
+  await page.getByRole("button", { name: "Excluir da Série..." }).click();
   const actions = page.getByRole("dialog", { name: "Internet" });
-  await actions.getByRole("button", { name: "Excluir" }).click();
   await actions.getByRole("radio", { name: "Este e os próximos" }).click();
   await actions.getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Série excluída")).toBeVisible();
@@ -233,7 +231,6 @@ test("a 12x series shrinks to 6 from its first entry and grows back to 12 from i
   const resize = async (month: string, count: string) => {
     await visit(month);
     await internet.click();
-    await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
     const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
     await edit
       .getByRole("radiogroup", { name: "Quantas vezes" })
@@ -307,7 +304,6 @@ test("a 12x series on the 5th moves to the 10th from its third entry on", async 
 
   await visit(third);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await edit.getByRole("radio", { name: "Este e os próximos" }).click();
   await pickDate(edit, "Outra data", `${third}-10`);
@@ -374,7 +370,6 @@ test("a Recorrente Sempre salário reads Todo mês in every month ahead and Para
 
   await visit(monthFrom(0));
   await salary.click();
-  await page.getByRole("dialog", { name: "Salário" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await expectNoClipped(page);
   await edit.getByRole("button", { name: "Parar recorrência" }).click();
@@ -495,7 +490,6 @@ test("a 24x Conta series from three months ago becomes a variable conta fixa; pa
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /^Porto/ })
     .click();
-  await page.getByRole("dialog", { name: "Porto" }).getByRole("button", { name: "Editar" }).click();
   await page
     .getByRole("dialog", { name: "Editar Lançamento Recorrente" })
     .getByRole("button", { name: "Conta parcelada" })
@@ -546,7 +540,6 @@ test("a 2-member Conta series starting this month becomes a conta fixa with no e
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /^Financiamento/ })
     .click();
-  await page.getByRole("dialog", { name: "Financiamento" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   const fixa = edit.getByRole("button", { name: "Conta fixa" });
   const parcelada = edit.getByRole("button", { name: "Conta parcelada" });
