@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { ChevronLeft } from "lucide-react";
 
-/** The way up from a sub-screen, sized for a thumb. */
 export const BackLink = ({ href, label }: { href: string; label: string }) => (
   <Link
     href={href}

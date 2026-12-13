@@ -26,7 +26,6 @@ const TABS: [kind: Kind, label: string, icon: LucideIcon][] = [
   ["income", "Entradas", ArrowDown],
 ];
 
-/** `?k=`'s kind; Diário when absent or unknown. */
 export const kindParam = (value: string | null): Kind => TABS.find(([kind]) => kind === value)?.[0] ?? "daily";
 
 const topsOf = (list: Category[]) =>
@@ -55,7 +54,6 @@ const deletedDescription = (children: number, parent?: Category) => {
 
 type ListProps = { kind: Kind; onKindChange: (kind: Kind) => void };
 
-/** Ajustes › Categorias: a tab per kind and a card per group; every create and edit opens `CategorySheet`. */
 export const CategoryList = ({ kind, onKindChange }: ListProps) => {
   const categories = useQuery(categoriesQuery);
   const archive = useArchiveCategory();
@@ -73,7 +71,7 @@ export const CategoryList = ({ kind, onKindChange }: ListProps) => {
     setSheetOpen(true);
   };
 
-  // ponytail: no unarchive endpoint, so the DELETE waits for the toast; closing the tab inside those 5 s keeps it.
+  // No unarchive endpoint, so the DELETE waits for the toast; closing the tab inside those 5 s keeps it.
   const archiveLater = (category: Category) => {
     const list = categories.data ?? [];
     const children = list.filter((each) => each.parent_id === category.id);

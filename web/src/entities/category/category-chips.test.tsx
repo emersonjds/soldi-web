@@ -75,7 +75,6 @@ const entry = (category: Schemas["Category"], date: string, id: string): Schemas
   category,
 });
 
-/** Comida fora twice; Carro and Pets once each, Carro later; three Salário that are not Diário. */
 const ENTRIES = [
   entry(COMIDA, "2026-11-03", "e1"),
   entry(COMIDA, "2026-11-04", "e2"),
@@ -120,7 +119,6 @@ const setup = (replies = {}, categories = CATEGORIES, entries?: Schemas["Transac
   return { requests, posted };
 };
 
-/** Through the segment: a top-level category, or a subcategory of `parent`. */
 const openCreate = async (parent?: string) => {
   await userEvent.click(await screen.findByRole("button", { name: "Ver todas" }));
   await userEvent.click(

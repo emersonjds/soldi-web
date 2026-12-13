@@ -68,7 +68,6 @@ const Row = ({
   bill: Bill;
   category?: Schemas["Category"];
   label?: string;
-  /** The form sits beside the list. */
   wide: boolean;
   active: boolean;
   saving: boolean;
@@ -194,7 +193,6 @@ const Row = ({
   );
 };
 
-/** Days from `today` to `date`, as the Próximo Vencimento pill reads them. */
 const dueIn = (date: string, today: string) => {
   const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
   if (days < 0) return "Vencida";
@@ -249,7 +247,7 @@ const NextDue = ({ rows: month, today }: { rows: Schemas["BillOfMonth"][]; today
   );
 };
 
-/** Spec 2026-11-11 §8.2: the active bills' total against the switcher month's income, and the next bill due this month. */
+/** Spec 2026-11-11 §8.2. */
 const Summary = ({ active, month }: { active: (Bill & { amount: string })[]; month: string }) => {
   const today = todayISO();
   const viewed = useMonth(month);
@@ -291,7 +289,7 @@ const Summary = ({ active, month }: { active: (Bill & { amount: string })[]; mon
   );
 };
 
-/** Spec 2026-11-11 §8: Contas fixas, the summary, the filtered list and, from 1280 px, the form beside it. */
+/** Spec 2026-11-11 §8. */
 export const BillList = ({ month }: { month: string }) => {
   const bills = useBills({ includeInactive: true });
   const categories = useQuery(categoriesQuery);

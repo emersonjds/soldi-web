@@ -103,7 +103,6 @@ const row = async (name: string) => {
   return { tr, cells: within(tr).getAllByRole("cell") };
 };
 
-/** Taps the row's Saldo cell and returns the detail that opens. */
 const tap = async (name: string) => {
   await userEvent.click((await row(name)).cells[4]);
   return screen.findByRole("dialog");
@@ -260,7 +259,6 @@ describe("Planilha day detail", () => {
   });
 });
 
-/** Waits for November's entries: before them a money cell only opens the detail. */
 /** The planilha loaded, then its reload failed: the cells stay, the entries read as failed (SOL-253). */
 const reloadFails = async ({ client }: ReturnType<typeof show>) => {
   await ready(client);

@@ -15,7 +15,7 @@ const toDate = (date: string) => {
   return new Date(year, month - 1, day);
 };
 
-/** A `YYYY-MM-DD` date on a 44px button reading `dd/MM/yyyy`, picked on a pt-BR calendar; `min` and `max` default to SOL-30's 2000..2100 bound. */
+/** `min` and `max` default to SOL-30's 2000..2100 bound. */
 export const DateField = ({
   id,
   label,
@@ -29,13 +29,11 @@ export const DateField = ({
 }: {
   id?: string;
   label: string;
-  /** Read while `value` is empty. */
   placeholder?: string;
   value: string;
   onChange: (date: string) => void;
   min?: string;
   max?: string;
-  /** What the button reads for `value`; `dd/MM/yyyy` otherwise. */
   format?: (date: string) => string;
   className?: string;
 }) => {

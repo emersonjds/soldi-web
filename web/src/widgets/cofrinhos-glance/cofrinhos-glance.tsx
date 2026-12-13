@@ -15,10 +15,7 @@ import { PageError } from "@/shared/ui/page-state";
 const TITLE = "Cofrinhos";
 const ICON = <PiggyBank aria-hidden className="text-primary size-5" />;
 
-/**
- * Stitch §2.9: `total_saved` and the two largest cofrinhos with a goal. Nothing while loading,
- * nor when only an empty Reserva Livre (the `parent`) exists (D25).
- */
+/** Stitch §2.9. Nothing while only an empty Reserva Livre (the `parent`) exists (D25). */
 export const CofrinhosGlance = ({ className }: { className?: string }) => {
   const cofrinhos = useCofrinhos();
   const symbol = currencySymbol(useCurrency());

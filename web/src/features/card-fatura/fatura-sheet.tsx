@@ -129,7 +129,7 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
   );
 };
 
-/** SOL-119: what weighs on a card's fatura and what is already committed ahead; a row opens its entry. */
+/** SOL-119. */
 export const FaturaSheet = ({
   bill,
   open,

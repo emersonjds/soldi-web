@@ -39,7 +39,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
 }) => {
   await requireServer(request);
   test.setTimeout(120_000);
-  // The server's São Paulo calendar, not the runner's clock; two months ahead nothing is paid or owed yet.
+  // Two months ahead nothing is paid or owed yet.
   const today = serverToday();
   const monthFrom = (offset: number) =>
     new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1)).toISOString().slice(0, 7);

@@ -65,7 +65,6 @@ test("Meu ano sums the year from the sidebar at 1440 and the Economia pair at 37
 }) => {
   await requireServer(request);
   test.setTimeout(90_000);
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   test.skip(today.slice(5, 7) === "01", "January opens last year by default.");
 

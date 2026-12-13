@@ -17,7 +17,6 @@ export const PageError = ({ message, onRetry }: { message: string; onRetry: () =
   </div>
 );
 
-/** `count` list rows (icon, two lines, amount) while a card loads. */
 export const SkeletonRows = ({ count }: { count: number }) => (
   <div aria-busy="true" className="flex flex-col gap-4">
     {Array.from({ length: count }, (_, row) => `row-${row}`).map((key) => (

@@ -88,8 +88,6 @@ const addsToBalance = (transaction: Transaction) => transaction.kind === "income
 
 type Day = Schemas["Day"];
 
-/** Days with entries or an unpaid bill landed on them, newest first. */
-// ponytail: days × entries scan, 31 days a month.
 const groupByDay = (days: Day[], transactions: Transaction[], bills: Due[]) =>
   days
     .map((day) => ({
@@ -104,7 +102,6 @@ const groupByDay = (days: Day[], transactions: Transaction[], bills: Due[]) =>
 /** A day ahead, or today once an unpaid bill landed on it. */
 export const isForecast = (day: Day) => day.is_future || day.projected_balance !== day.balance;
 
-/** The day header's "Saldo ao final:" / "Projeção:" line. */
 export const DayBalance = ({ day }: { day: Day }) => (
   <span className="flex items-center gap-1.5">
     <span className="font-medium">{day.is_future ? "Projeção:" : "Saldo ao final:"}</span>
@@ -302,10 +299,7 @@ type LedgerProps = {
 const VIEW_ITEM =
   "text-muted-foreground data-[state=on]:bg-card data-[state=on]:text-primary min-h-11 rounded-lg! px-4 text-base font-medium data-[state=on]:shadow-sm";
 
-/**
- * `Lançamentos`: the whole month's entries grouped by day; a row opens Editar / Excluir,
- * and Excluir can be undone for 5 s.
- */
+/** Excluir can be undone for 5 s. */
 export const Ledger = ({
   view,
   transactions,

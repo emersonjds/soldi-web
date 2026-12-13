@@ -3,7 +3,6 @@ import { expect } from "@playwright/test";
 import { expectNoClipped } from "./clipped";
 import { requireServer, today as serverToday, test } from "./server";
 
-/** `[year, month, day]` of today in the server's São Paulo calendar. */
 const today = () => serverToday().split("-").map(Number);
 
 /** `YYYY-MM` `offset` months from today's. */

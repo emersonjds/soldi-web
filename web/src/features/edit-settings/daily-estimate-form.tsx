@@ -30,7 +30,7 @@ const problemOf = (value: string) => {
   return null;
 };
 
-/** The Diário previsto: one declared value per day and whether the projection counts it (D49, S1–S5). */
+/** D49, S1–S5. */
 export const DailyEstimateForm = ({ settings }: { settings: Schemas["Settings"] }) => {
   const saved = settings.daily_estimate;
   const on = settings.daily_estimate_on;
