@@ -64,7 +64,7 @@ export const AmountKeypad = ({ value, onValueChange }: { value: string; onValueC
   };
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div data-slot="amount-keypad" className="grid grid-cols-3 gap-2">
       {KEYS.map((each) => (
         <button key={each} type="button" className={key} onClick={() => press(each)}>
           {each}

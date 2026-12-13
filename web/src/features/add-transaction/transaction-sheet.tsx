@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 
 import {
   ArrowDown,
@@ -65,6 +65,26 @@ const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
   { value: "bill", label: "Conta", icon: ReceiptText },
   { value: "daily", label: "Diário", icon: ShoppingBag },
 ];
+
+/** SOL-175: the category of the tab's last create, per device. */
+const lastCategoryKey = (kind: Kind) => `soldi:last-category:${kind}`;
+
+// Storage throws in private mode or when blocked; the tab then opens on its first category.
+const storedCategory = (kind: Kind) => {
+  try {
+    return localStorage.getItem(lastCategoryKey(kind));
+  } catch {
+    return null;
+  }
+};
+
+const rememberCategory = ({ kind, category }: NewTransaction) => {
+  try {
+    localStorage.setItem(lastCategoryKey(kind), category.id);
+  } catch {
+    return;
+  }
+};
 
 /** `always`: Sempre, an open series (D36). */
 const PRESETS = ["always", "2", "3", "6", "12", "other"];
@@ -226,7 +246,12 @@ const TransactionForm = ({
   const thisMonth = useTransactions(todayISO().slice(0, 7));
   const settings = useSettings();
   const cards = useCards().data ?? [];
-  const category = draft.category ?? categories.data?.[0];
+  const [lastUsed] = useState(() =>
+    transaction ? undefined : Object.fromEntries(KINDS.map(({ value }) => [value, storedCategory(value)])),
+  );
+  const repeatBlock = useRef<HTMLDivElement>(null);
+  const category =
+    draft.category ?? categories.data?.find(({ id }) => id === lastUsed?.[draft.kind]) ?? categories.data?.[0];
   const cardId = (draft.kind === "daily" && draft.cardId) || null;
   const amount = positiveAmount(draft.amount);
   const openEnded = draft.preset === "always";
@@ -488,14 +513,19 @@ const TransactionForm = ({
         id={`${id}-switch`}
         aria-labelledby={id}
         checked={checked}
-        onCheckedChange={(on) => set({ ...REPEAT_OFF, ...(on && { repeat: true, preset }) })}
+        onCheckedChange={(on) => {
+          set({ ...REPEAT_OFF, ...(on && { repeat: true, preset }) });
+          if (!on) return;
+          const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          requestAnimationFrame(() => repeatBlock.current?.scrollIntoView({ block: "nearest", behavior }));
+        }}
       />
     </label>
   );
   // A stored Diário or Entrada switched to Conta is not a conta fixa to convert.
   const fixable = onConvert && (transaction ?? draft).kind === "bill";
   const monthsField = (canRepeat || series) && (
-    <div className="flex flex-col gap-3">
+    <div ref={repeatBlock} className="flex flex-col gap-3">
       {canRepeat && !parcelado && repeatSwitch("transaction-repeat", Repeat, "Recorrente", draft.repeat)}
       {canRepeat && parcelado && (
         <>
@@ -846,7 +876,14 @@ export const TransactionSheet = ({
         return toast.success(`${fields.installments - (fields.first_installment ?? 1) + 1} lançamentos criados`);
       toast.success(fields.repeat_months ? `${fields.repeat_months} lançamentos criados` : fallback);
     };
-    if (!transaction) return create.mutate(fields, { onSuccess: () => done("Lançado"), onError: failed });
+    if (!transaction)
+      return create.mutate(fields, {
+        onSuccess: () => {
+          rememberCategory(fields);
+          done("Lançado");
+        },
+        onError: failed,
+      });
     const { category: _category, ...patch } = fields;
     update.mutate(
       { id: transaction.id, scope, ...patch },
@@ -900,7 +937,10 @@ export const TransactionSheet = ({
         const { category: _category, ...patch } = source;
         await update.mutateAsync({ id: transaction.id, ...patch });
         transactionId = transaction.id;
-      } else transactionId = (await create.mutateAsync(source)).id;
+      } else {
+        transactionId = (await create.mutateAsync(source)).id;
+        rememberCategory(source);
+      }
     } catch {
       return failed();
     }
