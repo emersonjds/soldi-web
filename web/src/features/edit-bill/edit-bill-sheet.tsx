@@ -155,10 +155,13 @@ export const BillForm = ({
   const categories = useCategoryChips("bill");
   const found = categories.data?.find((each) => each.id === draft.categoryId);
   const archived = Boolean(draft.categoryId && categories.data && !found);
-  const fallback = draft.card ? undefined : categories.data?.[0];
-  const categoryId = draft.categoryId ?? fallback?.id;
-
   const name = draft.name.trim();
+  const named = categories.data?.find(
+    (each) =>
+      each.kind === "bill" && each.parent_id && each.name.localeCompare(name, undefined, { sensitivity: "base" }) === 0,
+  );
+  const categoryId = draft.categoryId ?? named?.id;
+
   const amount = positiveAmount(draft.amount);
   const day = asDay(draft.dueDay);
   const closingDay = asDay(draft.closingDay);
@@ -177,7 +180,7 @@ export const BillForm = ({
     amount: submitted && !draft.card && !amount ? "Informe um valor maior que zero." : undefined,
     day: submitted && !day ? dayError : undefined,
     closingDay: submitted && draft.card && !closingDay ? dayError : undefined,
-    category: submitted && !categoryId ? "Escolha uma categoria." : undefined,
+    category: submitted && !categoryId ? "Escolha a categoria." : undefined,
     installments: submitted && draft.parcelado && !count ? "Escolha de 2 a 60 parcelas." : undefined,
     current: submitted && draft.parcelado && !current ? `Escolha uma parcela de 1 a ${maxCurrent}.` : undefined,
   };
