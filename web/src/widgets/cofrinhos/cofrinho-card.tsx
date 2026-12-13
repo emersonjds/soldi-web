@@ -18,7 +18,7 @@ import { useCurrency } from "@/shared/lib/currency";
 import { addMonths, monthYear } from "@/shared/lib/date";
 import { formatMoney, minusMoney } from "@/shared/lib/money";
 import { formatPct } from "@/shared/lib/percent";
-import { cents } from "@/shared/lib/tier";
+import { cents, TIER_STYLE } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
 import { Money } from "@/shared/ui/money";
 
@@ -38,8 +38,16 @@ export const focusOf = (items: Cofrinho[], today: string) =>
 
 const GoalCaption = ({ cofrinho }: { cofrinho: Cofrinho }) => {
   const currency = useCurrency();
-  const { target, balance, done, deadline, monthly_suggestion } = cofrinho;
+  const { target, balance, done, deadline, monthly_suggestion, overdue } = cofrinho;
   if (!target || done) return null;
+  if (overdue && deadline)
+    return (
+      <p className="text-muted-foreground text-sm">
+        Faltam{" "}
+        <strong className="text-foreground font-semibold">{formatMoney(minusMoney(target, balance), currency)}</strong>{" "}
+        · Prazo vencido em {monthYear(deadline)}
+      </p>
+    );
   return (
     <p className="text-muted-foreground text-sm">
       Faltam{" "}
@@ -82,6 +90,13 @@ const Badge = ({ cofrinho, focus, today }: { cofrinho: Cofrinho; focus: boolean;
       <span className={cn(badge, "bg-income-soft text-income-text")}>
         <Check className="size-3.5" aria-hidden />
         Meta batida
+      </span>
+    );
+  if (cofrinho.overdue)
+    return (
+      <span className={cn(badge, TIER_STYLE.yellow.pill)}>
+        <Dot />
+        Prazo vencido{pct}
       </span>
     );
   if (focus)
@@ -128,6 +143,7 @@ const InfoChip = ({ cofrinho, today }: { cofrinho: Cofrinho; today: string }) =>
       <p className={chip}>
         <RefreshCw className="size-4 shrink-0" aria-hidden />
         Aporte automático: {formatMoney(next.amount, currency)} {when[next.every]}
+        {next.until && ` até ${monthYear(next.until)}`}
       </p>
     );
   }
