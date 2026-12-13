@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
-import { monthRangeQuery } from "@/entities/month/month-query";
 import type { Schemas } from "@/shared/api/client";
+import { monthRangeQuery } from "@/shared/api/month-range";
 import { stubIntersection } from "@/test/intersection";
 import { renderWithQuery } from "@/test/render";
 import {
@@ -790,7 +790,11 @@ describe("Planilha day detail with a fine pointer", () => {
         <Kept />
       </QueryClientProvider>,
     );
+    act(() => vi.advanceTimersByTime(1));
+    const pending = vi.getTimerCount();
+    act(() => vi.advanceTimersByTime(300));
 
-    expect(vi.getTimerCount()).toBe(before);
+    // The queries' own timers run for a minute or more; a leaked hover would fire here.
+    expect(vi.getTimerCount()).toBe(pending);
   });
 });

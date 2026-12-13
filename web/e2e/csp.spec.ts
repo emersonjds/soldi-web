@@ -1,11 +1,21 @@
-import { expect } from "@playwright/test";
+import { type APIRequestContext, expect } from "@playwright/test";
 
 import { requireServer, test } from "./server";
+
+/** The policy is a Caddy header (scripts/csp-hashes.mjs) that `next dev` never sends: skipped locally, failed in CI. */
+const requirePolicy = async (request: APIRequestContext) => {
+  const page = await request.get("/entrar");
+  if (page.headers()["content-security-policy"]) return;
+  const message = "No Content-Security-Policy header on /entrar; serve the web image (Caddy) to run this flow.";
+  if (process.env.CI) throw new Error(message);
+  test.skip(true, message);
+};
 
 test("pages and the API docs render without Content Security Policy violations (SOL-134)", async ({
   page,
   request,
 }) => {
+  await requirePolicy(request);
   await requireServer(request);
   const violations: string[] = [];
   page.on("console", (message) => {
@@ -29,6 +39,7 @@ test("pages and the API docs render without Content Security Policy violations (
 });
 
 test("the policy lets Sentry ingest through and blocks other hosts (SOL-134)", async ({ page, request }) => {
+  await requirePolicy(request);
   await requireServer(request);
   await page.route("https://**/api/1/envelope/", (route) =>
     route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "{}" }),
