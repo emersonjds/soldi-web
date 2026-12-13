@@ -16,9 +16,7 @@ type Props = { viewing: string; onOpen: (month: string) => void };
 
 type MonthsAheadProps = Props & { className?: string };
 
-/**
- * `Próximos meses`: today's month and the next 11, always, each by its lowest balance and tier (D16). Nothing renders while loading or when nothing lands ahead (D25).
- */
+/** D16; nothing renders while loading or when nothing lands ahead (D25). */
 export const MonthsAhead = ({ viewing, onOpen, className }: MonthsAheadProps) => {
   const forecast = useForecast();
   const settings = useSettings().data;

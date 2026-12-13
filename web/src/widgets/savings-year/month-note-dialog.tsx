@@ -80,7 +80,7 @@ const NoteForm = ({ month, note, onDone }: { month: string; note: string; onDone
 
 type Props = { month?: string; title: string; note?: string | null; onClose: () => void };
 
-/** P6: `Observação de {Mês} de {aaaa}`, open while `month` is given. */
+/** P6. */
 export const MonthNoteDialog = ({ month, title, note, onClose }: Props) => (
   <Dialog open={Boolean(month)} onOpenChange={(open) => !open && onClose()}>
     <DialogContent>

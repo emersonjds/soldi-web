@@ -19,7 +19,6 @@ type SectionProps = {
   children: ReactNode;
 };
 
-/** One Ajustes card: an anchor target with its icon, title and subtitle. */
 export const SettingsSection = ({ id, icon: Icon, title, subtitle, badge, danger, children }: SectionProps) => (
   <section
     id={id}
@@ -47,7 +46,6 @@ export const SettingsSection = ({ id, icon: Icon, title, subtitle, badge, danger
   </section>
 );
 
-/** Renders `children` with the settings once loaded; nothing while loading, a retry when they fail. */
 export const WithSettings = ({ children }: { children: (settings: Schemas["Settings"]) => ReactNode }) => {
   const settings = useSettings();
   if (settings.isError)

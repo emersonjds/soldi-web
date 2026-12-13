@@ -43,7 +43,6 @@ const pill = "rounded-full bg-secondary px-3 py-1 font-semibold text-secondary-f
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** `2026-11` → `out`, the month the deltas compare against. */
 const previousShort = (month: string) => monthShort(addMonths(month, -1)).toLowerCase();
 
 const exportCsv = (report: Report) => {
@@ -86,7 +85,7 @@ const DeltaBadge = ({ delta_pct, previous }: { delta_pct?: string | null; previo
 type DonutProps = { groups: Group[]; active?: string; onSelect: (id: string) => void; children: ReactNode };
 
 const Donut = ({ groups, active, onSelect, children }: DonutProps) => {
-  // ponytail: Number() only sizes the slices; every amount on screen is the API string.
+  // Number() only sizes the slices; every amount on screen is the API string.
   const data = groups.map((group) => ({
     name: group.name,
     value: Number(group.amount),
@@ -349,7 +348,6 @@ const EntryRow = ({ entry, heading, note, status, reference, className }: EntryR
 
 type EntriesProps = { month: string; group: Group; shares: CategoryShare[] };
 
-/** The picked group's month, narrowed by subcategory, then up to 3 of last month's entries for comparison. */
 const CategoryEntries = ({ month, group, shares }: EntriesProps) => {
   const categories = useQuery(categoriesQuery);
   const entries = useTransactions(month);
@@ -469,7 +467,7 @@ const CategoryEntries = ({ month, group, shares }: EntriesProps) => {
 
 type HeaderRowProps = { report: Report; groups: Group[]; picked?: string; onPick: (id?: string) => void };
 
-/** Desktop only: the page's pill, the month's outflow, the group select and the export. */
+/** Desktop only. */
 const HeaderRow = ({ report, groups, picked, onPick }: HeaderRowProps) => (
   <div className="flex flex-wrap items-center gap-3 max-lg:hidden">
     <h1 className="bg-card flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold shadow-sm">
@@ -507,7 +505,6 @@ const HeaderRow = ({ report, groups, picked, onPick }: HeaderRowProps) => (
   </div>
 );
 
-/** `Para onde vai`: the month's outflow by group; a slice, legend item, row or the select picks a group's entries. */
 export const CategoryBreakdown = ({ month, group: asked }: { month: string; group?: string }) => {
   const report = useCategoryReport(month);
   const categories = useQuery(categoriesQuery);
