@@ -15,7 +15,7 @@ import { BrandButton } from "@/shared/ui/brand-button";
 import { DateChips } from "@/shared/ui/date-chips";
 import { HeroAmount } from "@/shared/ui/hero-amount";
 
-/** `Resgatar`: an amount up to the balance, a day and a note; the money comes back as an income entry. */
+/** The money comes back as an income entry. */
 export const WithdrawForm = ({
   cofrinho,
   onDone,

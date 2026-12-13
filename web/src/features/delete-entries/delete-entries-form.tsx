@@ -19,7 +19,6 @@ const entries = (count: number) => (count === 1 ? "1 lançamento" : `${count} la
 
 const records = (count: number) => (count === 1 ? "1 registro" : `${count} registros`);
 
-/** `2026-11` → `Novembro 2026`. */
 const monthName = (month: string) => {
   const name = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date(`${month}-01T12:00`));
   return `${name[0].toUpperCase()}${name.slice(1)} ${month.slice(0, 4)}`;
@@ -27,7 +26,6 @@ const monthName = (month: string) => {
 
 const months = (count: number) => (count === 1 ? "1 mês" : `${count} meses`);
 
-/** `2026-11…` → a month count since year 0. */
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
 /** Months of `year` from the opening month up to today's month; 0 for a year outside them. */
@@ -37,7 +35,6 @@ const monthsOf = (year: string, opening: string, today: string) => {
   return Math.max(last - first + 1, 0);
 };
 
-/** Deletes the entries of the viewed month, its year or every period, once CONFIRMAR is typed. */
 export const DeleteEntriesForm = ({ month, opening }: { month: string; opening: string }) => {
   const today = todayISO();
   const year = month.slice(0, 4);

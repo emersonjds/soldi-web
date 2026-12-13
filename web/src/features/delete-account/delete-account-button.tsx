@@ -25,7 +25,6 @@ const WARNING =
   "Apaga sua conta e todos os seus lançamentos, categorias, contas fixas e cofrinhos. Não dá para desfazer.";
 const CONFIRMATION = "EXCLUIR";
 
-/** Deletes the account and all its data after the password and a typed confirmation. */
 export const DeleteAccountButton = () => {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");

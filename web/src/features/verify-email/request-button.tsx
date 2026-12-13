@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { meQuery } from "@/entities/user/session";
 import { api, hasProblem, hasStatus, okOrThrow } from "@/shared/api/client";
 
-/** Mails a verification link to the signed-in user's e-mail. */
 export const VerifyEmailButton = ({ email }: { email: string }) => {
   const queryClient = useQueryClient();
   const send = useMutation({

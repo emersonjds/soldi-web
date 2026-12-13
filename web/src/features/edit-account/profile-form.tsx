@@ -11,7 +11,6 @@ import { meQuery, type User } from "@/entities/user/session";
 import { api, dataOrThrow, problemMessage } from "@/shared/api/client";
 import { BrandButton } from "@/shared/ui/brand-button";
 
-/** The user's name, editable, and the e-mail, read-only. */
 export const ProfileForm = ({ user }: { user: User }) => {
   const [name, setName] = useState(user.name);
   const [submitted, setSubmitted] = useState(false);
