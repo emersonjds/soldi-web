@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
-import { monthRangeQuery } from "@/entities/month/month-query";
 import type { Schemas } from "@/shared/api/client";
+import { monthRangeQuery } from "@/shared/api/month-range";
 import { stubIntersection } from "@/test/intersection";
 import { renderWithQuery } from "@/test/render";
 import {
@@ -782,8 +782,12 @@ describe("Planilha day detail with a fine pointer", () => {
       return null;
     };
     const before = vi.getTimerCount();
+    const started = vi.spyOn(globalThis, "setTimeout");
     fireEvent.pointerEnter(rowOf("Segunda-feira, 2 de novembro"));
     expect(vi.getTimerCount()).toBe(before + 1);
+    const hover = started.mock.results.at(-1)?.value;
+    expect(hover).toBeDefined();
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
 
     rerender(
       <QueryClientProvider client={client}>
@@ -791,6 +795,6 @@ describe("Planilha day detail with a fine pointer", () => {
       </QueryClientProvider>,
     );
 
-    expect(vi.getTimerCount()).toBe(before);
+    expect(cleared).toHaveBeenCalledWith(hover);
   });
 });
