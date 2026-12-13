@@ -258,7 +258,7 @@ describe("Mês", () => {
     expect(screen.getByRole("region", { name: "Termômetro do Mês" })).not.toHaveTextContent("Guardou");
 
     await userEvent.click(resgate);
-    expect(await screen.findByText("Resgatado · Resgate › Reserva")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
   });
 
   it("says nothing about saving when the month kept nothing", async () => {
@@ -267,7 +267,7 @@ describe("Mês", () => {
     expect(await screen.findByRole("region", { name: "Termômetro do Mês" })).not.toHaveTextContent("Guardou");
   });
 
-  it("lists a future day first as Previsto with its Projeção, and its entry opens Editar / Excluir", async () => {
+  it("lists a future day first as Previsto with its Projeção, and its entry opens Editar lançamento", async () => {
     const later = { ...TRANSACTIONS[0], id: "later", date: "2026-11-20", note: "Show" };
     open({ "GET /api/transactions": { status: 200, body: [later, ...TRANSACTIONS] } });
 
@@ -287,9 +287,8 @@ describe("Mês", () => {
         .closest("ul"),
     ).not.toHaveClass("opacity-60");
     await userEvent.click(within(ledger()).getByRole("button", { name: /Show/ }));
-    const actions = await screen.findByRole("dialog", { name: "Show" });
-    expect(within(actions).getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(within(actions).getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    const edit = await screen.findByRole("dialog", { name: "Editar lançamento" });
+    expect(within(edit).getByRole("button", { name: "Excluir lançamento" })).toBeInTheDocument();
   });
 
   it("lists an unpaid conta fixa on the day it lands, with the Previsto balance", async () => {
@@ -605,8 +604,7 @@ describe("Mês", () => {
     });
 
     await userEvent.click(row);
-    const actions = await screen.findByRole("dialog", { name: "Compras da semana" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
 
     await waitFor(() => expect(within(ledger()).queryByText("Compras da semana")).not.toBeInTheDocument());
     expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
@@ -685,8 +683,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).getByRole("radiogroup", { name: "Excluir quais?" })).toBeInTheDocument();
     expect(within(actions).getByText("Excluir quais?")).toBeVisible();
     expect(within(actions).getByRole("radio", { name: "Só este lançamento" })).toBeChecked();
@@ -694,8 +692,8 @@ describe("Mês", () => {
     expect(requests.some((request) => request.method === "DELETE")).toBe(false);
 
     await userEvent.click(within(ledger()).getByRole("button", { name: /Aluguel/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const again = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(again).getByRole("button", { name: "Excluir" }));
     await userEvent.click(within(again).getByRole("radio", { name: "Este e os próximos" }));
     await userEvent.click(within(again).getByRole("button", { name: "Excluir" }));
 
@@ -720,8 +718,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     await userEvent.click(within(actions).getByRole("radio", { name: "Toda a série (12 lançamentos)" }));
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     const ask = await screen.findByRole("alertdialog", { name: "Excluir toda a série?" });
@@ -749,8 +747,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).getByRole("radio", { name: "Toda a série (2 lançamentos)" })).not.toBeChecked();
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
 
@@ -773,8 +771,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).queryByRole("radiogroup", { name: "Excluir quais?" })).not.toBeInTheDocument();
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
 
@@ -794,9 +792,6 @@ describe("Mês", () => {
       await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
         name: /Aluguel/,
       }),
-    );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
     );
     await userEvent.click(
       within(await screen.findByRole("dialog", { name: "Editar Lançamento Recorrente" })).getByRole("button", {
@@ -820,9 +815,6 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
-    );
 
     const edit = await screen.findByRole("dialog", { name: "Editar lançamento" });
     expect(within(edit).getByLabelText(/^Valor d/)).toHaveValue("1.200,00");
@@ -835,9 +827,6 @@ describe("Mês", () => {
       await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
         name: /Aluguel/,
       }),
-    );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
     );
     await userEvent.click(await screen.findByRole("switch", { name: "Conta fixa" }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
@@ -864,9 +853,6 @@ describe("Mês", () => {
         await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
           name: /Porto/,
         }),
-      );
-      await userEvent.click(
-        within(await screen.findByRole("dialog", { name: "Porto" })).getByRole("button", { name: "Editar" }),
       );
       await userEvent.click(await screen.findByRole("button", { name: kind }));
       const bill = await screen.findByRole("dialog", { name: "Nova conta" });

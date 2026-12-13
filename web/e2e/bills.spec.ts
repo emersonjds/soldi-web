@@ -201,7 +201,12 @@ test("a parcelada becomes a conta fixa from its payment's Editar conta (SOL-161)
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /R\$\s500,00/ })
     .click();
-  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Editar lançamento" })).toBeVisible();
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: "Editar conta" }).click();
   const sheet = page.getByRole("dialog", { name: "Editar conta" });
   await sheet.getByRole("switch", { name: "Parcelado" }).click();

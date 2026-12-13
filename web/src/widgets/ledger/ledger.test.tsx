@@ -320,11 +320,11 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
     expect(item("Luz")).not.toHaveTextContent("valor variável");
   });
 
-  it("keeps a paid conta's row on Editar / Excluir", async () => {
+  it("keeps a paid conta's row on Editar lançamento", async () => {
     show({ transactions: [PAYMENT], billsOfMonth: [paidRow({ installment: 3, installments: 12 })] });
 
     await userEvent.click(row(/Parcela 3\/12 · paga/));
-    expect(await screen.findByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Excluir lançamento" })).toBeInTheDocument();
   });
 });
 
