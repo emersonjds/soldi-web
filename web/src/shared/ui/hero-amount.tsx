@@ -10,7 +10,6 @@ const sizeOf = (shown: string) => {
   return shown.length > 10 ? "text-[26px]" : "text-[34px]";
 };
 
-/** The big `R$ 0,00` field (in the user's currency) of Lançar and Pagar, bank-style; `value` is the API decimal. */
 export const HeroAmount = ({
   id,
   label = "Valor",

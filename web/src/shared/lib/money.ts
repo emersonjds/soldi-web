@@ -14,7 +14,6 @@ const formatFor = (currency: Currency) => {
 export const formatMoney = (amount: string, currency: Currency): string =>
   formatFor(currency).format(amount as Intl.StringNumericLiteral);
 
-/** `formatMoney` as Intl's typed parts: sign, currency, integer, group, decimal, fraction. */
 export const formatMoneyParts = (amount: string, currency: Currency) =>
   formatFor(currency).formatToParts(amount as Intl.StringNumericLiteral);
 
@@ -38,7 +37,6 @@ export const parseBRL = (input: string): string | null => {
   return DECIMAL.test(decimal) ? decimal : null;
 };
 
-/** A decimal above zero, or `null`. */
 export const positiveAmount = (input: string) => {
   const amount = parseBRL(input);
   return amount && !amount.startsWith("-") && /[1-9]/.test(amount) ? amount : null;

@@ -5,7 +5,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { api, dataOrThrow } from "@/shared/api/client";
 import { addMonths } from "@/shared/lib/date";
 
-/** First and last months, `YYYY-MM`. */
 export type MonthSpan = { from: string; to: string };
 
 /** The stored choice of the planilha over the list in Mês's Lançamentos (SOL-163). */
@@ -19,7 +18,7 @@ export const planilhaSpan = (today: string, openingDate: string): MonthSpan => {
   return { from, to };
 };
 
-/** SOL-253, under `["month", …]` so every mutation that refreshes the months refreshes it: the months from `from` to `to` (`YYYY-MM`, at most 24) and their entries, in one request. */
+/** SOL-253: under `["month", …]` so mutations that refresh the months refresh it too; at most 24 months. */
 export const monthRangeQuery = (from: string, to: string) =>
   queryOptions({
     queryKey: ["month", "range", from, to],

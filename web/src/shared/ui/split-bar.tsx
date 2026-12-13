@@ -16,16 +16,12 @@ const TONE = {
 
 export type SplitSegment = { label: string; amount: string; tone: keyof typeof TONE };
 
-/**
- * A 12 px bar of the segments above zero, sized by their cents, with a legend of amounts and shares to one decimal,
- * half to even. The base is the sum of the segments; the image label reads the whole split as one sentence.
- */
+/** Shares to one decimal, half to even; the image label reads the whole split as one sentence. */
 export const SplitBar = ({
   label,
   segments,
   className,
 }: {
-  /** Names the base in the summary: `Entradas R$ 6.000,00: contas 30%, …`. */
   label: string;
   segments: SplitSegment[];
   className?: string;
