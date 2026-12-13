@@ -480,6 +480,7 @@ const cofrinho = (
   balance: "0.00",
   progress_pct: target ? "0.0" : null,
   done: false,
+  overdue: false,
   monthly_suggestion: null,
   parent: false,
   ...rest,

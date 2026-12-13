@@ -29,7 +29,6 @@ const title = "font-semibold text-lg leading-6";
 
 const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-/** `2026-03` → `março`. */
 const monthOnly = (month: string) => monthLong(month).split(" de ")[0];
 
 /** SOL-103 §5: January looks back at the year that just closed, unless the account opened this year. */
@@ -205,7 +204,7 @@ const Body = ({ data }: { data: Report }) => {
   );
 };
 
-/** SOL-103: the year's Entradas and Gastos by purchase date (D31), one card per insight, each only with content. */
+/** SOL-103: by purchase date (D31); each card only with content. */
 export const YearReview = () => {
   const today = todayISO();
   const thisYear = Number(today.slice(0, 4));

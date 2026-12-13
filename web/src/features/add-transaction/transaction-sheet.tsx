@@ -797,21 +797,15 @@ const TransactionForm = ({
 type TransactionSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Given: the sheet edits it. */
   transaction?: Transaction;
-  /** Preselected kind when creating; Diário otherwise. */
   initialKind?: Draft["kind"];
-  /** Preselected category when creating, of `initialKind`. */
   initialCategory?: Schemas["Category"];
-  /** `YYYY-MM-DD` when creating; today otherwise. */
   initialDate?: string;
-  /** A line above the form. */
   hint?: string;
   /** Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
   /** The bill sheet that Transformar em conta opens; absent, it is not offered. */
   billSheet?: (props: {
-    /** Given: the sheet edits it (Editar conta on a payment). */
     bill?: Bill;
     prefill?: BillPrefill;
     parcelado?: boolean;
@@ -822,7 +816,7 @@ type TransactionSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-/** `Lançar`: bottom sheet below 1024px, dialog from there; closes at once and the row appears optimistically. */
+/** Closes at once and the row appears optimistically. */
 export const TransactionSheet = ({
   open,
   onOpenChange,

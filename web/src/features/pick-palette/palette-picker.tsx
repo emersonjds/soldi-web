@@ -31,7 +31,7 @@ const Swatch = ({ color }: { color: string }) => (
   <span aria-hidden className="border-border size-5 shrink-0 rounded-full border" style={{ background: color }} />
 );
 
-/** SOL-184: the app palette for this device, applied on choice. */
+/** SOL-184: per device. */
 export const PalettePicker = () => {
   const [palette, setPalette] = useState(read);
   const choose = (value: string) => {

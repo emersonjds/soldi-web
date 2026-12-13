@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { CategoryIcon } from "@/shared/ui/category-icon";
 
-/** Shown before the user searches: the default categories' icons first, then common ones by theme. */
 export const SUGGESTED = [
   "circle-dashed",
   "shopping-cart",

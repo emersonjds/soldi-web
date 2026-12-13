@@ -97,7 +97,7 @@ type DetailProps = {
 
 const action = "min-h-12 justify-start gap-3 text-base";
 
-/** The cofrinho's sheet: Guardar, Resgatar, its movements, Editar and Excluir; `Sem objetivo` is only Economia. */
+/** `Sem objetivo` is only Economia. */
 const CofrinhoDetail = ({
   cofrinho,
   saveDisabled,
@@ -253,7 +253,6 @@ const GridControls = ({ filter, list, onFilter, onList }: ControlsProps) => {
   );
 };
 
-/** `Cofrinhos`: the total, one card per goal, Reserva Livre, the create tile, and the sheets to fill, empty and archive them. */
 export const CofrinhosView = ({ month }: { month?: string }) => {
   const cofrinhos = useCofrinhos(month);
   const categories = useCategories("bill");
@@ -301,6 +300,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     color: economia?.color ?? "",
     balance: "0.00",
     done: false,
+    overdue: false,
     parent: true,
   };
   const withdrawable = [...goals, livre].filter((item) => cents(item.balance) > 0);
@@ -330,7 +330,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     return [...goals, livre].find((item) => item.category_id === id)?.name ?? movement.category.name;
   };
 
-  // ponytail: no unarchive endpoint, so the DELETE waits for the toast, as in Ajustes › Categorias.
+  // No unarchive endpoint, so the DELETE waits for the toast, as in Ajustes › Categorias.
   const archiveLater = (id: string, balance: string) => {
     setSelectedId(undefined);
     if (positiveAmount(balance)) return toast.error("Resgate tudo antes de excluir");

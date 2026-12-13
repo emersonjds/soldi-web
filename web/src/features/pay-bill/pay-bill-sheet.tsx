@@ -156,7 +156,6 @@ const descriptionOf = (bill: BillOfMonth) => {
 };
 
 type PayBillSheetProps = {
-  /** `YYYY-MM` of the occurrence. */
   month: string;
   bill: BillOfMonth | undefined;
   open: boolean;
@@ -166,7 +165,7 @@ type PayBillSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-/** D56: one month of a conta — Pagar, its own amount, Pular or Voltar a cobrar; a card's fatura keeps Pagar only. */
+/** D56: a card's fatura keeps Pagar only. */
 export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCloseAutoFocus }: PayBillSheetProps) => {
   const pay = usePayBill();
   const setMonth = useSetBillMonth();

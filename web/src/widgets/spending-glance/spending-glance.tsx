@@ -10,7 +10,7 @@ import { DashCard } from "@/shared/ui/dash-card";
 import { Money } from "@/shared/ui/money";
 import { PageError } from "@/shared/ui/page-state";
 
-/** Stitch §2.10: the month's four largest outflow groups; nothing while loading or without outflow (D25). */
+/** Stitch §2.10; nothing while loading or without outflow (D25). */
 export const SpendingGlance = ({ month, className }: { month: string; className?: string }) => {
   const report = useCategoryReport(month);
   const failed = report.isError && !report.data;

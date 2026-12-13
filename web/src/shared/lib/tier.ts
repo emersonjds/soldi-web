@@ -46,7 +46,6 @@ export const cents = (amount: string) => {
   return Number(whole) * 100 + sign * Number(fraction.padEnd(2, "0"));
 };
 
-/** Whole cents back to an API decimal: `-67500` → `-675.00`. */
 export const fromCents = (value: number) => {
   const digits = String(Math.abs(value)).padStart(3, "0");
   return `${value < 0 ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;

@@ -84,12 +84,13 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const fetched: string[] = [];
   page.on("request", (request) => {
     const { pathname, search } = new URL(request.url());
-    if (pathname.startsWith("/api/months") || pathname === "/api/transactions") {
+    if (pathname.startsWith("/api/months") || pathname === "/api/transactions" || pathname === "/api/settings") {
       fetched.push(`${pathname}${search}`);
     }
   });
-  /** SOL-253, SOL-255: every month Mês reads, the planilha's and the page's own, comes from one request. */
-  const expectOneRequest = () => expect(fetched).toEqual([expect.stringMatching(/^\/api\/months\?from=/)]);
+  /** SOL-253, SOL-255: every month Mês reads, the planilha's and the page's own, comes from one request; settings from one more. */
+  const expectOneRequest = () =>
+    expect(fetched.toSorted()).toEqual([expect.stringMatching(/^\/api\/months\?from=/), "/api/settings"]);
 
   await page.goto("/mes");
   const ledger = page.getByRole("region", { name: "Lançamentos" });
@@ -199,5 +200,8 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await page.keyboard.press("Escape");
   await expect(create).toHaveCount(0);
   await expect(day).toBeFocused();
-  expect(await scroll()).toEqual(before);
+  const [left, top] = await scroll();
+  // Focus coming back to the day may land a fractional scroll on the neighbouring pixel.
+  expect(Math.abs((left ?? 0) - (before[0] ?? 0))).toBeLessThanOrEqual(1);
+  expect(Math.abs((top ?? 0) - (before[1] ?? 0))).toBeLessThanOrEqual(1);
 });

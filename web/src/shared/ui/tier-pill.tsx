@@ -9,9 +9,7 @@ const SIZE = {
 
 type TierPillProps = {
   tier: Tier;
-  /** A balance shown before the label, as on the day headers. */
   amount?: string;
-  /** A day ahead: the label reads `Previsto · <tier>`. */
   forecast?: boolean;
   size?: keyof typeof SIZE;
   className?: string;

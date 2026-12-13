@@ -25,7 +25,6 @@ export const mergePins = (global: string[], rowTops: Set<string>, next: string[]
   return [...merged, ...queue];
 };
 
-/** `tops` with the pinned ones first, in `global` order. */
 export const pinnedFirst = <T extends { id: string }>(tops: T[], global: string[]) => [
   ...global.flatMap((id) => tops.filter((top) => top.id === id)),
   ...tops.filter((top) => !global.includes(top.id)),

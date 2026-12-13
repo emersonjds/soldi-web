@@ -26,7 +26,7 @@ const lengthProblem = (password: string) => {
 
 const focus = (node: HTMLElement | null) => node?.focus();
 
-/** Sets a new password with the token the e-mailed link carries in its fragment. */
+/** The e-mailed link carries the token in its fragment. */
 export const ConfirmForm = () => {
   const [token, setToken] = useState<string | undefined>(undefined);
   const router = useRouter();

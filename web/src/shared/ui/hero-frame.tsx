@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { Wordmark } from "./wordmark";
 
-/** The brand on top, a white sheet with the task: auth and onboarding. */
 export const HeroFrame = ({ children }: { children: ReactNode }) => (
   <div className="bg-card text-card-foreground lg:bg-hero flex min-h-dvh flex-col lg:items-center lg:justify-center lg:p-8">
     <div className="bg-hero text-hero-foreground flex min-h-[40dvh] flex-col items-center justify-center gap-2 px-6 pb-12 lg:min-h-0 lg:pb-8">

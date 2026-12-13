@@ -46,7 +46,7 @@ const paidOf = (bills: BillOfMonth[]) =>
 
 const overdueOf = (bills: BillOfMonth[]) => bills.filter((bill) => bill.overdue && !bill.paid).length;
 
-/** Clock + `1 vencida`: never color alone. */
+/** Never color alone. */
 const Overdue = ({ count, lead = "" }: { count: number; lead?: string }) => (
   <span className="text-expense inline-flex items-center gap-1 whitespace-nowrap">
     {lead}
@@ -71,10 +71,9 @@ const kindOf = (bill: BillOfMonth): Kind => {
 /** D56: a month's own amount is no estimate. */
 const estimatedOf = (bill: BillOfMonth) => bill.variable && !bill.paid && !bill.adjusted && !bill.skipped;
 
-/** `2 de 3 pagas · falta R$ X · 1 vencida`, or a tick once every bill of the group is paid. */
 const Summary = ({ bills, currency }: { bills: BillOfMonth[]; currency: Currency }) => {
   const unpaid = bills.filter((bill) => !bill.paid);
-  // ponytail: a group of only skipped months has nothing to count.
+  // A group of only skipped months has nothing to count.
   if (bills.length === 0) return null;
   if (unpaid.length === 0)
     return (
@@ -164,7 +163,7 @@ const payLabel = (bill: BillOfMonth, label: string) =>
 /** SOL-186: a fixa pays itself on its due day, so undoing it reads Não paguei. */
 const unpayWord = (bill: BillOfMonth) => (kindOf(bill) === "fixed" ? "Não paguei" : "Desmarcar");
 
-/** A 24 px circle inside a 44 px target; the fill and the tick scale in 150 ms (spec §4.7). */
+/** Spec §4.7. */
 const RoundCheck = ({
   bill,
   label,
@@ -352,10 +351,7 @@ const Row = ({
   );
 };
 
-/**
- * C3 `Contas a pagar` (spec 2026-11-10 §3.4, 2026-11-11, SOL-153): the paid count, one chip per due day that filters the list
- * (a second tap clears it), the bills in open groups by kind of amount, and a round check that pays or undoes; the amount opens Pagar to adjust.
- */
+/** C3 `Contas a pagar` (spec 2026-11-10 §3.4, 2026-11-11, SOL-153): a second tap on a day chip clears the filter. */
 export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; className?: string }) => {
   const [chosen, setChosen] = useState<{ month: string; date: string } | null>(null);
   const [closed, setClosed] = useState<Kind[]>([]);

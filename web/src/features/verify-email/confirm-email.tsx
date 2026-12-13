@@ -27,7 +27,7 @@ const Alert = ({ children }: { children: string }) => (
   </p>
 );
 
-/** Confirms the e-mail with the token the mailed link carries in its fragment. */
+/** The e-mailed link carries the token in its fragment. */
 export const ConfirmEmail = () => {
   const queryClient = useQueryClient();
   // Strict Mode runs the effect twice; the ref keeps the second run from spending the token again.

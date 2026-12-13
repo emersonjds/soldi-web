@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { useLeave } from "@/entities/user/session";
 import { api, okOrThrow } from "@/shared/api/client";
 
-/** Ends every session of the user, this one included, after a confirmation. */
 export const SignOutEverywhereButton = () => {
   const signOut = useLeave(async () => okOrThrow(await api.POST("/api/auth/sign-out-everywhere")));
 

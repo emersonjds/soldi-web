@@ -25,7 +25,6 @@ const CIRCLES = 8;
 /** The category that comes first and preselected; the API sorts by name. */
 const FIRST: Record<Kind, string> = { income: "Salário", bill: "Casa", daily: "Gasto" };
 
-/** Top-level categories, `FIRST` leading, each followed by its children; a child of an unknown parent stands alone. */
 const grouped = (list: Category[], first: string) => {
   const isTop = (category: Category) => !list.some((parent) => parent.id === category.parent_id);
   const tops = list.filter(isTop);
@@ -42,7 +41,6 @@ export const useCategoryChips = (kind: Kind) => {
   return { ...categories, data: categories.data && grouped(pickable(categories.data), FIRST[kind]) };
 };
 
-/** A child stands for its parent; a child of an unknown parent stands alone. */
 const topOf = (category: Category, list: Category[]) => list.find((each) => each.id === category.parent_id) ?? category;
 
 /** The parents used in `entries` first (a child's use counts for its parent), by count, a tie by the latest date; then `tops` in its order. */
@@ -59,10 +57,7 @@ const ranked = (tops: Category[], entries: Entry[], list: Category[]) => {
 
 const name = "line-clamp-2 text-center text-xs leading-4 wrap-break-word";
 
-/**
- * One kind's parents as a scrolling row of up to eight circles, the most used this month first, and the picked
- * parent's children as `Sub:` pills; `Ver todas` searches and creates. A choice outside the eight takes the last slot.
- */
+/** A choice outside the eight takes the last slot. */
 export const CategoryChips = ({
   kind,
   chosen,
@@ -76,7 +71,6 @@ export const CategoryChips = ({
   onChoose: (category: Category) => void;
   /** The current month's entries, which rank the row; `undefined` while loading, `[]` keeps the preset order. */
   entries: Entry[] | undefined;
-  /** Shown under the row and tied to it. */
   error?: string;
   label?: string;
 }) => {

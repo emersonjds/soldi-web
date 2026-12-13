@@ -126,7 +126,6 @@ export const BUNDLED_ICONS: Record<string, LucideIcon> = {
 
 const DynamicIcon = lazy(() => import("lucide-react/dynamic").then((module) => ({ default: module.DynamicIcon })));
 
-/** Any lucide icon by name: bundled ones render at once, the rest after their chunk loads. */
 export const LucideByName = ({ name, className }: { name: string; className?: string }) => {
   const Bundled = BUNDLED_ICONS[name];
   if (Bundled) return <Bundled className={className} />;
@@ -165,13 +164,11 @@ const COLORS: Record<string, string> = {
   "cat-24": "bg-cat-24",
 };
 
-/** The category's color as a background class; an unknown token falls back to muted. */
 export const categoryBg = (color: string) => COLORS[color] ?? "bg-muted-foreground";
 
-/** The same color for an SVG fill (charts); the preset's variable, since `@theme inline` emits no `--color-*`. */
+/** The preset's variable, since `@theme inline` emits no `--color-*`. */
 export const categoryFill = (color: string) => (COLORS[color] ? `var(--${color})` : "var(--muted-foreground)");
 
-/** A solid circle; `tintedOnDesktop` turns it into the color at 15% with the glyph in the color from 1024 px. */
 export const CategoryIcon = ({
   icon,
   color,

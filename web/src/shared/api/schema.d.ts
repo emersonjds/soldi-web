@@ -3187,6 +3187,7 @@ export interface components {
             every: components["schemas"]["RepeatEvery"];
             /** Format: date */
             date: string;
+            until: string | null;
         };
         Cofrinho: {
             /** Format: uuid */
@@ -3200,6 +3201,7 @@ export interface components {
             balance: string;
             progress_pct?: string | null;
             done: boolean;
+            overdue: boolean;
             monthly_suggestion?: string | null;
             parent: boolean;
             next_contribution?: components["schemas"]["NextContribution"] | null;

@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** SOL-158: the chevron at the right of a card's header that collapses or expands it. */
+/** SOL-158. */
 export const SectionToggle = ({
   open,
   onOpenChange,

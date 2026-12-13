@@ -397,7 +397,6 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   await page.getByRole("button", { name: "Pular" }).click();
   await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
 
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const categories: { id: string; kind: string; is_savings: boolean }[] = await (
     await page.request.get("/api/categories")
@@ -500,7 +499,6 @@ test("Lançamentos shows the whole month and splits Contas fixas from Valor vari
   await page.getByRole("button", { name: "Pular" }).click();
   await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
 
-  // The server's São Paulo calendar, not the runner's clock.
   const today = serverToday();
   const api = page.request;
   expect((await api.patch("/api/settings", { data: { opening_date: `${today.slice(0, 7)}-01` } })).ok()).toBe(true);

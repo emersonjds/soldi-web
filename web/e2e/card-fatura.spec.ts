@@ -80,7 +80,7 @@ test("a card's fatura opens from Contas a pagar, shows what weighs on it, and Pa
   await expect(page.getByText("Recorrência parada. Sai dos próximos meses.")).toBeVisible();
   await expect(ahead.first()).toContainText("R$ 100,00");
   await expect(panel).toContainText("R$ 219,90");
-  // ponytail: a stopped series has no memory of having been open; its last member reads as a parcela.
+  // A stopped series has no memory of having been open; its last member reads as a parcela.
   await expect(panel.getByRole("region", { name: "Parcelas" }).getByRole("button", { name: /^Spotify/ })).toContainText(
     "1/1 · última",
   );

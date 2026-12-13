@@ -77,7 +77,6 @@ const names = (element: HTMLElement) =>
   within(element)
     .queryAllByRole("button", { name: /^Editar / })
     .map((button) => button.getAttribute("aria-label"));
-/** The sheet once its form arrived with the category list. */
 const sheetNamed = async (name: string) => {
   const sheet = await screen.findByRole("dialog", { name });
   await within(sheet).findByLabelText("Nome");

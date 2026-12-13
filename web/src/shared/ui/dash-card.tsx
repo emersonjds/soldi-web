@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-/** A dashboard card (spec 2026-11-10 §4.3): an `h2` title, an optional link to the full screen, the body. */
+/** Spec 2026-11-10 §4.3. */
 export const DashCard = ({
   title,
   action,
@@ -16,12 +16,10 @@ export const DashCard = ({
   trailing,
 }: {
   title: ReactNode;
-  /** Drawn before the title, out of its name. */
   icon?: ReactNode;
   /** The region's name when `title` is not plain text. */
   label?: string;
   action?: { href: string; label: string; arrow?: boolean };
-  /** Drawn at the right of the header in place of `action`, such as a `SectionToggle`. */
   trailing?: ReactNode;
   children: ReactNode;
   className?: string;
