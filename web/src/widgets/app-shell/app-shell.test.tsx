@@ -227,7 +227,7 @@ describe("AppShell", () => {
     expect(within(screen.getByRole("main")).queryByRole("group", { name: "Mês" })).not.toBeInTheDocument();
   });
 
-  it.each(["/economia", "/ajustes/contas"])(
+  it.each(["/economia", "/ajustes/contas", "/ajustes/apagar"])(
     "shows the month switcher on %s in the top bar and, below 1024 px, in a card under the app bar",
     (path) => {
       setPathname(path);
@@ -242,15 +242,12 @@ describe("AppShell", () => {
     },
   );
 
-  it.each(["/ajustes", "/ajustes/termometro", "/ajustes/apagar", "/ajustes/categorias"])(
-    "shows no month switcher on %s",
-    (path) => {
-      setPathname(path);
-      renderWithQuery(<AppShell>conteúdo</AppShell>);
+  it.each(["/ajustes", "/ajustes/termometro", "/ajustes/categorias"])("shows no month switcher on %s", (path) => {
+    setPathname(path);
+    renderWithQuery(<AppShell>conteúdo</AppShell>);
 
-      expect(screen.queryByRole("group", { name: "Mês" })).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.queryByRole("group", { name: "Mês" })).not.toBeInTheDocument();
+  });
 
   it("lists Meu ano in the sidebar Menu after Para onde vai and marks it on its page", () => {
     setPathname("/meu-ano");
