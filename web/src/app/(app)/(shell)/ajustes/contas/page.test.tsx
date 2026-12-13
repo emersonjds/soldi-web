@@ -73,6 +73,18 @@ describe("Ajustes › Contas fixas", () => {
     expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeInTheDocument();
   });
 
+  it("offers Nova Conta Fixa and Novo cartão; Novo cartão opens the card form", async () => {
+    open();
+
+    expect(await screen.findByRole("button", { name: "Nova Conta Fixa" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Novo cartão" }));
+    const sheet = await screen.findByRole("dialog", { name: "Novo cartão" });
+    expect(within(sheet).getByLabelText("Nome")).toBeInTheDocument();
+    expect(within(sheet).getByLabelText("Fecha dia")).toBeInTheDocument();
+    expect(within(sheet).getByLabelText("Vence dia")).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Salvar cartão" })).toBeInTheDocument();
+  });
+
   it("adds a bill from the sheet, checking every field first", async () => {
     const requests = open({ "POST /api/bills": { status: 201, body: BILL_LUZ } });
 
