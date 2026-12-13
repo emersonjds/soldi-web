@@ -349,3 +349,29 @@ describe("useArchiveLater (SOL-153)", () => {
     expect(deletes()).toHaveLength(1);
   });
 });
+
+describe("EditBillSheet category on a new conta fixa (SOL-175)", () => {
+  const CASA = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000030", name: "Casa" };
+  const CASA_ALUGUEL = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000031", parent_id: CASA.id };
+
+  it("picks none until the name matches a bill subcategory, and asks for one on Salvar", async () => {
+    stubApi({ "GET /api/categories": { status: 200, body: [...CATEGORIES, CASA, CASA_ALUGUEL] } });
+    const onCreate = vi.fn();
+    renderWithQuery(<EditBillSheet open onOpenChange={vi.fn()} onCreate={onCreate} />);
+
+    const dialog = await sheet();
+    const select = within(dialog).getByLabelText("Categoria");
+    await within(dialog).findByRole("option", { name: "Casa › Aluguel" });
+    expect(select).toHaveValue("");
+    const name = within(dialog).getByLabelText("Nome da conta fixa");
+    await userEvent.type(name, " aluguel ");
+    expect(select).toHaveDisplayValue("Casa › Aluguel");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Academia");
+    expect(select).toHaveValue("");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Salvar Conta Fixa" }));
+
+    expect(within(dialog).getByText("Escolha a categoria.")).toBeInTheDocument();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+});
