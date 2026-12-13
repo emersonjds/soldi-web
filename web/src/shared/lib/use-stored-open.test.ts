@@ -19,6 +19,14 @@ describe("useStoredOpen", () => {
     expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("closed");
   });
 
+  it("keeps every reader of a section in step when one of them chooses (SOL-255)", () => {
+    const page = renderHook(() => useStoredOpen("ledger-planilha", false));
+    const shell = renderHook(() => useStoredOpen("ledger-planilha", false));
+
+    act(() => page.result.current.choose(true));
+    expect(shell.result.current.open).toBe(true);
+  });
+
   it("falls back to the initial value and still toggles for the visit when storage throws", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
