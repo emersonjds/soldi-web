@@ -356,13 +356,19 @@ describe("Cofrinhos", () => {
     it("words a weekly and a yearly automatic deposit", async () => {
       open(
         items([
-          { ...COFRINHO_RESERVA, next_contribution: { amount: "50.00", day: 12, every: "week", date: "2026-11-12" } },
-          { ...COFRINHO_VIAGEM, next_contribution: { amount: "900.00", day: 10, every: "year", date: "2027-03-10" } },
+          {
+            ...COFRINHO_RESERVA,
+            next_contribution: { amount: "50.00", day: 12, every: "week", date: "2026-11-12", until: null },
+          },
+          {
+            ...COFRINHO_VIAGEM,
+            next_contribution: { amount: "900.00", day: 10, every: "year", date: "2027-03-10", until: null },
+          },
           {
             ...COFRINHO_VIAGEM,
             category_id: "moto",
             name: "Moto",
-            next_contribution: { amount: "20.00", day: 15, every: "week", date: "2026-11-15" },
+            next_contribution: { amount: "20.00", day: 15, every: "week", date: "2026-11-15", until: null },
           },
         ]),
       );
@@ -375,7 +381,10 @@ describe("Cofrinhos", () => {
     it("shows the balance, the goal caption and the automatic deposit", async () => {
       open(
         items([
-          { ...COFRINHO_RESERVA, next_contribution: { amount: "500.00", day: 5, every: "month", date: "2026-12-05" } },
+          {
+            ...COFRINHO_RESERVA,
+            next_contribution: { amount: "500.00", day: 5, every: "month", date: "2026-12-05", until: null },
+          },
         ]),
       );
 

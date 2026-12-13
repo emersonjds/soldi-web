@@ -300,6 +300,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     color: economia?.color ?? "",
     balance: "0.00",
     done: false,
+    overdue: false,
     parent: true,
   };
   const withdrawable = [...goals, livre].filter((item) => cents(item.balance) > 0);
