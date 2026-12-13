@@ -2,7 +2,6 @@
 
 import { type ReactNode, useState } from "react";
 
-import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,6 @@ export const useEntryActions = (
   actions: ReactNode;
 } => {
   const [selected, setSelected] = useState<{ transaction: Transaction; entry: Entry } | undefined>(undefined);
-  const [acting, setActing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -44,17 +42,12 @@ export const useEntryActions = (
     setSelected({ transaction, entry });
     setConfirming(false);
     setScope("this");
-    setActing(true);
-  };
-
-  const edit = () => {
-    setActing(false);
     setEditing(true);
   };
 
   // Desfazer would re-create a member outside its series.
   const destroy = (transaction: Transaction) => {
-    setActing(false);
+    setConfirming(false);
     remove.mutate(
       { id: transaction.id, scope: transaction.series ? scope : undefined },
       {
@@ -82,7 +75,7 @@ export const useEntryActions = (
   };
 
   const closed = (event: Event) => {
-    if (!onClosed || acting || editing) return;
+    if (!onClosed || confirming || editing) return;
     event.preventDefault();
     onClosed();
   };
@@ -90,7 +83,7 @@ export const useEntryActions = (
   const transaction = selected?.transaction;
   const actions = (
     <>
-      <Sheet open={acting} onOpenChange={setActing}>
+      <Sheet open={confirming} onOpenChange={setConfirming}>
         <SheetContent
           side="bottom"
           onCloseAutoFocus={closed}
@@ -100,7 +93,7 @@ export const useEntryActions = (
             {selected && titleOf(selected.transaction, selected.entry)}
           </SheetTitle>
           <SheetDescription>{selected && `${selected.entry.caption} · ${selected.entry.label}`}</SheetDescription>
-          {confirming && transaction?.series ? (
+          {transaction?.series && (
             <>
               <ScopeRadio
                 legend="Excluir quais?"
@@ -125,23 +118,8 @@ export const useEntryActions = (
                 onOpenChange={setAsking}
                 onConfirm={() => destroy(transaction)}
               />
-              <Button variant="ghost" className="min-h-12 text-base" onClick={() => setActing(false)}>
+              <Button variant="ghost" className="min-h-12 text-base" onClick={() => setConfirming(false)}>
                 Cancelar
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" className="mt-2 min-h-12 justify-start gap-3 text-base" onClick={edit}>
-                <Pencil className="size-5" />
-                Editar
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive min-h-12 justify-start gap-3 text-base"
-                onClick={() => transaction && (transaction.series ? setConfirming(true) : destroy(transaction))}
-              >
-                <Trash2 className="size-5" />
-                Excluir
               </Button>
             </>
           )}
@@ -152,11 +130,7 @@ export const useEntryActions = (
         onOpenChange={setEditing}
         transaction={transaction}
         billSheet={(props) => <EditBillSheet open {...props} />}
-        onDelete={() => {
-          setScope("this");
-          setConfirming(true);
-          setActing(true);
-        }}
+        onDelete={() => (transaction?.series ? setConfirming(true) : transaction && destroy(transaction))}
         onCloseAutoFocus={closed}
       />
     </>

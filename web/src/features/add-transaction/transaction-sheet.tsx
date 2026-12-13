@@ -211,7 +211,7 @@ const TransactionForm = ({
   onConvert?: (source: Source, parcelado: boolean) => void;
   /** Absent: a payment offers no Editar conta. */
   onEditBill?: (bill: Bill) => void;
-  /** Excluir da Série...; absent, not offered. */
+  /** Excluir lançamento or Excluir da Série...; absent, not offered. */
   onDelete?: () => void;
   /** Parar recorrência (`false`) or Tornar sem fim (`true`) on a series member. */
   onOpenEnded?: (openEnded: boolean) => void;
@@ -756,21 +756,21 @@ const TransactionForm = ({
           {monthsField}
         </>
       )}
+      {transaction && onDelete && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive hover:text-destructive h-12 self-start text-base"
+          onClick={onDelete}
+        >
+          <Trash2 aria-hidden />
+          {series ? "Excluir da Série..." : "Excluir lançamento"}
+        </Button>
+      )}
 
       <ResponsiveSheetFooter>
         {keypad && <AmountKeypad value={draft.amount} onValueChange={(value) => set({ amount: value })} />}
         <div className={cn("flex flex-wrap items-center gap-3", series && "lg:gap-1")}>
-          {series && onDelete && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive hover:text-destructive mr-auto h-12 text-base lg:h-10 lg:gap-1.5 lg:px-2 lg:text-sm"
-              onClick={onDelete}
-            >
-              <Trash2 aria-hidden />
-              Excluir da Série...
-            </Button>
-          )}
           {isLg && (
             <Button
               type="button"
@@ -802,7 +802,7 @@ type TransactionSheetProps = {
   initialCategory?: Schemas["Category"];
   initialDate?: string;
   hint?: string;
-  /** Excluir da Série... closes the sheet and calls it; absent, not offered. */
+  /** Excluir lançamento / Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
   /** The bill sheet that Transformar em conta opens; absent, it is not offered. */
   billSheet?: (props: {
