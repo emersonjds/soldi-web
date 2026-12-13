@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
+import { monthRangeQuery, useCoveringSpan } from "@/shared/api/month-range";
 import { installmentCents } from "@/shared/lib/installments";
 import { cents, fromCents } from "@/shared/lib/tier";
 
@@ -21,7 +22,18 @@ export const transactionsQuery = (month: string, categoryId?: string) =>
       dataOrThrow(await api.GET("/api/transactions", { params: { query: { month, category_id: categoryId } } })),
   });
 
-export const useTransactions = (month: string, categoryId?: string) => useQuery(transactionsQuery(month, categoryId));
+/** A whole month comes from the page's range request when its span covers it (SOL-255), else from its own; a cached copy shows while the range loads. */
+export const useTransactions = (month: string, categoryId?: string) => {
+  const covering = useCoveringSpan(month);
+  const span = categoryId ? null : covering.span;
+  const own = useQuery({ ...transactionsQuery(month, categoryId), enabled: !covering.waiting && !span });
+  const ranged = useQuery({
+    ...monthRangeQuery(span?.from ?? month, span?.to ?? month),
+    enabled: span !== null,
+    select: (loaded) => loaded.transactions.filter((transaction) => transaction.date.startsWith(month)),
+  });
+  return span && !(ranged.status === "pending" && own.data) ? ranged : own;
+};
 
 // Balances carry into every later month, so every cached month goes stale; reports and cofrinhos read the same rows.
 const refresh = (client: QueryClient) =>
