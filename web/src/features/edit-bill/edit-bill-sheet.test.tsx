@@ -388,3 +388,102 @@ describe("EditBillSheet category on a new conta fixa (SOL-175)", () => {
     expect(within(dialog).getByLabelText("Categoria")).toHaveValue("");
   });
 });
+
+describe("EditBillSheet for a new card (SOL-177)", () => {
+  beforeEach(() => {
+    window.innerWidth = 375;
+  });
+
+  const openCard = (replies: Parameters<typeof stubApi>[0] = {}) => {
+    const requests = stubApi({ "GET /api/categories": { status: 200, body: CATEGORIES }, ...replies });
+    const onOpenChange = vi.fn();
+    renderWithQuery(
+      <>
+        <EditBillSheet card open onOpenChange={onOpenChange} />
+        <Toaster />
+      </>,
+    );
+    return { requests, onOpenChange };
+  };
+
+  const cardSheet = () => screen.findByRole("dialog", { name: "Novo cartão" });
+  const posts = (requests: Request[]) => requests.filter((request) => request.method === "POST");
+
+  it("asks only Nome, Fecha dia and Vence dia: no Categoria, Valor, Periodicidade or switches", async () => {
+    openCard();
+
+    const form = await cardSheet();
+    expect(within(form).getAllByRole("textbox")).toEqual([
+      within(form).getByLabelText("Nome"),
+      within(form).getByLabelText("Fecha dia"),
+      within(form).getByLabelText("Vence dia"),
+    ]);
+    expect(within(form).getByLabelText("Nome")).toHaveAttribute("placeholder", "Ex.: Nubank");
+    expect(within(form).getByText("Dia em que a fatura fecha.")).toBeInTheDocument();
+    expect(within(form).getByText("Dia de pagar a fatura.")).toBeInTheDocument();
+    expect(within(form).queryByRole("switch")).not.toBeInTheDocument();
+    expect(within(form).queryByLabelText("Categoria")).not.toBeInTheDocument();
+    expect(within(form).queryByText(/Valor/)).not.toBeInTheDocument();
+    expect(within(form).queryByText("Periodicidade")).not.toBeInTheDocument();
+    expect(
+      within(form).getByRole("button", { name: "Salvar cartão" }).closest('[data-slot="responsive-sheet-footer"]'),
+    ).not.toBeNull();
+  });
+
+  it("checks each day from 1 to 31, lets Fecha equal Vence and posts the card with no category", async () => {
+    const { requests, onOpenChange } = openCard({ "POST /api/bills": { status: 201, body: BILL_ALUGUEL } });
+
+    const form = await cardSheet();
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar cartão" }));
+    expect(within(form).getByText("Informe o nome.")).toBeInTheDocument();
+    expect(within(form).getAllByText("Escolha um dia de 1 a 31.")).toHaveLength(2);
+
+    await userEvent.type(within(form).getByLabelText("Nome"), " Nubank ");
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "32");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar cartão" }));
+    expect(within(form).getByLabelText("Fecha dia")).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).getByLabelText("Vence dia")).toHaveAttribute("aria-invalid", "false");
+    expect(posts(requests)).toHaveLength(0);
+
+    await userEvent.clear(within(form).getByLabelText("Fecha dia"));
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "10");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar cartão" }));
+
+    await waitFor(() => expect(posts(requests)).toHaveLength(1));
+    expect(await posts(requests)[0].json()).toEqual({ name: "Nubank", due_day: 10, closing_day: 10 });
+    expect(await screen.findByText("Cartão criado")).toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("stays open with the values kept and the error inline when the API refuses", async () => {
+    const { onOpenChange } = openCard({ "POST /api/bills": { status: 422, body: problem(422, "Nome repetido.") } });
+
+    const form = await cardSheet();
+    await userEvent.type(within(form).getByLabelText("Nome"), "Nubank");
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar cartão" }));
+
+    expect(await within(form).findByText("Nome repetido.")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Nome")).toHaveValue("Nubank");
+    expect(within(form).getByLabelText("Fecha dia")).toHaveValue("3");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the network error toast offline and stays open", async () => {
+    const { onOpenChange } = openCard();
+    const form = await cardSheet();
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+
+    await userEvent.type(within(form).getByLabelText("Nome"), "Nubank");
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+    await userEvent.click(within(form).getByRole("button", { name: "Salvar cartão" }));
+
+    expect(await screen.findByText("Não foi possível salvar a conta.")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
