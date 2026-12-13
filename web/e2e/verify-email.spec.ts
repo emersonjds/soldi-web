@@ -24,7 +24,7 @@ test("a user asks for a verification link in Minha Conta, opens it and sees Veri
   await page.getByRole("button", { name: "Pular" }).click();
   await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
 
-  await page.goto("/ajustes#conta");
+  await page.goto("/ajustes/conta");
   await expect(page.getByText("Não verificado")).toBeVisible();
   const before = links().length;
   await page.getByRole("button", { name: "Verificar e-mail" }).click();
@@ -36,6 +36,6 @@ test("a user asks for a verification link in Minha Conta, opens it and sees Veri
   await expect(page).toHaveURL(/\/verificar-email$/);
   await page.getByRole("link", { name: "Ir para o Soldi" }).click();
   await expect(page).toHaveURL(/\/mes/);
-  await page.goto("/ajustes#conta");
+  await page.goto("/ajustes/conta");
   await expect(page.getByText("Verificado", { exact: true })).toBeVisible();
 });
