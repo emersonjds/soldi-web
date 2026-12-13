@@ -14,7 +14,7 @@ const restLine = (rest: number) => {
   return `As outras ${rest} parcelas futuras continuam iguais.`;
 };
 
-/** `Só este lançamento` or the members from this one on, which is the whole series from the first; a line under each says which, in `mode`'s words. Nothing on a one-member series. */
+/** The members from this one on are the whole series from the first. */
 export const ScopeRadio = ({
   legend,
   mode,
@@ -26,7 +26,6 @@ export const ScopeRadio = ({
   legend: string;
   mode: "edit" | "delete";
   series: Schemas["TransactionSeries"];
-  /** The row's date, which names `Só este lançamento`'s month. */
   date: string;
   value: Scope;
   onChange: (scope: Scope) => void;

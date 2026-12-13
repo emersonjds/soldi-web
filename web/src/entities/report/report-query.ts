@@ -4,7 +4,6 @@ import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
 
 export type CategoryShare = Schemas["CategoryShare"];
 
-/** `month` is `YYYY-MM`. */
 export const categoryReportQuery = (month: string) =>
   queryOptions({
     queryKey: ["report", "categories", month],
@@ -29,6 +28,5 @@ export const yearReportQuery = (year: number) =>
     queryFn: async () => dataOrThrow(await api.GET("/api/reports/year", { params: { query: { year: String(year) } } })),
   });
 
-/** Idle while `year` is undefined. */
 export const useYearReport = (year: number | undefined) =>
   useQuery({ ...yearReportQuery(year ?? 0), enabled: year !== undefined, placeholderData: keepPreviousData });

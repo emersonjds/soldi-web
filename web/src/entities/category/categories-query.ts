@@ -24,7 +24,6 @@ export const ofKind = (categories: Category[], kind: Kind) =>
       category.kind === kind || categories.some((child) => child.parent_id === category.id && child.kind === kind),
   );
 
-/** The kinds a top-level shows in: its own and its subcategories'. */
 export const kindsOf = (category: Category, categories: Category[]) => [
   ...new Set([
     category.kind,
@@ -39,7 +38,6 @@ export const useCategories = (kind: Kind) =>
 const refresh = (client: QueryClient, also: string[] = []) =>
   Promise.all(["categories", "cofrinhos", ...also].map((key) => client.invalidateQueries({ queryKey: [key] })));
 
-/** Shows the new category at once, then refetches the list in the API's order. */
 export const useCreateCategory = () => {
   const client = useQueryClient();
   return useMutation({
@@ -51,10 +49,7 @@ export const useCreateCategory = () => {
   });
 };
 
-/**
- * Shows the edit at once, rolls it back if refused, then refetches the list in the API's order.
- * A `kind` waits for the refetch, which also reaches the months, entries and reports it moves.
- */
+/** A `kind` change waits for the refetch, which also reaches the months, entries and reports it moves. */
 export const useUpdateCategory = () => {
   const client = useQueryClient();
   const { queryKey } = categoriesQuery;
@@ -106,7 +101,6 @@ export const useArchiveCategory = (
 
 type Named = Pick<Schemas["Category"], "name" | "parent_id">;
 
-/** `Pai › Filho` for a subcategory; the plain name for a top-level one or while the parent is unknown. */
 export const categoryLabel = (category: Named, categories: Schemas["Category"][] = []) => {
   const parent = category.parent_id && categories.find((each) => each.id === category.parent_id);
   return parent ? `${parent.name} › ${category.name}` : category.name;

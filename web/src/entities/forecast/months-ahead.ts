@@ -10,7 +10,6 @@ export type MonthAhead = { month: string; redDays: number } & (
   | { lowest: null; low: null }
 );
 
-/** The `count` months from today's: each one's lowest day, its tier and its red days. */
 export const monthsAhead = ({ today, days }: Forecast, count: number): MonthAhead[] =>
   Array.from({ length: count }, (_, offset) => {
     const month = addMonths(today.slice(0, 7), offset);

@@ -14,7 +14,7 @@ export type Bill = Schemas["Bill"];
 export type BillOfMonth = Schemas["BillOfMonth"];
 export type BillPrefill = Schemas["CreateBill"];
 
-/** `Fatura Porto` for a card's row (D28), the bill's name otherwise. */
+/** D28. */
 export const billTitle = (bill: BillOfMonth) => (bill.is_card ? `Fatura ${bill.name}` : bill.name);
 
 export const billsQuery = (includeInactive = false) =>
@@ -77,7 +77,7 @@ export const useArchiveBill = () => {
 
 type Payment = { billId: string; month: string };
 
-/** Rewrites one row in every cached month that shows it (a carried row sits in the next month too) and hands back how to undo it. */
+/** A carried row sits in the next month too. */
 const patchRow = async (
   client: QueryClient,
   { billId, month }: Payment,
@@ -105,7 +105,7 @@ const patchRow = async (
   };
 };
 
-// ponytail: the API sends a paid fatura's payment, not its total; the total seen when paying puts it back on Desfazer, and after a reload the paid amount shows until the refetch.
+// The API sends a paid fatura's payment, not its total; the total seen when paying puts it back on Desfazer, and after a reload the paid amount shows until the refetch.
 const faturas = new Map<string, string>();
 const faturaKey = ({ billId, month }: Payment) => `${billId}:${month}`;
 

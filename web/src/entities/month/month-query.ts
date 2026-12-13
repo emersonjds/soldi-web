@@ -3,7 +3,6 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, dataOrThrow } from "@/shared/api/client";
 import { monthRangeQuery, useCoveringSpan } from "@/shared/api/month-range";
 
-/** `month` is `YYYY-MM`. */
 export const monthQuery = (month: string) =>
   queryOptions({
     queryKey: ["month", month],
