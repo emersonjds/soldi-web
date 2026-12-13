@@ -445,7 +445,7 @@ describe("Ledger Diário previsto (SOL-164)", () => {
 
     const link = line() as HTMLElement;
     expect(within(group()).getAllByRole("listitem").at(-1)).toContainElement(link);
-    expect(link).toHaveAttribute("href", "/ajustes#diario-previsto");
+    expect(link).toHaveAttribute("href", "/ajustes/termometro#diario-previsto");
     expect(link).toHaveClass("min-h-16");
     expect(within(link).getByText("Diário previsto")).toHaveClass("italic");
     expect(link).toHaveTextContent(/Estimativa de R\$\s50,00\/dia, menos R\$\s20,00 lançados/);

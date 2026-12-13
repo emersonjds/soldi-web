@@ -53,7 +53,7 @@ export const ConfirmEmail = () => {
         title="Link inválido ou expirado"
         text="Peça um novo link em Ajustes › Minha Conta."
         action="Ir para Ajustes"
-        href="/ajustes#conta"
+        href="/ajustes/conta"
       />
     );
 

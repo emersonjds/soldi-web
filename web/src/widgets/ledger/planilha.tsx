@@ -261,7 +261,7 @@ const DayDetail = ({
       ))}
       {previsto && (
         <MonthLink
-          href="/ajustes#diario-previsto"
+          href="/ajustes/termometro#diario-previsto"
           className="text-primary focus-visible:outline-ring inline-flex min-h-11 items-center self-start text-sm font-medium hover:underline focus-visible:outline-2"
         >
           Ajustar Diário previsto
