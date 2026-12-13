@@ -67,7 +67,7 @@ const SIDEBAR = [
   },
 ];
 
-/** The mobile app bar's page name, most specific path first. */
+/** Most specific path first. */
 const PAGE_NAMES = [
   ["/ajustes/contas", "Contas Fixas"],
   ["/ajustes/categorias", "Categorias"],
@@ -94,7 +94,7 @@ const MONTHLESS_PAGES = ["/ajustes/categorias"];
 /** Month pages whose own hero carries the switcher below 1024 px; the rest get it in a card under the app bar. */
 const HERO_SWITCHER_PAGES = ["/mes", "/para-onde-vai"];
 
-/** The month of `?m=`, moved in place; `hero` inside Mês's hero card. */
+/** `hero` inside Mês's hero card. */
 export const ShellMonthSwitcher = ({ pathname, tone = "surface" }: { pathname: string; tone?: "hero" | "surface" }) => {
   const search = useSearchParams();
   const month = monthParam(search.get("m"));
@@ -114,7 +114,7 @@ export const ShellMonthSwitcher = ({ pathname, tone = "surface" }: { pathname: s
   );
 };
 
-/** Today's tier, whatever month is viewed; nothing until it arrives. Shares Mês's query key. */
+/** Whatever month is viewed; shares Mês's query key. */
 const TodayTier = () => {
   const month = useMonth(todayISO().slice(0, 7));
   if (!month.data) return null;

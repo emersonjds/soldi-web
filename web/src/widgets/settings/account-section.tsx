@@ -26,7 +26,6 @@ const Tile = ({ label, value, children }: { label: string; value: string; childr
   </div>
 );
 
-/** Opens one of the shipped account forms in a dialog. */
 const FormDialog = ({ action, children }: { action: string; children: ReactNode }) => (
   <Dialog>
     <DialogTrigger asChild>
@@ -43,7 +42,6 @@ const FormDialog = ({ action, children }: { action: string; children: ReactNode 
   </Dialog>
 );
 
-/** Name, e-mail and password tiles, then account deletion and sign-out. */
 export const AccountSection = () => {
   const me = useMe();
 

@@ -15,11 +15,9 @@ type ResponsiveSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** A line above the title. */
   eyebrow?: ReactNode;
   /** Read by screen readers only, unless `showDescription`. */
   description: string;
-  /** From 1024px the description shows under the title. */
   showDescription?: boolean;
   children: ReactNode;
   /** Given: a `Voltar` button top-left, and Esc calls it instead of closing. */
@@ -30,7 +28,6 @@ type ResponsiveSheetProps = {
   wide?: boolean;
 };
 
-/** Bottom sheet below 1024px, centered dialog from there. */
 export const ResponsiveSheet = ({
   open,
   onOpenChange,
@@ -120,7 +117,7 @@ export const ResponsiveSheet = ({
   );
 };
 
-/** `Salvar` and its siblings, held at the sheet's bottom while the rows above scroll; the form's last child, so Enter still submits. */
+/** The form's last child, so Enter still submits. */
 export const ResponsiveSheetFooter = ({ children }: { children: ReactNode }) => (
   <div
     data-slot="responsive-sheet-footer"

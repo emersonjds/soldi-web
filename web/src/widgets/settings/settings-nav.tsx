@@ -56,7 +56,6 @@ const useScrollToHash = () => {
   }, [ready]);
 };
 
-/** The sticky sub-nav of Ajustes from 1024 px; below it the sections just stack. */
 export const SettingsNav = () => {
   const inView = useSectionInView();
   useScrollToHash();

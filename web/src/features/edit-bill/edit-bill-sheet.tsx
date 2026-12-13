@@ -129,7 +129,7 @@ const draftOf = (bill?: Bill, prefill?: Schemas["CreateBill"], parcelado?: boole
   };
 };
 
-/** Spec 2026-11-11 §8.4: one form for the Contas fixas side panel and the sheet; a new bill may be a card (D28). */
+/** Spec 2026-11-11 §8.4; a new bill may be a card (D28). */
 export const BillForm = ({
   bill,
   prefill,
@@ -144,12 +144,9 @@ export const BillForm = ({
   prefill?: Schemas["CreateBill"];
   /** Parcelado's opening state; absent, whether the prefill has a plan. */
   parcelado?: boolean;
-  /** A line above the form, by Parcelado. */
   hint?: (parcelado: boolean) => string;
   onSave: (fields: Fields) => void;
-  /** Absent: no Excluir. */
   onArchive?: (bill: Bill) => void;
-  /** In a sheet: the buttons stick to its bottom. */
   pinned?: boolean;
   autoFocus?: boolean;
 }) => {
@@ -482,7 +479,6 @@ const savedMessage = (bill?: Bill, installments?: number | null) => {
   return "Conta salva";
 };
 
-/** Saves the form's fields as a new bill or into `bill`, with a toast either way. */
 export const useSaveBill = (bill?: Bill, onCreate?: (fields: Schemas["CreateBill"]) => void) => {
   const create = useCreateBill();
   const update = useUpdateBill();
@@ -500,7 +496,7 @@ export const useSaveBill = (bill?: Bill, onCreate?: (fields: Schemas["CreateBill
   };
 };
 
-// ponytail: no unarchive endpoint, so the DELETE waits for the toast; closing the tab inside those 5 s keeps the bill.
+// No unarchive endpoint, so the DELETE waits for the toast; closing the tab inside those 5 s keeps the bill.
 /** SOL-153: hides a bill at once and deletes it when the 5 s Desfazer toast closes; Desfazer or a failure brings it back. */
 export const useArchiveLater = (onHide: (id: string) => void, onRestore: (id: string) => void) => {
   const archive = useArchiveBill();
@@ -532,7 +528,6 @@ export const useArchiveLater = (onHide: (id: string) => void, onRestore: (id: st
   };
 };
 
-/** Contas fixas from 1280 px: the form beside the list, new until a bill is loaded into it. */
 export const BillFormPanel = ({
   bill,
   onArchive,
@@ -574,21 +569,16 @@ export const BillFormPanel = ({
 type EditBillSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Given: the sheet edits it, pauses it or archives it. */
   bill?: Bill;
   onArchive?: (bill: Bill) => void;
-  /** Fills a new bill. */
   prefill?: Schemas["CreateBill"];
-  /** Takes over saving a new bill. */
   onCreate?: (fields: Schemas["CreateBill"]) => void;
-  /** Parcelado's opening state on a new bill. */
   parcelado?: boolean;
-  /** A line above the form, by Parcelado. */
   hint?: (parcelado: boolean) => string;
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-/** Add or edit a recurring bill: nome, valor, dia 1–31, categoria and, when editing, Ativa; a new one may be a card (D28), which has Fecha dia instead of valor and no pause. */
+/** A card (D28) has Fecha dia instead of valor and no pause. */
 export const EditBillSheet = ({
   open,
   onOpenChange,

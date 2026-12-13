@@ -36,7 +36,6 @@ export const focusOf = (items: Cofrinho[], today: string) =>
       undefined,
     )?.category_id;
 
-/** `Faltam … · …/mês até jun 2027`, `Faltam … · Sem prazo`, or nothing without a goal or once it is met. */
 const GoalCaption = ({ cofrinho }: { cofrinho: Cofrinho }) => {
   const currency = useCurrency();
   const { target, balance, done, deadline, monthly_suggestion } = cofrinho;
@@ -57,7 +56,6 @@ const GoalCaption = ({ cofrinho }: { cofrinho: Cofrinho }) => {
   );
 };
 
-/** The balance, `de {meta}`, the bar and the caption: the card and the sheet show the same. */
 export const Balance = ({ cofrinho, large = false }: { cofrinho: Cofrinho; large?: boolean }) => (
   <div className="flex flex-col gap-3">
     <p>

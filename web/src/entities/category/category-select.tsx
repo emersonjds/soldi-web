@@ -15,7 +15,7 @@ import { categoryLabel } from "./categories-query";
 
 type Category = Schemas["Category"];
 
-/** `Ver todas`: a link that opens a sheet to search and tap any category of `kind`, or create one; a parent of another kind is a heading only (D26). */
+/** A parent of another kind is a heading only (D26). */
 export const CategorySelect = ({
   ref,
   kind,
@@ -27,7 +27,6 @@ export const CategorySelect = ({
 }: {
   ref?: Ref<HTMLButtonElement>;
   kind: Schemas["CategoryKind"];
-  /** Parents each followed by their children. */
   categories: Category[];
   chosen: Category | undefined;
   onChoose: (category: Category) => void;

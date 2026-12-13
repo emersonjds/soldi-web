@@ -30,7 +30,6 @@ const key =
 /** NUMERIC(12,2): ten digits before the comma. */
 const MAX_REAIS = 10;
 
-/** The keys typed (`12,5`) as the API decimal (`12.50`); no digit yet is empty. */
 const amountOf = (typed: string) => {
   const [reais, cents = ""] = typed.split(",");
   return /\d/.test(typed) ? maskAmount(reais + cents.padEnd(2, "0")) : "";
