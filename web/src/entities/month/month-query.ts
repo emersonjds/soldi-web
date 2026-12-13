@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api, dataOrThrow } from "@/shared/api/client";
+import { monthRangeQuery, useCoveringSpan } from "@/shared/api/month-range";
 
 /** `month` is `YYYY-MM`. */
 export const monthQuery = (month: string) =>
@@ -9,11 +10,14 @@ export const monthQuery = (month: string) =>
     queryFn: async () => dataOrThrow(await api.GET("/api/months/{month}", { params: { path: { month } } })),
   });
 
-export const useMonth = (month: string) => useQuery(monthQuery(month));
-
-/** SOL-253, under `["month", …]` so every mutation that refreshes the months refreshes it: the months from `from` to `to` (`YYYY-MM`, at most 24) and their entries, in one request. */
-export const monthRangeQuery = (from: string, to: string) =>
-  queryOptions({
-    queryKey: ["month", "range", from, to],
-    queryFn: async () => dataOrThrow(await api.GET("/api/months", { params: { query: { from, to } } })),
+/** From the page's range request when its span covers `month` (SOL-255), else its own; a cached copy shows while the range loads. */
+export const useMonth = (month: string) => {
+  const { span, waiting } = useCoveringSpan(month);
+  const own = useQuery({ ...monthQuery(month), enabled: !waiting && !span });
+  const ranged = useQuery({
+    ...monthRangeQuery(span?.from ?? month, span?.to ?? month),
+    enabled: span !== null,
+    select: (loaded) => loaded.months.find((each) => each.month === month),
   });
+  return span && !(ranged.status === "pending" && own.data) ? ranged : own;
+};

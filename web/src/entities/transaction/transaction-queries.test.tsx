@@ -56,6 +56,25 @@ describe("useTransactions", () => {
     expect(new URL(requests[0].url).searchParams.get("category_id")).toBe(MERCADO.id);
     expect(client.getQueryData(["transactions", "2026-11", MERCADO.id])).toEqual([TRANSACTIONS[0]]);
   });
+
+  it("picks a covered month's entries from the page's one range request (SOL-255)", async () => {
+    const requests = stubApi({
+      "GET /api/months/2026-10": { status: 200, body: { ...MONTH, month: "2026-10" } },
+      "GET /api/months/2026-11": { status: 200, body: MONTH },
+      "GET /api/transactions?month=2026-10": {
+        status: 200,
+        body: [{ ...TRANSACTIONS[0], id: "older", date: "2026-10-30" }],
+      },
+      "GET /api/transactions?month=2026-11": { status: 200, body: TRANSACTIONS },
+    });
+    const { result } = renderHookWithQuery(() => useTransactions("2026-11"), undefined, {
+      from: "2026-10",
+      to: "2026-11",
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(TRANSACTIONS));
+    expect(requests.map((request) => new URL(request.url).search)).toEqual(["?from=2026-10&to=2026-11"]);
+  });
 });
 
 describe("useCreateTransaction", () => {
