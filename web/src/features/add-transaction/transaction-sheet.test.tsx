@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import {
   CATEGORIES,
   COMIDA,
   EXTRA,
+  LUZ,
   MERCADO,
   problem,
   RESERVA,
@@ -230,6 +231,51 @@ describe("TransactionSheet", () => {
       category_id: EXTRA.id,
       note: "Freela",
     });
+  });
+
+  it("preselects each tab's last category used on a create, Entrada and Conta keeping their own", async () => {
+    localStorage.setItem("soldi:last-category:income", EXTRA.id);
+    localStorage.setItem("soldi:last-category:bill", LUZ.id);
+    const { sent } = setup();
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Mercado" }));
+    await userEvent.type(screen.getByLabelText(/^Valor d/), "1000");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+    expect(await sent("POST")).toMatchObject({ category_id: MERCADO.id });
+    cleanup();
+    setup();
+
+    expect(await screen.findByRole("radio", { name: "Mercado" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("radio", { name: "Entrada" }));
+    expect(await screen.findByRole("radio", { name: "Extra" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
+    expect(await screen.findByRole("radio", { name: "Luz" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("falls back to the first category when the last one used is gone", async () => {
+    localStorage.setItem("soldi:last-category:daily", "c1000000-0000-4000-8000-000000000099");
+    setup();
+
+    expect(await screen.findByRole("radio", { name: "Comida fora" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("scrolls the Recorrente block into view on the next frame, instantly under reduced motion", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    setup();
+
+    await userEvent.click(await screen.findByRole("switch", { name: "Recorrente" }));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" }));
+    expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByLabelText("Frequência"));
+
+    const base = window.matchMedia("");
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      ...base,
+      media: query,
+      matches: query === "(prefers-reduced-motion: reduce)",
+    }));
+    await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
+    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ block: "nearest", behavior: "auto" }));
   });
 
   it("opens as a Saída in the given cofrinho, labelled under Economia", async () => {
