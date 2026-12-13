@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { renderHookWithQuery } from "@/test/render";
 import { MONTH, problem, SAVINGS_YEAR, SETTINGS, stubApi } from "@/test/stub-api";
 
-import { useSettings, useSuggestion, useUpdateSettings } from "./settings-query";
+import { useCachedSettings, useSettings, useSuggestion, useUpdateSettings } from "./settings-query";
 
 describe("daily estimate suggestion", () => {
   it("loads the suggestion and keeps none as null", async () => {
@@ -27,6 +27,18 @@ describe("settings", () => {
     const { result } = renderHookWithQuery(() => useSettings());
 
     await waitFor(() => expect(result.current.data).toEqual(SETTINGS));
+  });
+
+  it("reads cached settings without fetching them again on mount, and fetches when none are cached", async () => {
+    const requests = stubApi({ "GET /api/settings": { status: 200, body: SETTINGS } });
+    const first = renderHookWithQuery(() => useCachedSettings());
+    await waitFor(() => expect(first.result.current.data).toEqual(SETTINGS));
+    expect(requests).toHaveLength(1);
+
+    const again = renderHookWithQuery(() => useCachedSettings(), first.client);
+    expect(again.result.current.data).toEqual(SETTINGS);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(requests).toHaveLength(1);
   });
 
   it("patches only what changed, keeps the answer and refreshes every month", async () => {

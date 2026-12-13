@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/sidebar";
 import { useMonth } from "@/entities/month/month-query";
 import { SettingsCurrency } from "@/entities/settings/settings-currency";
-import { useSettings } from "@/entities/settings/settings-query";
+import { useCachedSettings, useSettings } from "@/entities/settings/settings-query";
 import { useMe } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
@@ -98,7 +98,7 @@ const HERO_SWITCHER_PAGES = ["/mes", "/para-onde-vai"];
 export const ShellMonthSwitcher = ({ pathname, tone = "surface" }: { pathname: string; tone?: "hero" | "surface" }) => {
   const search = useSearchParams();
   const month = monthParam(search.get("m"));
-  const settings = useSettings();
+  const settings = useCachedSettings();
   const moveTo = (next: string) => {
     const params = new URLSearchParams(search.toString());
     params.set("m", next);
