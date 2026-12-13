@@ -575,3 +575,30 @@ test("a 2-member Conta series starting this month becomes a conta fixa with no e
   ).toContainText("Conta fixa · paga");
   expect(await (await api.get(`/api/transactions?month=${monthFrom(1)}`)).json()).toEqual([]);
 });
+
+test("Recorrente on keeps the first Frequência chip above the Salvar bar at 375, nothing clipped", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  await signUp(page, "recurring-view");
+
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Lançar" }).click();
+  const launch = page.getByRole("dialog", { name: "Lançar" });
+  await launch.getByRole("switch", { name: "Recorrente" }).click();
+  const chip = launch.getByLabel("Frequência", { exact: true }).locator("button").first();
+  const footer = launch.locator('[data-slot="responsive-sheet-footer"]');
+  await expect(chip).toBeVisible();
+  await expect
+    .poll(async () => {
+      const chipBox = await chip.boundingBox();
+      const footerBox = await footer.boundingBox();
+      return Boolean(chipBox && footerBox && chipBox.y >= 0 && chipBox.y + chipBox.height <= footerBox.y);
+    })
+    .toBe(true);
+
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
+});
