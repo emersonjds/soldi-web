@@ -85,11 +85,8 @@ const SAVINGS_PAIR = [
   { href: "/meu-ano", label: "Meu ano" },
 ];
 
-/** The pages that read `?m=`; the switcher shows only there. */
-const MONTH_PAGES = ["/mes", "/para-onde-vai", "/economia", "/ajustes", "/ajustes/contas"];
-
-/** Under a month page, yet reading no month. */
-const MONTHLESS_PAGES = ["/ajustes/categorias"];
+/** The pages whose content changes with `?m=`; the switcher shows only there. */
+const MONTH_PAGES = ["/mes", "/para-onde-vai", "/economia", "/ajustes/contas", "/ajustes/apagar"];
 
 /** Month pages whose own hero carries the switcher below 1024 px; the rest get it in a card under the app bar. */
 const HERO_SWITCHER_PAGES = ["/mes", "/para-onde-vai"];
@@ -174,7 +171,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     .filter((item) => isAt(item.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const pageName = PAGE_NAMES.find(([href]) => isAt(href))?.[1];
-  const readsMonth = MONTH_PAGES.some(isAt) && !MONTHLESS_PAGES.some(isAt);
+  const readsMonth = MONTH_PAGES.some(isAt);
   const switcherCard = readsMonth && !HERO_SWITCHER_PAGES.some(isAt);
   const span = useMesSpan(isAt("/mes"));
 
@@ -216,7 +213,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
               </SidebarContent>
               <SidebarFooter className="p-3">
                 <Link
-                  href="/ajustes#conta"
+                  href="/ajustes/conta"
                   aria-label={`Minha conta, ${name}`}
                   className="bg-muted hover:bg-accent focus-visible:outline-ring flex min-w-0 items-center gap-3 rounded-2xl p-3 transition-colors focus-visible:outline-2"
                 >
@@ -254,7 +251,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
                 Lançar
               </Button>
               <Link
-                href="/ajustes#conta"
+                href="/ajustes/conta"
                 aria-label="Minha conta"
                 className="focus-visible:outline-ring flex size-11 shrink-0 items-center justify-center justify-self-end rounded-full focus-visible:outline-2"
               >

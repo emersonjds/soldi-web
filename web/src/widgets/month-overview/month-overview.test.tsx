@@ -132,7 +132,7 @@ describe("MonthHero Diário previsto (SOL-164 S6)", () => {
     expect(summary).toContainElement(inSummary);
     expect(inSummary.parentElement).toHaveClass("col-span-3");
     expect(inBox.closest("div.bg-muted")).toHaveTextContent("Projetado no fim do mês");
-    expect(inBox).toHaveAttribute("href", "/ajustes#diario-previsto");
+    expect(inBox).toHaveAttribute("href", "/ajustes/termometro#diario-previsto");
   });
 
   it("A15: shows no note when the figure does not count the estimate", () => {

@@ -580,7 +580,7 @@ describe("Planilha Diário previsto (SOL-164)", () => {
     expect(within(detail).getByText("Diário previsto")).toHaveClass("italic");
     expect(detail).not.toHaveTextContent("Nada previsto para este dia.");
     const link = within(detail).getByRole("link", { name: "Ajustar Diário previsto" });
-    expect(link).toHaveAttribute("href", "/ajustes#diario-previsto");
+    expect(link).toHaveAttribute("href", "/ajustes/termometro#diario-previsto");
     expect(link).toHaveClass("min-h-11", "text-primary", "focus-visible:outline-ring");
   });
 

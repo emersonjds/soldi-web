@@ -16,7 +16,7 @@ describe("EstimateNote", () => {
     render(<EstimateNote estimate="50.00" />);
 
     const link = screen.getByRole("link", { name: /^Inclui Diário previsto de R\$\s50,00\/dia$/ });
-    expect(link).toHaveAttribute("href", "/ajustes?m=2026-12#diario-previsto");
+    expect(link).toHaveAttribute("href", "/ajustes/termometro?m=2026-12#diario-previsto");
     expect(link).toHaveClass("min-h-11", "focus-visible:outline-ring");
   });
 

@@ -1,7 +1,15 @@
 "use client";
 
-import { SettingsRedirect } from "@/widgets/settings/settings-redirect";
+import { AccountSection } from "@/widgets/settings/account-section";
+import { SettingsCard } from "@/widgets/settings/settings-section";
+import { SettingsSubpage } from "@/widgets/settings/settings-subpage";
 
-const ContaPage = () => <SettingsRedirect anchor="conta" />;
+const ContaPage = () => (
+  <SettingsSubpage title="Minha conta">
+    <SettingsCard>
+      <AccountSection />
+    </SettingsCard>
+  </SettingsSubpage>
+);
 
 export default ContaPage;
