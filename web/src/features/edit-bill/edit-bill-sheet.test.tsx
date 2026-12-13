@@ -374,4 +374,17 @@ describe("EditBillSheet category on a new conta fixa (SOL-175)", () => {
     expect(within(dialog).getByText("Escolha a categoria.")).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
+
+  it("never matches a cofrinho by name", async () => {
+    const ECONOMIA = { ...CASA, id: "c1000000-0000-4000-8000-000000000032", name: "Economia", is_savings: true };
+    const VIAGEM = { ...ALUGUEL, id: "c1000000-0000-4000-8000-000000000033", name: "Viagem", parent_id: ECONOMIA.id };
+    stubApi({ "GET /api/categories": { status: 200, body: [...CATEGORIES, CASA, CASA_ALUGUEL, ECONOMIA, VIAGEM] } });
+    renderWithQuery(<EditBillSheet open onOpenChange={vi.fn()} onCreate={vi.fn()} />);
+
+    const dialog = await sheet();
+    await within(dialog).findByRole("option", { name: "Casa › Aluguel" });
+    await userEvent.type(within(dialog).getByLabelText("Nome da conta fixa"), "Viagem");
+
+    expect(within(dialog).getByLabelText("Categoria")).toHaveValue("");
+  });
 });

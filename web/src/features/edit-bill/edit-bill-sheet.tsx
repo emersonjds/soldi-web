@@ -156,9 +156,13 @@ export const BillForm = ({
   const found = categories.data?.find((each) => each.id === draft.categoryId);
   const archived = Boolean(draft.categoryId && categories.data && !found);
   const name = draft.name.trim();
+  const savingsIds = new Set(categories.data?.filter((each) => each.is_savings).map((each) => each.id));
   const named = categories.data?.find(
     (each) =>
-      each.kind === "bill" && each.parent_id && each.name.localeCompare(name, undefined, { sensitivity: "base" }) === 0,
+      each.kind === "bill" &&
+      each.parent_id &&
+      !savingsIds.has(each.parent_id) &&
+      each.name.localeCompare(name, undefined, { sensitivity: "base" }) === 0,
   );
   const categoryId = draft.categoryId ?? named?.id;
 
