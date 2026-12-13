@@ -631,42 +631,18 @@ describe("Contas fixas", () => {
   });
 
   describe("credit card", () => {
-    it("creates a card with the switch: no Valor, a Fecha dia from 1 to 31 and no category until one is picked", async () => {
+    it("creates a card from Novo cartão with Nome, Fecha dia and Vence dia, and no category", async () => {
       const { requests } = open({ replies: { "POST /api/bills": { status: 201, body: PORTO } } });
 
-      await userEvent.click(await screen.findByRole("button", { name: "Nova Conta Fixa" }));
-      const sheet = await screen.findByRole("dialog", { name: "Nova conta" });
-      await userEvent.click(within(sheet).getByRole("switch", { name: "Cartão de crédito" }));
-
-      expect(within(sheet).queryByLabelText("Valor mensal fixo estimado")).not.toBeInTheDocument();
-      expect(within(sheet).getByText("Ex.: Cartão › Porto")).toBeInTheDocument();
-      expect(within(sheet).getByLabelText("Categoria")).toHaveValue("");
-      await userEvent.type(within(sheet).getByLabelText("Nome da conta fixa"), "Porto");
-      await userEvent.type(within(sheet).getByLabelText("Fecha dia"), "0");
-      await userEvent.type(within(sheet).getByLabelText("Dia do vencimento recorrente"), "10");
-      await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
-      expect(within(sheet).getByLabelText("Fecha dia")).toHaveAttribute("aria-invalid", "true");
-      expect(within(sheet).getByLabelText("Dia do vencimento recorrente")).toHaveAttribute("aria-invalid", "false");
-      expect(within(sheet).getByText("Escolha a categoria.")).toBeInTheDocument();
-
-      await userEvent.clear(within(sheet).getByLabelText("Fecha dia"));
-      await userEvent.type(within(sheet).getByLabelText("Fecha dia"), "32");
-      await userEvent.selectOptions(within(sheet).getByLabelText("Categoria"), "Aluguel");
-      await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
-      expect(within(sheet).getByText("Escolha um dia de 1 a 31.")).toBeInTheDocument();
-      expect(sent(requests, "POST")).toHaveLength(0);
-
-      await userEvent.clear(within(sheet).getByLabelText("Fecha dia"));
+      await userEvent.click(await screen.findByRole("button", { name: "Novo cartão" }));
+      const sheet = await screen.findByRole("dialog", { name: "Novo cartão" });
+      await userEvent.type(within(sheet).getByLabelText("Nome"), "Porto");
       await userEvent.type(within(sheet).getByLabelText("Fecha dia"), "3");
-      await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
+      await userEvent.type(within(sheet).getByLabelText("Vence dia"), "10");
+      await userEvent.click(within(sheet).getByRole("button", { name: "Salvar cartão" }));
 
       await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
-      expect(await sent(requests, "POST")[0].json()).toEqual({
-        name: "Porto",
-        due_day: 10,
-        closing_day: 3,
-        category_id: ALUGUEL.id,
-      });
+      expect(await sent(requests, "POST")[0].json()).toEqual({ name: "Porto", due_day: 10, closing_day: 3 });
     });
 
     it("lists a card by its days and edits its Fecha dia, with no card or Ativa switch", async () => {
@@ -727,21 +703,12 @@ describe("Contas fixas", () => {
       return screen.findByRole("dialog", { name: "Nova conta" });
     };
 
-    it("puts Parcelado beside Cartão de crédito; turning one on turns the other off", async () => {
+    it("offers Parcelado and no Cartão de crédito switch: a card has its own entry", async () => {
       open();
       const sheet = await newBill();
-      const parcelado = within(sheet).getByRole("switch", { name: "Parcelado" });
-      const card = within(sheet).getByRole("switch", { name: "Cartão de crédito" });
 
-      await userEvent.click(parcelado);
-      expect(parcelado).toBeChecked();
-      await userEvent.click(card);
-      expect(card).toBeChecked();
-      expect(parcelado).not.toBeChecked();
-      expect(within(sheet).queryByLabelText("Quantas parcelas")).not.toBeInTheDocument();
-      await userEvent.click(parcelado);
-      expect(card).not.toBeChecked();
-      expect(within(sheet).getByLabelText("Valor mensal fixo estimado")).toBeInTheDocument();
+      expect(within(sheet).getByRole("switch", { name: "Parcelado" })).toBeInTheDocument();
+      expect(within(sheet).queryByRole("switch", { name: "Cartão de crédito" })).not.toBeInTheDocument();
     });
 
     it("asks how many parcelas, 2 to 60, and the current one, 1 by default and not past the last", async () => {
@@ -978,7 +945,7 @@ describe("Contas fixas", () => {
       }
     });
 
-    it("turns on Valor varia todo mês for a conta fixa: helper, Valor estimado, sends variable true; no switch with Cartão de crédito", async () => {
+    it("turns on Valor varia todo mês for a conta fixa: helper, Valor estimado, sends variable true", async () => {
       const { requests } = open({ replies: { "POST /api/bills": { status: 201, body: LUZ_VARIABLE } } });
       await userEvent.click(await screen.findByRole("button", { name: "Nova Conta Fixa" }));
       const sheet = await screen.findByRole("dialog", { name: "Nova conta" });
@@ -995,11 +962,6 @@ describe("Contas fixas", () => {
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
       await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
       expect(await sent(requests, "POST")[0].json()).toMatchObject({ name: "Luz", amount: "180.00", variable: true });
-
-      await userEvent.click(await screen.findByRole("button", { name: "Nova Conta Fixa" }));
-      const again = await screen.findByRole("dialog", { name: "Nova conta" });
-      await userEvent.click(within(again).getByRole("switch", { name: "Cartão de crédito" }));
-      expect(within(again).queryByRole("switch", { name: "Valor varia todo mês" })).not.toBeInTheDocument();
     });
 
     it("edits a variable bill with the switch on, sends variable false when turned off, and no variable key when untouched", async () => {
