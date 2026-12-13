@@ -165,7 +165,7 @@ test("Histórico keeps a simulation in this browser, restores it and leaves with
   await sheet.getByRole("button", { name: /^R\$\s1\.200,00 · 6x/ }).click();
   await expect(page.getByRole("heading", { name: "Curva de Saldo Projetado (6 Meses)" })).toBeVisible();
   await expectNoClipped(page);
-  await page.goto("/ajustes#conta");
+  await page.goto("/ajustes/conta");
   await page.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Sair de todos" }).click();
   await expect(page).toHaveURL(/\/entrar/);
