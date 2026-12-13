@@ -404,6 +404,38 @@ describe("Cofrinhos", () => {
       expect(await region("Reserva")).toHaveTextContent("Faltam R$ 9.700,00 · Sem prazo");
     });
 
+    it("flags a goal past its deadline as Prazo vencido, without a monthly suggestion", async () => {
+      open(items([{ ...COFRINHO_RESERVA, deadline: "2026-10-01", overdue: true, monthly_suggestion: null }]));
+
+      const reserva = await region("Reserva");
+      expect(within(reserva).getByText("Prazo vencido · 3%")).toHaveClass("bg-tier-yellow-soft");
+      expect(reserva).toHaveTextContent("Faltam R$ 9.700,00 · Prazo vencido em out 2026");
+      expect(reserva).not.toHaveTextContent("/mês");
+      expect(reserva).not.toHaveTextContent("Em andamento");
+    });
+
+    it("ends a finite automatic deposit with its last month and keeps day 31", async () => {
+      open(
+        items([
+          {
+            ...COFRINHO_RESERVA,
+            next_contribution: { amount: "500.00", day: 31, every: "month", date: "2026-11-30", until: "2027-03-31" },
+          },
+          {
+            ...COFRINHO_VIAGEM,
+            next_contribution: { amount: "80.00", day: 10, every: "month", date: "2026-11-10", until: null },
+          },
+        ]),
+      );
+
+      expect(within(await region("Reserva")).getByText(/^Aporte automático/)).toHaveTextContent(
+        /^Aporte automático: R\$ 500,00 todo dia 31 até mar 2027$/,
+      );
+      expect(within(await region("Viagem")).getByText(/^Aporte automático/)).toHaveTextContent(
+        /^Aporte automático: R\$ 80,00 todo dia 10$/,
+      );
+    });
+
     it("describes a cofrinho under its goal, with the deadline's year when it has one", async () => {
       const note = "Início planejado após consolidar a Reserva de Emergência.";
       open(
