@@ -194,7 +194,7 @@ const Body = ({ kind, tops, onClose }: { kind: Kind; tops: Category[]; onClose: 
   return <Lists kind={kind} tops={tops} global={pins.data} onClose={onClose} />;
 };
 
-/** `Personalizar categorias`: pins up to eight of one row's tops, in order (P9). */
+/** P9: up to eight of one row's tops. */
 export const PinSheet = ({
   kind,
   tops,
@@ -202,7 +202,6 @@ export const PinSheet = ({
   onOpenChange,
 }: {
   kind: Kind;
-  /** The row's top-level categories. */
   tops: Category[];
   open: boolean;
   onOpenChange: (open: boolean) => void;

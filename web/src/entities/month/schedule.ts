@@ -13,7 +13,6 @@ export const dueDays = (bills: Bill[]) => {
   return [...unpaid].map(([date, count]) => ({ date, unpaid: count })).sort((a, b) => a.date.localeCompare(b.date));
 };
 
-/** The earliest unpaid bill due on `today` or later. */
 export const nextDue = (bills: Bill[], today: string) =>
   bills
     .filter((bill) => !bill.paid && !bill.skipped && bill.due_date >= today)
