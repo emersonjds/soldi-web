@@ -44,7 +44,7 @@ describe("Ajustes › Contas fixas", () => {
     window.innerWidth = 375;
   });
 
-  it("lists the bills under the breadcrumb back to Configurações", async () => {
+  it("lists the bills under the ‹ Ajustes back link", async () => {
     const requests = open();
 
     const list = await screen.findByRole("list", { name: "Contas fixas" });
@@ -53,9 +53,8 @@ describe("Ajustes › Contas fixas", () => {
     expect(power).toHaveTextContent("Luz (Enel)");
     expect(rent).toHaveTextContent("Aluguel Residencial");
     expect(gym).toHaveTextContent("AcademiaPausada");
-    const crumbs = screen.getByRole("navigation", { name: "breadcrumb" });
-    expect(within(crumbs).getByRole("link", { name: "Configurações" })).toHaveAttribute("href", "/ajustes");
-    expect(within(crumbs).getByText("Contas Fixas")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/ajustes");
+    expect(screen.queryByRole("navigation", { name: "breadcrumb" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Contas Fixas Recorrentes" })).toBeInTheDocument();
     expect(new URL(requests.find((request) => request.url.includes("/api/bills"))?.url ?? "").search).toBe(
       "?include_inactive=true",
