@@ -1001,7 +1001,8 @@ describe("TransactionSheet", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Este e os próximos" }));
     expect(screen.getByText("Novo valor monetário aplicado a partir desta cobrança.")).toBeInTheDocument();
     const footer = screen.getByRole("button", { name: "Salvar Alterações na Série" }).closest(FOOTER) as HTMLElement;
-    expect(footer).toHaveTextContent(/^Excluir da Série\.\.\.CancelarSalvar Alterações na Série$/);
+    expect(footer).toHaveTextContent(/^CancelarSalvar Alterações na Série$/);
+    follows(note, screen.getByRole("button", { name: "Excluir da Série..." }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar Alterações na Série" }));
 
     await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
@@ -1021,6 +1022,15 @@ describe("TransactionSheet", () => {
     const { onOpenChange } = setup({ transaction: MEMBER, onDelete });
 
     await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("closes and hands Excluir lançamento to the host for a single entry", async () => {
+    const onDelete = vi.fn();
+    const { onOpenChange } = setup({ transaction: ALUGUEL_ROW, onDelete });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onDelete).toHaveBeenCalledOnce();
   });

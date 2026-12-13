@@ -63,7 +63,7 @@ test("signs in, switches months both ways, launches a Diário and deletes it", {
   const row = page.getByRole("region", { name: "Lançamentos" }).getByRole("button", { name: new RegExp(note) });
   await expect(row).toContainText("R$ 1,00");
   await row.click();
-  await page.getByRole("dialog", { name: note }).getByRole("button", { name: "Excluir" }).click();
+  await page.getByRole("button", { name: "Excluir lançamento" }).click();
   await expect(page.getByText("Lançamento excluído")).toBeVisible();
   await expect(row).toHaveCount(0);
 });
