@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Check } from "lucide-react";
 
@@ -13,9 +13,8 @@ import { PageError } from "@/shared/ui/page-state";
 import { categoryLabel, useCategories } from "./categories-query";
 import { pinnedFirst, usePins } from "./category-pins";
 import { CategorySelect } from "./category-select";
+import { CategorySheet } from "./category-sheet";
 import { PinSheet } from "./pin-sheet";
-
-const CategorySheet = lazy(() => import("./category-sheet").then((module) => ({ default: module.CategorySheet })));
 
 type Kind = Schemas["CategoryKind"];
 type Category = Schemas["Category"];
@@ -78,13 +77,14 @@ export const CategoryChips = ({
   const categories = useCategoryChips(kind);
   const pins = usePins();
   const [creating, setCreating] = useState(false);
-  /** Set on the first create, which loads the sheet; `under` is the parent `+ Nova` locks. */
+  /** `under` is the parent `+ Nova` locks. */
   const [sheet, setSheet] = useState<{ under?: Category }>();
   const [customizing, setCustomizing] = useState(false);
   const labelId = useId();
   const errorId = useId();
   const chipRow = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const addSub = useRef<HTMLButtonElement>(null);
   const picked = useRef<boolean>(false);
 
   const pick = (category: Category) => {
@@ -95,12 +95,12 @@ export const CategoryChips = ({
     setSheet({ under });
     setCreating(true);
   };
-  const refocus = (event: Event) => {
+  const refocus = (event: Event, opener = more) => {
     event.preventDefault();
     const checked = [...(chipRow.current?.querySelectorAll<HTMLElement>('[aria-checked="true"]') ?? [])];
     const chip = picked.current && checked.at(-1);
     picked.current = false;
-    (chip || more.current)?.focus();
+    (chip || opener.current)?.focus();
   };
 
   if (categories.isError)
@@ -122,6 +122,8 @@ export const CategoryChips = ({
   const top = pinnedFirst(ranked(tops, entries, list), pins.data ?? []).slice(0, CIRCLES);
   const row = !parent || top.some((each) => each.id === parent.id) ? top : [...top.slice(0, CIRCLES - 1), parent];
   const children = parent ? list.filter((category) => category.parent_id === parent.id) : [];
+  // Children of a savings parent are cofrinhos, created on the Cofrinhos screen.
+  const canAddSub = Boolean(parent && !parent.is_savings);
 
   return (
     <div className="flex flex-col gap-2">
@@ -189,7 +191,7 @@ export const CategoryChips = ({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        {parent && (
+        {parent && (children.length > 0 || canAddSub) && (
           <div className="flex items-start gap-2">
             <span aria-hidden className="text-muted-foreground flex min-h-11 items-center text-sm font-semibold">
               Sub:
@@ -218,14 +220,17 @@ export const CategoryChips = ({
                 ))}
               </ToggleGroup>
             )}
-            <button
-              type="button"
-              onClick={() => create(parent)}
-              aria-label={`Nova subcategoria em ${parent.name}`}
-              className="border-border text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-11 shrink-0 items-center rounded-full border border-dashed px-4 text-sm font-medium outline-none focus-visible:ring-3"
-            >
-              + Nova
-            </button>
+            {canAddSub && (
+              <button
+                ref={addSub}
+                type="button"
+                onClick={() => create(parent)}
+                aria-label={`Nova subcategoria em ${parent.name}`}
+                className="border-border text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-11 shrink-0 items-center rounded-full border border-dashed px-4 text-sm font-medium outline-none focus-visible:ring-3"
+              >
+                + Nova
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -236,17 +241,15 @@ export const CategoryChips = ({
       )}
       <PinSheet kind={kind} tops={tops} open={customizing} onOpenChange={setCustomizing} />
       {sheet && (
-        <Suspense>
-          <CategorySheet
-            kind={kind}
-            parentId={sheet.under?.id}
-            nameOnly={Boolean(sheet.under)}
-            open={creating}
-            onOpenChange={setCreating}
-            onSaved={pick}
-            onCloseAutoFocus={refocus}
-          />
-        </Suspense>
+        <CategorySheet
+          kind={kind}
+          parentId={sheet.under?.id}
+          nameOnly={Boolean(sheet.under)}
+          open={creating}
+          onOpenChange={setCreating}
+          onSaved={pick}
+          onCloseAutoFocus={(event) => refocus(event, sheet.under ? addSub : more)}
+        />
       )}
     </div>
   );
