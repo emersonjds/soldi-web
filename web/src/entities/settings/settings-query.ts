@@ -9,6 +9,9 @@ export const settingsQuery = queryOptions({
 
 export const useSettings = () => useQuery(settingsQuery);
 
+/** For a part that mounts after its page's own `useSettings`: reads what that page fetched. */
+export const useCachedSettings = () => useQuery({ ...settingsQuery, refetchOnMount: false });
+
 /** Under `month` so every settings save refreshes it with the months. */
 export const suggestionQuery = queryOptions({
   queryKey: ["month", "daily-estimate-suggestion"],

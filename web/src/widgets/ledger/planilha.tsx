@@ -22,7 +22,7 @@ import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery } from "@/entities/category/categories-query";
 import { billKey, previstoKey } from "@/entities/month/forecast-alert";
 import { activeEstimate } from "@/entities/settings/daily-estimate";
-import { useSettings } from "@/entities/settings/settings-query";
+import { useCachedSettings } from "@/entities/settings/settings-query";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
@@ -994,7 +994,7 @@ export const Planilha = ({
 
 /** Spec SOL-163 §2: the planilha in the Lançamentos slot, from the opening date in the settings. */
 export const PlanilhaView = ({ month, highlight }: Pick<PlanilhaProps, "highlight"> & { month: string }) => {
-  const settings = useSettings();
+  const settings = useCachedSettings();
   if (settings.isError)
     return <PageError message="Não foi possível carregar a planilha." onRetry={() => settings.refetch()} />;
   if (!settings.data)
