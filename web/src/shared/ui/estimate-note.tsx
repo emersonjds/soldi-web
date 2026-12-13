@@ -10,7 +10,7 @@ import { MonthLink } from "./month-link";
 /** Says a figure counts the Diário previsto, one tap from the setting (S6). */
 export const EstimateNote = ({ estimate }: { estimate: string }) => (
   <MonthLink
-    href="/ajustes#diario-previsto"
+    href="/ajustes/termometro#diario-previsto"
     className="text-muted-foreground focus-visible:outline-ring inline-flex min-h-11 items-center gap-1 text-xs hover:underline focus-visible:outline-2"
   >
     Inclui Diário previsto de {formatMoney(estimate, useCurrency())}/dia

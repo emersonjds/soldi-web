@@ -182,7 +182,7 @@ const EstimateLine = ({ day, estimate, cause }: { day: Day; estimate: string; ca
   return (
     <li>
       <MonthLink
-        href="/ajustes#diario-previsto"
+        href="/ajustes/termometro#diario-previsto"
         aria-label={`Diário previsto, ${formatMoney(day.previsto, currency)}, estimativa. Ajustar Diário previsto`}
         aria-describedby={cause ? `${id}-caption ${id}-cause` : `${id}-caption`}
         className="hover:bg-muted focus-visible:outline-ring flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors focus-visible:outline-2"

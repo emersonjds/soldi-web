@@ -29,7 +29,7 @@ const posts = (requests: Request[]) => requests.filter((request) => request.meth
 const expectInvalid = () => {
   expect(screen.getByRole("heading", { name: "Link inválido ou expirado" })).toBeInTheDocument();
   expect(screen.getByText("Peça um novo link em Ajustes › Minha Conta.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Ir para Ajustes" })).toHaveAttribute("href", "/ajustes#conta");
+  expect(screen.getByRole("link", { name: "Ir para Ajustes" })).toHaveAttribute("href", "/ajustes/conta");
 };
 
 describe("/verificar-email", () => {

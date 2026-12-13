@@ -30,8 +30,8 @@ test("deleting this month's entries empties the ledger and the preview", async (
     expect(created.ok()).toBe(true);
   }
 
-  await page.goto("/ajustes");
-  const data = page.getByRole("region", { name: "Gestão de Dados & Zona de Perigo" });
+  await page.goto("/ajustes/apagar");
+  const data = page.getByRole("main");
   await expect(data.getByRole("radio", { name: "Mês atual" })).toBeChecked();
   await expect(data.getByText(/\d{4} \(2 registros\)$/)).toBeVisible();
   const remove = data.getByRole("button", { name: "Excluir Lançamentos" });
@@ -42,7 +42,7 @@ test("deleting this month's entries empties the ledger and the preview", async (
 
   await expect(page.getByText("2 lançamentos apagados")).toBeVisible();
   await expect(data.getByText(/\d{4} \(0 registros\)$/)).toBeVisible();
-  await expect(page).toHaveURL(/\/ajustes$/);
+  await expect(page).toHaveURL(/\/ajustes\/apagar$/);
 
   await page.goto(`/mes?m=${month}`);
   await expect(page.getByRole("region", { name: "Saldo hoje" })).toBeVisible();
