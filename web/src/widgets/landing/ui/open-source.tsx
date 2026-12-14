@@ -4,7 +4,7 @@ import { revealIndex } from "../lib/reveal-index";
 
 export const GITHUB_WEB = "https://github.com/emersonjds/soldi-web";
 
-const REPOS = [
+export const REPOS = [
   { label: "Site e painel", name: "soldi-web", href: GITHUB_WEB, license: "Licença AGPL-3.0" },
   { label: "API", name: "soldi-api", href: "https://github.com/emersonjds/soldi-api", license: "Código aberto" },
   { label: "Aplicativo", name: "soldi-app", href: "https://github.com/emersonjds/soldi-app", license: "Código aberto" },

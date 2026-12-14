@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderWithQuery } from "@/test/render";
-import { anonymous } from "@/test/stub-api";
+import { anonymous, signedIn } from "@/test/stub-api";
 
 import { LandingPage } from "../landing-page";
 
@@ -130,24 +130,67 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     });
   });
 
-  it("ends with a footer that links the repo and the sections, without privacy or terms pages", () => {
+  it("ends with a footer whose three link columns lead to the sections, the repos and the account", () => {
     renderPage();
-    const footer = screen.getByRole("contentinfo");
-    const hrefs = within(footer)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
+    const footer = within(screen.getByRole("contentinfo"));
+    const linksOf = (label: string) =>
+      within(footer.getByRole("navigation", { name: label }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]);
 
-    expect(hrefs).toEqual(
-      expect.arrayContaining([
-        "/entrar",
-        "/criar-conta",
-        "https://github.com/emersonjds/soldi-web",
-        "#como-funciona",
-        "#perguntas",
-      ]),
-    );
+    expect(linksOf("Produto")).toEqual([
+      ["Como funciona", "#como-funciona"],
+      ["Recursos", "#recursos"],
+      ["Perguntas", "#perguntas"],
+    ]);
+    expect(linksOf("Código aberto")).toEqual([
+      ["soldi-web (abre em nova aba)", "https://github.com/emersonjds/soldi-web"],
+      ["soldi-api (abre em nova aba)", "https://github.com/emersonjds/soldi-api"],
+      ["soldi-app (abre em nova aba)", "https://github.com/emersonjds/soldi-app"],
+    ]);
+    expect(linksOf("Conta")).toEqual([
+      ["Entrar", "/entrar"],
+      ["Começar grátis", "/criar-conta"],
+    ]);
+  });
+
+  it("opens the repos and the license in a new tab, with no privacy or terms pages", () => {
+    renderPage();
+    const footer = within(screen.getByRole("contentinfo"));
+    const license = footer.getByRole("link", { name: /Licença AGPL-3.0/ });
+    const external = [
+      ...within(footer.getByRole("navigation", { name: "Código aberto" })).getAllByRole("link"),
+      license,
+    ];
+
+    for (const link of external) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(license).toHaveAttribute("href", "https://github.com/emersonjds/soldi-web/blob/developer/LICENSE");
+    const hrefs = footer.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs.filter((href) => href === "/privacidade" || href === "/termos")).toEqual([]);
-    expect(within(footer).getByText("Seu mês no verde.")).toBeInTheDocument();
-    expect(within(footer).getByText(/^© \d{4} Soldi\. Código aberto\.$/)).toBeInTheDocument();
+  });
+
+  it("carries the brand block and the bottom bar", () => {
+    renderPage();
+    const footer = within(screen.getByRole("contentinfo"));
+
+    expect(footer.getByRole("img", { name: "Soldi" })).toBeInTheDocument();
+    expect(footer.getByText("Seu mês no verde.")).toBeInTheDocument();
+    expect(footer.getByText("Gestão financeira pessoal, grátis para sempre e de código aberto.")).toBeInTheDocument();
+    expect(footer.getByText("Apps iOS e Android em breve")).toBeInTheDocument();
+    expect(footer.getByText(/^© \d{4} Soldi$/)).toBeInTheDocument();
+    expect(footer.getByText("Feito no Brasil")).toBeInTheDocument();
+  });
+
+  it("swaps the account column for Abrir o Soldi when the visitor is signed in", async () => {
+    signedIn();
+    renderWithQuery(<LandingPage />);
+    const account = within(within(screen.getByRole("contentinfo")).getByRole("navigation", { name: "Conta" }));
+
+    expect(await account.findByRole("link", { name: "Abrir o Soldi" })).toBeInTheDocument();
+    expect(account.queryByRole("link", { name: "Começar grátis" })).not.toBeInTheDocument();
+    expect(account.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
   });
 });
