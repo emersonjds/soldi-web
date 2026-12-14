@@ -65,6 +65,29 @@ test("every link and button in view at 375 is at least 44 px tall (SOL-249)", as
   expect(heights.filter(({ height }) => height < 44)).toEqual([]);
 });
 
+for (const width of [375, 1024, 1280, 1440]) {
+  test(`the footer fits ${width} with nothing clipped and every link 44 px tall (SOL-249)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    await footer.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    await expectNoClipped(page);
+    const layout = await footer.evaluate((element) => ({
+      right: element.getBoundingClientRect().right,
+      scrollWidth: document.documentElement.scrollWidth,
+      shortLinks: [...element.querySelectorAll("a")]
+        .filter((link) => link.getBoundingClientRect().height < 44)
+        .map((link) => link.textContent?.trim()),
+    }));
+    expect(layout.right).toBeLessThanOrEqual(width);
+    expect(layout.scrollWidth).toBeLessThanOrEqual(width);
+    expect(layout.shortLinks).toEqual([]);
+  });
+}
+
 test("with reduced motion the headline and CTAs show at once, with nothing moving (SOL-249)", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -143,9 +166,15 @@ test("the GitHub cards open the three public repos and the footer has no privacy
     await expect(cards.nth(index)).toHaveAttribute("rel", /noopener/);
   }
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+  const footerRepos = footer.getByRole("navigation", { name: "Código aberto" }).getByRole("link");
+  await expect(footerRepos).toHaveCount(3);
+  for (const [index, repo] of ["soldi-web", "soldi-api", "soldi-app"].entries()) {
+    await expect(footerRepos.nth(index)).toHaveAttribute("href", `https://github.com/emersonjds/${repo}`);
+    await expect(footerRepos.nth(index)).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  await expect(footer.getByRole("link", { name: /Licença AGPL-3.0/ })).toHaveAttribute(
     "href",
-    "https://github.com/emersonjds/soldi-web",
+    "https://github.com/emersonjds/soldi-web/blob/developer/LICENSE",
   );
   await expect(footer.locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
