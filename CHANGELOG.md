@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.88.0
+
+- getsoldi.app now opens on a landing page that says what Soldi is: how it works, the features, the three open source repos, a FAQ and a footer with the license. A signed-in visitor gets Abrir o Soldi instead of a redirect (SOL-249).
+- The landing page moves: the headline rises word by word, the hero month counts up and turns green, sections reveal as you scroll, and on a desktop a three.js scene of spheres forms a rising curve. Everything stays still under reduced motion, and phones never load the 3D scene.
+- Search engines get the page prerendered, with a canonical URL, an Open Graph image, robots.txt and sitemap.xml.
+
 ## 0.87.0
 
 - Criar conta asks to confirm the password; a mismatch reads "As senhas não conferem." (SOL-250).
