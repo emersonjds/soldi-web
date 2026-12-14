@@ -27,17 +27,15 @@ export const useMe = () => useQuery(meQuery);
 export const redirectFor = (user: User | null, pathname: string) => {
   if (!user) return "/entrar";
   if (!user.onboarded) return pathname === "/onboarding" ? undefined : "/onboarding";
-  if (pathname === "/tour") return undefined;
-  if (!user.tour_seen) return "/tour";
   return pathname === "/" || pathname === "/onboarding" ? "/mes" : undefined;
 };
 
-/** `POST /api/me/tour-seen`; the cached user reads `tour_seen` once it answers. */
+/** `POST /api/me/tour-seen`. The cached user reads `tour_seen` at once, even when the POST fails. */
 export const useTourSeen = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => okOrThrow(await api.POST("/api/me/tour-seen")),
-    onSuccess: () => queryClient.setQueryData(meQuery.queryKey, (user) => (user ? { ...user, tour_seen: true } : user)),
+    onMutate: () => queryClient.setQueryData(meQuery.queryKey, (user) => (user ? { ...user, tour_seen: true } : user)),
   });
 };
 

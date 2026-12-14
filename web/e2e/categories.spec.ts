@@ -31,8 +31,7 @@ test("a group and a subcategory take two taps each at 375 px, then rename, delet
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("link", { name: /^Categorias/ }).click();
@@ -115,7 +114,8 @@ test("Personalizar pins two categories at the head of Lançar's row, kept after 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+  await page.getByRole("button", { name: "Lançar primeiro gasto" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
   const chips = launch.getByRole("radiogroup", { name: "Categoria", exact: true }).getByRole("radio");
 
@@ -156,8 +156,7 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Lançar" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
