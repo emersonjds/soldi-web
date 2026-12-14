@@ -28,7 +28,7 @@ test("every CTA leads to sign-up or sign-in and the page stays on / (SOL-249)", 
   for (const link of await page.getByRole("link", { name: "Entrar", exact: true }).all()) {
     await expect(link).toHaveAttribute("href", "/entrar");
   }
-  await expect(page.getByRole("link", { name: "Começar grátis" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Começar grátis" })).toHaveCount(4);
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -92,4 +92,47 @@ test("a signed-in visitor gets Abrir o Soldi in place, with no redirect (SOL-249
   await expect(page.getByRole("link", { name: "Abrir o Soldi" }).first()).toHaveAttribute("href", "/mes");
   await expect(page.getByRole("link", { name: "Começar grátis" })).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("the header anchors scroll to features, open source and FAQ, and the FAQ opens (SOL-249)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Principal" });
+
+  for (const [label, heading] of [
+    ["Recursos", "Tudo para o seu dinheiro, em um lugar"],
+    ["Código aberto", "De graça pra sempre. Código aberto de verdade."],
+    ["Perguntas", "Perguntas frequentes"],
+  ]) {
+    await nav.getByRole("link", { name: label }).click();
+    await expect(page.getByRole("heading", { level: 2, name: heading })).toBeInViewport();
+  }
+  await expect(page.getByRole("heading", { level: 2, name: "Comece o mês no verde." })).toBeAttached();
+
+  const answer = page.getByText("Nada de acesso ao seu banco.", { exact: false });
+  await expect(answer).toBeHidden();
+  await page.getByRole("heading", { level: 3, name: "O Soldi conecta na minha conta do banco?" }).click();
+  await expect(answer).toBeVisible();
+});
+
+test("the GitHub cards open the three public repos and the footer has no privacy or terms link (SOL-249)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cards = page.locator("#codigo-aberto").getByRole("link");
+
+  await expect(cards).toHaveCount(3);
+  for (const [index, repo] of ["soldi-web", "soldi-api", "soldi-app"].entries()) {
+    await expect(cards.nth(index)).toHaveAttribute("href", `https://github.com/emersonjds/${repo}`);
+    await expect(cards.nth(index)).toHaveAttribute("rel", /noopener/);
+  }
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+    "href",
+    "https://github.com/emersonjds/soldi-web",
+  );
+  await expect(footer.locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(2);
 });
