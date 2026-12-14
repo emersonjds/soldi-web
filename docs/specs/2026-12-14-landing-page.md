@@ -255,3 +255,22 @@ Each slice runs only its own unit tests, typecheck, lint and one build; the agen
 - FAQ facts checked: Soldi has no bank connection (every entry is typed by the person), and the account can be deleted in Ajustes › Minha conta (`features/delete-account`).
 - `useCurrency()`: the build checks whether it works outside the settings provider; if not, the landing formats money with an explicit BRL value.
 - Open Graph image: 1200×630 PNG produced once with Playwright from the hero at build time and committed to `web/public/og.png`.
+
+
+## 8b. Motion pass (owner ask 2026-12-14, supersedes the limits in section 8)
+
+The owner wants the landing to move like his other two landing pages, qore-lp and virtia-lp. Section 8 was too quiet. Build a third slice that adds this motion, reusing their patterns instead of inventing new ones:
+
+- Pattern sources (read, adapt to Soldi's tokens; do not copy brand, copy or colours):
+  - `~/Documents/workspace/startups/qore/qore-lp/src/app/globals.css` and `src/components/sections/hero.tsx` (word-by-word headline `word-up`, `reveal-up`, `pop-in`, `animation-timeline: view()` and `scroll(root)`), `coverage-marquee.tsx` (marquee), `market-data.tsx` (count-up on view with IntersectionObserver + requestAnimationFrame), `features-story.tsx` (scroll story).
+  - `~/Documents/workspace/virtia/virtia-lp/src/app/globals.css`, `src/components/home-page.tsx`, `stack-marquee.tsx`, `client-wall.tsx` (`word-up`, `rise`, `lift`, `pulse-ring`, `marquee`), and `src/components/webgl/ignition-scene.tsx` for how a WebGL hero scene is lazy-loaded and gated.
+- What Soldi gets:
+  1. Hero headline `Seu mês no verde.` reveals word by word (`word-up`), then sub and CTAs rise in stagger.
+  2. A thin scroll-progress bar under the header driven by `animation-timeline: scroll(root)` (CSS only).
+  3. The hero composition: the thermometer fills tier by tier, the projected balance counts up from R$ 0 to the sample value on first view, and the month pill flips from amarelo to verde once (a short story: "the month turns green").
+  4. Every section below the fold reveals with `reveal-up` on `view()`, cards staggered.
+  5. A marquee of category chips (Mercado, Aluguel, Luz, Salário, Cofrinho Viagem …, using `CategoryIcon` and the new soft palette) between How it works and Features, paused on hover and focus.
+  6. Feature cards lift on hover (`lift`), the primary CTA has a soft `pulse-ring` every few seconds.
+  7. Hero background: an ambient animated layer. Use a CSS/SVG gradient field in the mel/pêssego/menta tokens by default. A three.js scene is allowed only if it follows virtia's gating exactly: dynamically imported after idle, only at ≥ 1024 px, not under `prefers-reduced-motion`, not when `navigator.deviceMemory` ≤ 4 or `saveData` is on, and the page must be complete without it. Soldi's audience uses 2–3 GB phones: the phone layout never loads WebGL.
+- Rules kept: transform and opacity only; every keyframe off under `prefers-reduced-motion` with the content fully visible; nothing hidden by default outside an `@supports` or JS-ready guard; loops (marquee, pulse) stop under reduced motion and when the tab is hidden; Lighthouse performance on mobile does not drop below the slice-2 baseline by more than 5 points.
+- Tests: unit tests for the count-up (reaches the final value; renders the final value immediately under reduced motion) and the marquee (duplicated track is `aria-hidden`); e2e `expectNoClipped` at the four widths still passes with animations on, and one e2e under `reducedMotion: "reduce"` asserts the h1 and CTAs are visible without waiting.
