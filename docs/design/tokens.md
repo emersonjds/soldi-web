@@ -62,11 +62,11 @@ Logo dots (`logo-1..5`, from the warm tones to the brand color):
 | Segment | Token |
 |---------|-------|
 | Contas | `primary` `#357A6D` |
-| Guardado | `cat-11` `#16A34A` (Economia's color, D15) |
+| Guardado | `cat-11` `#85997d` (Economia's color, D15) |
 | Diário | `split-daily` `#0891B2` |
 | Livre | `muted` track with a 1px `border` outline |
 
-OKLab ΔE ×100 (Machado 2009, severity 1.0) for Contas–Guardado / Contas–Diário / Guardado–Diário: normal 14.8 / 10.8 / 17.4, protan 14.3 / 11.4 / 16.5, deutan 12.9 / 10.5 / 16.1, tritan 10.7 / 9.8 / 2.7. On white: 5.05, 3.30, 3.68:1. Guardado and Diário sit close under tritan vision (unchanged by D51); the legend labels carry the difference. Amber is out: it reads as the tier `Apertado`. The bar is 12px tall with 4px rounded ends and 2px `card` gaps; widths follow the cents with a 200ms `motion-safe` transition. Text never wears a segment color: the legend is `foreground` beside a 12px swatch, and the bar is `role="img"` with a one-sentence summary.
+OKLab ΔE ×100 (Machado 2009, severity 1.0): Contas–Diário normal 10.8, protan 11.4, deutan 10.5, tritan 9.8. Guardado (`cat-11`) is ≥ 9.3 from both `primary` and `split-daily` under all four visions (SOL-183; was ≥ 9.8). On white: Contas 5.05, Guardado 3.07, Diário 3.68:1. Amber is out: it reads as the tier `Apertado`. The bar is 12px tall with 4px rounded ends and 2px `card` gaps; widths follow the cents with a 200ms `motion-safe` transition. Text never wears a segment color: the legend is `foreground` beside a 12px swatch, and the bar is `role="img"` with a one-sentence summary.
 
 Soldi ships light only.
 
@@ -90,9 +90,9 @@ The strip under "Termômetro do Mês" shows the five segments and highlights the
 
 ## Category icon circles (40px, white icon)
 
-`cat-1..cat-12` (re-stepped for color blindness in SOL-9, D22), white glyph contrast in parentheses: Mercado `#AB6200` (4.69:1), Comida fora `#F6682E` (3.03:1), Transporte `#2676C8` (4.66:1), Saúde `#A11401` (8.03:1), Lazer `#A855F7` (3.96:1), Aluguel `#4F46E5` (6.29:1), Luz `#B78B00` (3.13:1), Internet `#00A2C7` (3.00:1), Cartão `#FB3194` (3.52:1), Assinaturas `#6A22C8` (7.85:1), Salário `#16A34A` (3.30:1), Extra `#23754C` (5.65:1). Stored as token names `cat-1..cat-12`. Glyph and card are both white, so one ratio covers the glyph on the circle and the circle on the card (WCAG 1.4.11).
+`cat-1..cat-12` (soft honey, peach and mint families, SOL-183; CVD separation from SOL-9 and D22 kept), white glyph contrast in parentheses: Mercado `#ae8e44` (3.11:1), Comida fora `#b85f4e` (4.39:1), Transporte `#496eae` (5.09:1), Saúde `#b47073` (3.81:1), Lazer `#a17dbc` (3.40:1), Aluguel `#7792d2` (3.08:1), Luz `#948029` (3.90:1), Internet `#158f9c` (3.86:1), Cartão `#985a7e` (5.12:1), Assinaturas `#7b619a` (5.23:1), Salário `#85997d` (3.07:1), Extra `#538559` (4.31:1). Stored as token names `cat-1..cat-12`. Glyph and card are both white, so one ratio covers the glyph on the circle and the circle on the card (WCAG 1.4.11).
 
-`cat-13..cat-24` (SOL-32): Verde-azulado `#0D9488` (3.74:1), Framboesa `#BE185D` (6.04:1), Oliva `#6B7A1F` (4.74:1), Azul-petróleo `#075985` (7.56:1), Ameixa `#86198F` (8.24:1), Marrom `#854D0E` (6.85:1), Ardósia `#64748B` (4.76:1), Verde-escuro `#166534` (7.13:1), Vinho `#881337` (9.57:1), Telha `#C2410C` (5.18:1), Anil `#3730A3` (9.93:1), Malva `#9D4E8C` (5.38:1).
+`cat-13..cat-24`: Verde-azulado `#26a198` (3.17:1), Framboesa `#ad668a` (4.16:1), Oliva `#737a2f` (4.61:1), Azul-petróleo `#3783ae` (4.18:1), Ameixa `#956ca7` (4.22:1), Marrom `#a96f38` (4.19:1), Ardósia `#738498` (3.83:1), Verde-escuro `#63965d` (3.47:1), Vinho `#cc7b86` (3.11:1), Telha `#9f574d` (5.32:1), Anil `#6a7ebd` (3.94:1), Malva `#be7eaa` (3.11:1).
 
 A new account fills a kind from the lowest free token, so its Diário shows 15 categories painted `cat-1..cat-15`; that set, not the twelve owners, is what a user compares. Validator numbers (dataviz `validate_palette.js --pairs all --surface #ffffff` for `cat-1..12`, its ΔE function for the `cat-1..15` rows; OKLab ΔE ×100 under the Machado 2009 simulation at severity 1.0), before → after SOL-9:
 
