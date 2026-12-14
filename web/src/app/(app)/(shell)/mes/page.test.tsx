@@ -484,7 +484,7 @@ describe("Mês", () => {
       await userEvent.click(within(await card()).getByRole("button", { name: "Entendi" }));
 
       expect(await screen.findByText("Lance seu primeiro gasto para ver a projeção do mês.")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Lançar", exact: true }));
+      await userEvent.click(screen.getByRole("button", { name: "Lançar" }));
       expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
       expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
     });
