@@ -33,11 +33,15 @@ test("every CTA leads to sign-up or sign-in and the page stays on / (SOL-249)", 
 });
 
 for (const width of [375, 1024, 1280, 1440]) {
-  test(`nothing clips and nothing scrolls sideways at ${width} (SOL-249)`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  test(`nothing clips and nothing scrolls sideways at ${width}, with motion on (SOL-249)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const heroCard = page.locator("#topo figure");
+    await heroCard.scrollIntoViewIfNeeded();
+    await expect(heroCard.getByText("R$ 1.248,90", { exact: true }).first()).toBeVisible();
+    await expect(heroCard.locator(".thermo-fill")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     await expectNoClipped(page);
   });
@@ -61,11 +65,22 @@ test("every link and button in view at 375 is at least 44 px tall (SOL-249)", as
   expect(heights.filter(({ height }) => height < 44)).toEqual([]);
 });
 
-test("with reduced motion the headline shows at once (SOL-249)", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+test("with reduced motion the headline and CTAs show at once, with nothing moving (SOL-249)", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/", { waitUntil: "domcontentloaded" });
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
+  const heading = page.getByRole("heading", { level: 1 });
+  const cta = page.getByRole("link", { name: "Começar grátis" }).first();
+  expect(await heading.isVisible()).toBe(true);
+  expect(await cta.isVisible()).toBe(true);
+  const running = await page.evaluate(
+    () => document.getAnimations().filter((animation) => animation.playState === "running").length,
+  );
+  expect(running).toBe(0);
+  await expect(heading).toHaveCSS("opacity", "1");
+  await expect(page.locator("#topo .word-up").first()).toHaveCSS("transform", "none");
+  await context.close();
 });
 
 test("robots.txt and sitemap.xml answer with the canonical host (SOL-249)", async ({ request }) => {
