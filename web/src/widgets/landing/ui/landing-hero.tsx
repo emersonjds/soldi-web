@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { BrandButton } from "@/shared/ui/brand-button";
 
 import { HeroMonthCard } from "./hero-month-card";
+import { HeroSceneGate } from "./hero-scene/hero-scene-gate";
 import { LandingCta } from "./landing-cta";
 
 const STORES = ["App Store", "Google Play"];
@@ -24,6 +25,7 @@ export const LandingHero = () => (
       <span />
       <span />
     </div>
+    <HeroSceneGate />
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
       <div className="flex flex-col items-start gap-6">
         <p className="animate-lift text-brand text-sm font-semibold" style={lift(0)}>
