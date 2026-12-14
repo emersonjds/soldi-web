@@ -14,15 +14,22 @@ import { meQuery } from "@/entities/user/session";
 import { ApiError, api, dataOrThrow, hasStatus } from "@/shared/api/client";
 import { BrandButton } from "@/shared/ui/brand-button";
 
-const formSchema = z.object({
-  email: z.email({ message: "Informe um e-mail válido." }),
-  password: z
-    .string()
-    .min(8, { message: "A senha precisa de pelo menos 8 caracteres." })
-    .max(128, { message: "A senha pode ter até 128 caracteres." }),
-});
+const formSchema = z
+  .object({
+    email: z.email({ message: "Informe um e-mail válido." }),
+    password: z
+      .string()
+      .min(8, { message: "A senha precisa de pelo menos 8 caracteres." })
+      .max(128, { message: "A senha pode ter até 128 caracteres." }),
+    passwordConfirmation: z.string(),
+  })
+  .refine((values) => values.password === values.passwordConfirmation, {
+    message: "As senhas não conferem.",
+    path: ["passwordConfirmation"],
+  });
 
-type SignUp = z.infer<typeof formSchema>;
+type SignUpFields = z.infer<typeof formSchema>;
+type SignUp = Omit<SignUpFields, "passwordConfirmation">;
 
 const failure = (error: Error) => {
   if (hasStatus(error, 409)) return "Este e-mail já tem conta. Entre com ele.";
@@ -33,7 +40,10 @@ const failure = (error: Error) => {
 export const SignUpForm = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const form = useForm<SignUp>({ resolver: zodResolver(formSchema), defaultValues: { email: "", password: "" } });
+  const form = useForm<SignUpFields>({
+    resolver: zodResolver(formSchema),
+    defaultValues: { email: "", password: "", passwordConfirmation: "" },
+  });
   const signUp = useMutation({
     mutationFn: async (body: SignUp) => dataOrThrow(await api.POST("/api/auth/sign-up", { body })),
     onSuccess: (user) => {
@@ -50,7 +60,11 @@ export const SignUpForm = () => {
   const fieldErrors = signUp.error instanceof ApiError && signUp.error.errors.length > 0;
 
   return (
-    <form noValidate onSubmit={form.handleSubmit((values) => signUp.mutate(values))} className="flex flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(({ email, password }) => signUp.mutate({ email, password }))}
+      className="flex flex-col gap-6"
+    >
       <FieldGroup className="gap-4">
         <Controller
           control={form.control}
@@ -91,6 +105,28 @@ export const SignUpForm = () => {
               ) : (
                 <FieldDescription>Pelo menos 8 caracteres.</FieldDescription>
               )}
+            </Field>
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="passwordConfirmation"
+          render={({ field, fieldState }) => (
+            <Field className="gap-1.5" data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="sign-up-password-confirmation">Confirmar senha</FieldLabel>
+              <Input
+                {...field}
+                onBlur={() => {
+                  field.onBlur();
+                  void form.trigger("passwordConfirmation");
+                }}
+                id="sign-up-password-confirmation"
+                type="password"
+                autoComplete="new-password"
+                className="h-12 text-base md:text-base"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}
         />

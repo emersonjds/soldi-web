@@ -12,7 +12,8 @@ test("a user renames, changes the password, signs out everywhere and signs in wi
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -54,7 +55,7 @@ test("a user renames, changes the password, signs out everywhere and signs in wi
   await expect(page).toHaveURL(/\/entrar/);
 
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill("outra-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("outra-senha-bem-longa");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("link", { name: /^Minha conta,/ })).toContainText("Ana Paula");
 });

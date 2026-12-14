@@ -11,7 +11,8 @@ test("a new user logs a Diário in three taps and sees it with the day balance",
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -44,7 +45,8 @@ test("a bill from onboarding shows under Contas a pagar, pays from the round che
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-bill-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -98,7 +100,8 @@ test("Lançar fills the cents from the right and a category created from the pic
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-mask-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -141,7 +144,8 @@ test("the hero shows the balance and the summary, and the spending glance opens 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-grid-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -186,7 +190,8 @@ test("Lançamentos shows only bills under Contas, and Lançar picks from a row o
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-filter-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -247,7 +252,8 @@ const signUp = async (page: Page, prefix: string, bill?: { name: string; amount:
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-${prefix}-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -384,7 +390,8 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-groups-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -485,7 +492,8 @@ test("Lançamentos shows the whole month and splits Contas fixas from Valor vari
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-ledger-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -565,7 +573,8 @@ test("Contas a pagar and Lançamentos collapse from their chevron and stay that 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-collapse-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");

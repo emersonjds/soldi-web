@@ -36,7 +36,7 @@ test("signs in, switches months both ways, launches a Diário and deletes it", {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).not.toHaveURL(/\/entrar/);
   await page.request.post("/api/me/tour-seen");
