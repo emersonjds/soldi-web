@@ -10,9 +10,10 @@ import CriarContaPage from "./page";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 
-const fillAndSubmit = async (email: string, password: string) => {
+const fillAndSubmit = async (email: string, password: string, confirmation = password) => {
   await userEvent.type(screen.getByLabelText("E-mail"), email);
   await userEvent.type(screen.getByLabelText("Senha"), password);
+  await userEvent.type(screen.getByLabelText("Confirmar senha"), confirmation);
   await userEvent.click(screen.getByRole("button", { name: "Criar conta" }));
 };
 
@@ -26,6 +27,27 @@ describe("Criar conta", () => {
     expect(await screen.findByText("A senha precisa de pelo menos 8 caracteres.")).toBeInTheDocument();
     expect(requests.filter((request) => request.method === "POST")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+  });
+
+  it("flags a mismatched confirmation when leaving the field", async () => {
+    anonymous();
+    renderWithQuery(<CriarContaPage />);
+
+    await userEvent.type(screen.getByLabelText("Senha"), "segredo123");
+    await userEvent.type(screen.getByLabelText("Confirmar senha"), "segredo124");
+    await userEvent.tab();
+
+    expect(await screen.findByText("As senhas não conferem.")).toBeInTheDocument();
+  });
+
+  it("blocks the request when the confirmation does not match", async () => {
+    const requests = anonymous();
+    renderWithQuery(<CriarContaPage />);
+
+    await fillAndSubmit("ana@example.com", "segredo123", "segredo124");
+
+    expect(await screen.findByText("As senhas não conferem.")).toBeInTheDocument();
+    expect(requests.filter((request) => request.method === "POST")).toHaveLength(0);
   });
 
   it("creates the account and starts onboarding", async () => {
