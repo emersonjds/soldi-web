@@ -18,7 +18,8 @@ const signUp = async (page: Page, name: string) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-${name}-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -128,7 +129,8 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-repeat-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -206,7 +208,8 @@ test("a 12x series shrinks to 6 from its first entry and grows back to 12 from i
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-resize-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -267,7 +270,8 @@ test("a 12x series on the 5th moves to the 10th from its third entry on", async 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-move-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");

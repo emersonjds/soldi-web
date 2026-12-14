@@ -7,7 +7,8 @@ const signUp = async (page: Page, who: string) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-${who}-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
