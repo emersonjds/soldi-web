@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 
+import { revealIndex } from "../lib/reveal-index";
+
 export const GITHUB_WEB = "https://github.com/emersonjds/soldi-web";
 
 const REPOS = [
@@ -21,14 +23,14 @@ export const OpenSource = () => (
           melhorias ou rodar a sua própria cópia.
         </p>
       </div>
-      <ul className="reveal-up grid gap-4 lg:grid-cols-3">
-        {REPOS.map((repo) => (
-          <li key={repo.name}>
+      <ul className="grid gap-4 lg:grid-cols-3">
+        {REPOS.map((repo, index) => (
+          <li key={repo.name} className="reveal-up" style={revealIndex(index)}>
             <a
               href={repo.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-card hover:border-brand focus-visible:ring-ring/50 border-border flex min-h-16 items-center justify-between gap-4 rounded-2xl border p-5 outline-none focus-visible:ring-3"
+              className="lift bg-card hover:border-brand focus-visible:ring-ring/50 border-border flex min-h-16 items-center justify-between gap-4 rounded-2xl border p-5 outline-none focus-visible:ring-3"
             >
               <span className="flex flex-col gap-1">
                 <span className="text-muted-foreground text-sm">{repo.label}</span>

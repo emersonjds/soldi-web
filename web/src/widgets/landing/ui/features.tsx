@@ -58,7 +58,7 @@ export const Features = () => (
               <h3 className="text-2xl font-semibold">{title}</h3>
               <p className="text-muted-foreground text-lg">{text}</p>
             </div>
-            <div className={cn("bg-brand-soft min-w-0 rounded-2xl p-4", index % 2 === 1 && "lg:order-first")}>
+            <div className={cn("lift bg-brand-soft min-w-0 rounded-2xl p-4", index % 2 === 1 && "lg:order-first")}>
               <Composition />
             </div>
           </li>
