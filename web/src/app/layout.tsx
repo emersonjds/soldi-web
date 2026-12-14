@@ -12,6 +12,7 @@ import { QueryProvider } from "@/shared/lib/query-client";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_CONFIG.url),
   title: APP_CONFIG.meta.title,
   description: APP_CONFIG.meta.description,
 };
