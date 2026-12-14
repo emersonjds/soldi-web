@@ -507,7 +507,7 @@ describe("CategoryChips", () => {
     expect(within(sheet).getByLabelText("Nome")).toHaveAttribute("maxlength", "40");
     expect(within(sheet).getByRole("radio", { name: "Ícone circle-dashed" })).toBeChecked();
     expect(within(sheet).getAllByRole("radio", { name: /^Ícone / })).toHaveLength(24);
-    expect(within(sheet).getByRole("radio", { name: "Cor Azul" })).toBeChecked();
+    expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "  Carro ");
     await userEvent.click(within(sheet).getByRole("radio", { name: "Ícone car" }));
     const requests = stubApi({
