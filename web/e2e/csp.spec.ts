@@ -28,7 +28,7 @@ test("pages and the API docs render without Content Security Policy violations (
   await api.post("/api/onboarding", { data: { opening_balance: "1000.00", opening_date: "2026-01-01" } });
   await api.post("/api/me/tour-seen");
 
-  for (const path of ["/entrar", "/mes", "/ajustes/categorias", "/para-onde-vai"]) {
+  for (const path of ["/", "/entrar", "/mes", "/ajustes/categorias", "/para-onde-vai"]) {
     await page.goto(path);
     await expect(page.locator("main").first()).toBeVisible();
   }
