@@ -78,30 +78,30 @@ value: soldi
   --tier-green-foreground: #2c6a5e;
 
   /* Category circles, white icon on top. */
-  --cat-1: #ab6200;
-  --cat-2: #f6682e;
-  --cat-3: #2676c8;
-  --cat-4: #a11401;
-  --cat-5: #a855f7;
-  --cat-6: #4f46e5;
-  --cat-7: #b78b00;
-  --cat-8: #00a2c7;
-  --cat-9: #fb3194;
-  --cat-10: #6a22c8;
-  --cat-11: #16a34a;
-  --cat-12: #23754c;
-  --cat-13: #0d9488;
-  --cat-14: #be185d;
-  --cat-15: #6b7a1f;
-  --cat-16: #075985;
-  --cat-17: #86198f;
-  --cat-18: #854d0e;
-  --cat-19: #64748b;
-  --cat-20: #166534;
-  --cat-21: #881337;
-  --cat-22: #c2410c;
-  --cat-23: #3730a3;
-  --cat-24: #9d4e8c;
+  --cat-1: #ae8e44;
+  --cat-2: #b85f4e;
+  --cat-3: #496eae;
+  --cat-4: #b47073;
+  --cat-5: #a17dbc;
+  --cat-6: #7792d2;
+  --cat-7: #948029;
+  --cat-8: #158f9c;
+  --cat-9: #985a7e;
+  --cat-10: #7b619a;
+  --cat-11: #85997d;
+  --cat-12: #538559;
+  --cat-13: #26a198;
+  --cat-14: #ad668a;
+  --cat-15: #737a2f;
+  --cat-16: #3783ae;
+  --cat-17: #956ca7;
+  --cat-18: #a96f38;
+  --cat-19: #738498;
+  --cat-20: #63965d;
+  --cat-21: #cc7b86;
+  --cat-22: #9f574d;
+  --cat-23: #6a7ebd;
+  --cat-24: #be7eaa;
 
   /* Mobile tab bar: 64px pill + 12px gap below it + safe area + 16px air (spec 2026-11-10 §3.1). */
   --tabbar-space: calc(5.75rem + env(safe-area-inset-bottom));
