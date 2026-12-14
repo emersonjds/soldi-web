@@ -55,8 +55,7 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const categories: { id: string; kind: string }[] = await (await page.request.get("/api/categories")).json();
