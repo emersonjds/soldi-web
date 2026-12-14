@@ -3,6 +3,7 @@ import packageJson from "../../package.json";
 export const APP_CONFIG = {
   name: "Soldi",
   version: packageJson.version,
+  url: "https://getsoldi.app",
   meta: {
     title: "Soldi",
     description:

@@ -124,6 +124,37 @@
       opacity: 0.3;
     }
   }
+  /* landing */
+  --animate-lift: lift 500ms ease-out both;
+  @keyframes lift {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+
+/* landing */
+.landing-offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+@supports (animation-timeline: view()) {
+  .reveal-up {
+    animation: lift linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lift,
+  .reveal-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
