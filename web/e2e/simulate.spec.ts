@@ -25,12 +25,11 @@ test("Lançar a Conta Parcelado 3x pays this month's parcela and leaves the next
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  const launch = page.getByRole("dialog", { name: "Lançar" });
-  await launch.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const tabs = page.getByRole("navigation", { name: "Navegação principal" });
   await tabs.getByRole("button", { name: "Lançar" }).click();
+  const launch = page.getByRole("dialog", { name: "Lançar" });
   await launch.getByRole("radio", { name: "Conta" }).click();
   await launch.getByLabel("Valor").fill("100,00");
   await launch.getByLabel("Observação").fill("Geladeira");
@@ -78,9 +77,7 @@ test("Posso comprar isso? from the sidebar: 6× R$ 12.000,00 names the red month
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  const launch = page.getByRole("dialog", { name: "Lançar" });
-  await launch.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page
@@ -138,8 +135,7 @@ test("Histórico keeps a simulation in this browser, restores it and leaves with
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.goto("/posso-comprar");
   const history = page.getByRole("button", { name: "Histórico" });
@@ -165,7 +161,7 @@ test("Histórico keeps a simulation in this browser, restores it and leaves with
   await sheet.getByRole("button", { name: /^R\$\s1\.200,00 · 6x/ }).click();
   await expect(page.getByRole("heading", { name: "Curva de Saldo Projetado (6 Meses)" })).toBeVisible();
   await expectNoClipped(page);
-  await page.goto("/ajustes#conta");
+  await page.goto("/ajustes/conta");
   await page.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Sair de todos" }).click();
   await expect(page).toHaveURL(/\/entrar/);

@@ -74,7 +74,7 @@ describe("AppShell", () => {
       const bar = screen.getByRole("banner");
       expect(within(bar).getByText(name, { selector: "p" })).toHaveClass("lg:hidden");
       const avatar = within(bar).getByRole("link", { name: "Minha conta" });
-      expect(avatar).toHaveAttribute("href", "/ajustes#conta");
+      expect(avatar).toHaveAttribute("href", "/ajustes/conta");
       expect(await within(avatar).findByText("APS")).toBeInTheDocument();
       expect(screen.queryByText(/^Olá/)).not.toBeInTheDocument();
     },
@@ -227,7 +227,7 @@ describe("AppShell", () => {
     expect(within(screen.getByRole("main")).queryByRole("group", { name: "Mês" })).not.toBeInTheDocument();
   });
 
-  it.each(["/economia", "/ajustes", "/ajustes/contas"])(
+  it.each(["/economia", "/ajustes/contas", "/ajustes/apagar"])(
     "shows the month switcher on %s in the top bar and, below 1024 px, in a card under the app bar",
     (path) => {
       setPathname(path);
@@ -242,8 +242,8 @@ describe("AppShell", () => {
     },
   );
 
-  it("shows no month switcher on Categorias, which reads no month", () => {
-    setPathname("/ajustes/categorias");
+  it.each(["/ajustes", "/ajustes/termometro", "/ajustes/categorias"])("shows no month switcher on %s", (path) => {
+    setPathname(path);
     renderWithQuery(<AppShell>conteúdo</AppShell>);
 
     expect(screen.queryByRole("group", { name: "Mês" })).not.toBeInTheDocument();
@@ -407,14 +407,14 @@ describe("AppShell", () => {
 
     const email = await screen.findByText("ana@example.com");
     const card = screen.getByRole("link", { name: "Minha conta, Ana" });
-    expect(card).toHaveAttribute("href", "/ajustes#conta");
+    expect(card).toHaveAttribute("href", "/ajustes/conta");
     expect(card).toContainElement(email);
     expect(card.textContent).toBe("AAnaana@example.com");
     const sidebar = screen.getByRole("complementary", { name: "Barra lateral" });
     expect(within(sidebar).queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
     expect(within(sidebar).queryByText(/^v\d/)).not.toBeInTheDocument();
     const avatar = within(screen.getByRole("banner")).getByRole("link", { name: "Minha conta" });
-    expect(avatar).toHaveAttribute("href", "/ajustes#conta");
+    expect(avatar).toHaveAttribute("href", "/ajustes/conta");
     expect(avatar).toHaveClass("size-11");
     expect(avatar.firstElementChild).toHaveClass("size-10");
   });

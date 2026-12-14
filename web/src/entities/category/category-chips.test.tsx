@@ -305,6 +305,107 @@ describe("CategoryChips", () => {
     expect(screen.getByRole("status", { name: "Escolhida" })).toHaveTextContent("Pets");
   });
 
+  describe("+ Nova on the Sub: row", () => {
+    const PETISCOS: Schemas["Category"] = {
+      ...RACAO,
+      id: "c1000000-0000-4000-8000-000000000013",
+      name: "Petiscos",
+      icon: PETS.icon,
+    };
+
+    const openNova = async (parent: string) => {
+      await userEvent.click(await screen.findByRole("radio", { name: parent }));
+      await userEvent.click(screen.getByRole("button", { name: `Nova subcategoria em ${parent}` }));
+      return screen.findByRole("dialog", { name: `Nova subcategoria em ${parent}` });
+    };
+
+    it("offers only + Nova under a parent with no children", async () => {
+      setup({}, WITH_CHILDREN);
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Mercado" }));
+
+      expect(screen.queryByRole("radiogroup", { name: "Subcategoria" })).not.toBeInTheDocument();
+      const nova = screen.getByRole("button", { name: "Nova subcategoria em Mercado" });
+      expect(nova.parentElement).toHaveTextContent(/^Sub:\+ Nova$/);
+    });
+
+    it("offers no + Nova under a savings parent", async () => {
+      const economia: Schemas["Category"] = {
+        ...PETS,
+        id: "c1000000-0000-4000-8000-000000000020",
+        name: "Economia",
+        is_savings: true,
+      };
+      setup({}, [...CATEGORIES, economia]);
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Economia" }));
+
+      expect(screen.queryByRole("button", { name: "Nova subcategoria em Economia" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Sub:")).not.toBeInTheDocument();
+    });
+
+    it("returns focus to + Nova when its sheet closes with Esc", async () => {
+      setup({}, WITH_CHILDREN);
+
+      await openNova("Pets");
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Nova subcategoria em Pets" })).toHaveFocus());
+    });
+
+    it("asks only the name under the locked parent, then picks the new sub and refocuses it without a toast", async () => {
+      setup({}, WITH_CHILDREN);
+
+      const sheet = await openNova("Pets");
+      const nome = within(sheet).getByLabelText("Nome");
+      expect(nome).toHaveAttribute("placeholder", "Ex.: Padaria");
+      expect(within(sheet).getAllByRole("textbox")).toEqual([nome]);
+      expect(within(sheet).queryByRole("searchbox")).not.toBeInTheDocument();
+      expect(within(sheet).queryByRole("radio")).not.toBeInTheDocument();
+      expect(within(sheet).queryByText("Dentro de Pets")).not.toBeInTheDocument();
+      await userEvent.type(nome, "Petiscos");
+      const requests = stubApi({
+        "GET /api/categories": { status: 200, body: [...WITH_CHILDREN, PETISCOS] },
+        "POST /api/categories": { status: 201, body: PETISCOS },
+      });
+      await userEvent.click(within(sheet).getByRole("button", { name: "Criar" }));
+
+      await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
+      expect(await requests.find((request) => request.method === "POST")?.json()).toEqual({
+        name: "Petiscos",
+        kind: "daily",
+        icon: PETS.icon,
+        parent_id: PETS.id,
+      });
+      const petiscos = await screen.findByRole("radio", { name: "Pets › Petiscos" });
+      expect(petiscos).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("status", { name: "Escolhida" })).toHaveTextContent("Petiscos");
+      await waitFor(() => expect(petiscos).toHaveFocus());
+      expect(screen.queryByText("Categoria criada")).not.toBeInTheDocument();
+    });
+
+    it("keeps the sheet, the typed name and the choice when Criar fails", async () => {
+      setup(
+        {
+          "POST /api/categories": {
+            status: 429,
+            body: { ...problem(429, "Too many"), type: "urn:soldi:error:rate-limited" },
+          },
+        },
+        WITH_CHILDREN,
+      );
+
+      const sheet = await openNova("Pets");
+      await userEvent.type(within(sheet).getByLabelText("Nome"), "Petiscos{Enter}");
+
+      expect(
+        await within(sheet).findByText("Muitas alterações seguidas. Espere um pouco e tente de novo."),
+      ).toBeInTheDocument();
+      expect(within(sheet).getByLabelText("Nome")).toHaveValue("Petiscos");
+      expect(screen.getByLabelText("Escolhida")).toHaveTextContent("Pets");
+    });
+  });
+
   it("shows a child picked in Ver todas as its parent circle and its Sub: pill", async () => {
     setup({}, WITH_CHILDREN);
 
@@ -406,7 +507,7 @@ describe("CategoryChips", () => {
     expect(within(sheet).getByLabelText("Nome")).toHaveAttribute("maxlength", "40");
     expect(within(sheet).getByRole("radio", { name: "Ícone circle-dashed" })).toBeChecked();
     expect(within(sheet).getAllByRole("radio", { name: /^Ícone / })).toHaveLength(24);
-    expect(within(sheet).getByRole("radio", { name: "Cor Azul" })).toBeChecked();
+    expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "  Carro ");
     await userEvent.click(within(sheet).getByRole("radio", { name: "Ícone car" }));
     const requests = stubApi({

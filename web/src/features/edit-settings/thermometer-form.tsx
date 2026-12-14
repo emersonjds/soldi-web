@@ -183,7 +183,7 @@ export const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] })
             <ThermometerStrip tier={tier ?? "yellow"} />
           </div>
         )}
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {ranges(shown, symbol).map((range, index) => {
             const segment = TIER_ORDER[index];
             const active = segment === tier;
@@ -192,7 +192,7 @@ export const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] })
                 key={segment}
                 aria-current={active || undefined}
                 className={cn(
-                  "bg-card flex min-w-0 flex-col gap-0.5 rounded-xl border-2 p-2",
+                  "bg-card flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 p-2 sm:flex-col sm:items-start sm:justify-start sm:gap-0.5",
                   active ? "border-brand" : "border-transparent",
                 )}
               >

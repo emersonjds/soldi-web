@@ -19,8 +19,7 @@ test("a new user logs a Diário in three taps and sees it with the day balance",
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await expect(page.getByRole("region", { name: "Saldo hoje" })).toContainText("R$ 1.000,00");
 
@@ -57,8 +56,7 @@ test("a bill from onboarding shows under Contas a pagar, pays from the round che
   await page.getByRole("radio", { name: "Aluguel" }).check({ force: true });
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const hero = page.getByRole("region", { name: "Saldo hoje" });
   const bills = page.getByRole("region", { name: "Contas a pagar" });
@@ -108,8 +106,7 @@ test("Lançar fills the cents from the right and a category created from the pic
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const tabs = page.getByRole("navigation", { name: "Navegação principal" });
   await tabs.getByRole("button", { name: "Lançar" }).click();
@@ -152,8 +149,7 @@ test("the hero shows the balance and the summary, and the spending glance opens 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const hero = page.getByRole("region", { name: "Saldo hoje" });
   const monthSummary = page.getByRole("region", { name: "Resumo do mês" });
@@ -198,13 +194,12 @@ test("Lançamentos shows only bills under Contas, and Lançar picks from a row o
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const tabs = page.getByRole("navigation", { name: "Navegação principal" });
   await tabs.getByRole("button", { name: "Lançar" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
-  const row = launch.getByRole("radiogroup", { name: "Categoria" });
+  const row = launch.getByRole("radiogroup", { name: "Categoria", exact: true });
   await expect(row.getByRole("radio")).toHaveText([
     "Gasto",
     "Educação",
@@ -241,7 +236,7 @@ test("Lançamentos shows only bills under Contas, and Lançar picks from a row o
   await expect(ledger.getByRole("button", { name: /Casa/ })).toBeHidden();
 
   await page.getByRole("button", { name: "Lançar", exact: true }).first().click();
-  await expect(launch.getByRole("radiogroup", { name: "Categoria" })).toBeVisible();
+  await expect(launch.getByRole("radiogroup", { name: "Categoria", exact: true })).toBeVisible();
   for (const width of [1440, 1280, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await expectNoClipped(page);
@@ -267,8 +262,7 @@ const signUp = async (page: Page, prefix: string, bill?: { name: string; amount:
     await page.getByRole("button", { name: "Pular por agora" }).click();
   }
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 };
 
 const box = async (page: Page, name: string) => {
@@ -311,6 +305,9 @@ test("a 60-character conta name and note wrap in full at 375 and nothing clips a
 test("a fresh account's Mês shows the hero alone at every width (D25)", async ({ page, request }) => {
   await requireServer(request);
   await signUp(page, "fresh");
+  const seen = page.waitForResponse((response) => response.url().endsWith("/api/me/tour-seen"));
+  await page.getByRole("button", { name: "Entendi", exact: true }).click();
+  await seen;
 
   for (const width of [375, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -394,8 +391,7 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const categories: { id: string; kind: string; is_savings: boolean }[] = await (
@@ -496,8 +492,7 @@ test("Lançamentos shows the whole month and splits Contas fixas from Valor vari
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const api = page.request;
@@ -577,8 +572,7 @@ test("Contas a pagar and Lançamentos collapse from their chevron and stay that 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const api = page.request;

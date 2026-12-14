@@ -302,19 +302,18 @@ describe("Planilha cell actions (SOL-171)", () => {
     ).toBeChecked();
   });
 
-  it("A5: opens Lista's Editar / Excluir on a cell that is exactly one lançamento, a paid conta included", async () => {
+  it("A5: opens Lista's Editar lançamento on a cell that is exactly one lançamento, a paid conta included", async () => {
     const { client } = show();
     await ready(client);
 
     await userEvent.click((await row("Quarta-feira, 4 de novembro")).cells[3]);
-    const feira = await screen.findByRole("dialog", { name: "Feira" });
-    expect(within(feira).getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(within(feira).getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    const feira = await screen.findByRole("dialog", { name: /^Editar lançamento/i });
+    expect(within(feira).getByRole("button", { name: /^Excluir (lançamento|da Série)/ })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.getByRole("button", { name: "Quarta-feira, 4 de novembro" })).toHaveFocus());
 
     await userEvent.click((await row("Terça-feira, 3 de novembro")).cells[2]);
-    expect(await screen.findByRole("dialog", { name: "Luz" })).toHaveTextContent("Conta fixa · paga");
+    expect(await screen.findByRole("dialog", { name: /^Editar lançamento/i })).toBeInTheDocument();
   });
 
   it("A6/A8/A9: opens the detail on a cell summing several entries, an unpaid conta or a card spend under a '-'", async () => {
@@ -348,9 +347,8 @@ describe("Planilha cell actions (SOL-171)", () => {
     const salario = within(detail).getByRole("button", { name: /Salário/ });
     await waitFor(() => expect(salario).toHaveFocus());
     await userEvent.click(salario);
-    const sheet = await screen.findByRole("dialog", { name: "Salário" });
-    expect(within(sheet).getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    const sheet = await screen.findByRole("dialog", { name: /^Editar lançamento/i });
+    expect(within(sheet).getByRole("button", { name: /^Excluir (lançamento|da Série)/ })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.getByRole("button", { name: "Segunda-feira, 2 de novembro" })).toHaveFocus());
 
@@ -582,7 +580,7 @@ describe("Planilha Diário previsto (SOL-164)", () => {
     expect(within(detail).getByText("Diário previsto")).toHaveClass("italic");
     expect(detail).not.toHaveTextContent("Nada previsto para este dia.");
     const link = within(detail).getByRole("link", { name: "Ajustar Diário previsto" });
-    expect(link).toHaveAttribute("href", "/ajustes#diario-previsto");
+    expect(link).toHaveAttribute("href", "/ajustes/termometro#diario-previsto");
     expect(link).toHaveClass("min-h-11", "text-primary", "focus-visible:outline-ring");
   });
 
@@ -767,7 +765,7 @@ describe("Planilha day detail with a fine pointer", () => {
     wait(0);
 
     expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
-    expect(screen.getByRole("dialog")).toHaveAccessibleName("Feira");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(/^Editar lançamento/i);
   });
 
   it("drops a pending hover when the planilha goes", async () => {

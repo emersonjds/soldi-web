@@ -51,15 +51,18 @@ const page = () => (
   </>
 );
 
-const open = (replies: Record<string, Reply> = {}, ui = page()) => {
-  const requests = signedIn({
-    "GET /api/months/2026-11": { status: 200, body: MONTH },
-    "GET /api/transactions": { status: 200, body: TRANSACTIONS },
-    "GET /api/categories": { status: 200, body: CATEGORIES },
-    "GET /api/reports/categories": { status: 200, body: REPORT },
-    "GET /api/cofrinhos": { status: 200, body: COFRINHOS },
-    ...replies,
-  });
+const open = (replies: Record<string, Reply> = {}, ui = page(), user = ANA) => {
+  const requests = signedIn(
+    {
+      "GET /api/months/2026-11": { status: 200, body: MONTH },
+      "GET /api/transactions": { status: 200, body: TRANSACTIONS },
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+      "GET /api/reports/categories": { status: 200, body: REPORT },
+      "GET /api/cofrinhos": { status: 200, body: COFRINHOS },
+      ...replies,
+    },
+    user,
+  );
   ({ client, rerender } = renderWithQuery(ui));
   return requests;
 };
@@ -258,7 +261,7 @@ describe("Mês", () => {
     expect(screen.getByRole("region", { name: "Termômetro do Mês" })).not.toHaveTextContent("Guardou");
 
     await userEvent.click(resgate);
-    expect(await screen.findByText("Resgatado · Resgate › Reserva")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
   });
 
   it("says nothing about saving when the month kept nothing", async () => {
@@ -267,7 +270,7 @@ describe("Mês", () => {
     expect(await screen.findByRole("region", { name: "Termômetro do Mês" })).not.toHaveTextContent("Guardou");
   });
 
-  it("lists a future day first as Previsto with its Projeção, and its entry opens Editar / Excluir", async () => {
+  it("lists a future day first as Previsto with its Projeção, and its entry opens Editar lançamento", async () => {
     const later = { ...TRANSACTIONS[0], id: "later", date: "2026-11-20", note: "Show" };
     open({ "GET /api/transactions": { status: 200, body: [later, ...TRANSACTIONS] } });
 
@@ -287,9 +290,8 @@ describe("Mês", () => {
         .closest("ul"),
     ).not.toHaveClass("opacity-60");
     await userEvent.click(within(ledger()).getByRole("button", { name: /Show/ }));
-    const actions = await screen.findByRole("dialog", { name: "Show" });
-    expect(within(actions).getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(within(actions).getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    const edit = await screen.findByRole("dialog", { name: "Editar lançamento" });
+    expect(within(edit).getByRole("button", { name: "Excluir lançamento" })).toBeInTheDocument();
   });
 
   it("lists an unpaid conta fixa on the day it lands, with the Previsto balance", async () => {
@@ -429,6 +431,70 @@ describe("Mês", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Lançar entrada" }));
     expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
     expect(screen.queryByText("Comece pela sua primeira entrada do mês")).not.toBeInTheDocument();
+  });
+
+  describe("Primeiros passos (SOL-130)", () => {
+    const NO_TOUR = { ...ANA, tour_seen: false };
+    const TOUR_SEEN = { "POST /api/me/tour-seen": { status: 204 } };
+    const seen = (requests: Request[]) =>
+      requests.filter((request) => request.method === "POST" && request.url.endsWith("/api/me/tour-seen"));
+    const card = () => screen.findByRole("region", { name: "Primeiros passos" });
+
+    it("shows the card under the hero until Entendi, which marks the tour seen once", async () => {
+      const requests = open(TOUR_SEEN, page(), NO_TOUR);
+
+      const steps = await card();
+      expect(within(steps).getByText("Entrada: o dinheiro que chega, como salário.")).toBeInTheDocument();
+      expect(within(steps).getByText("Conta e Diário: o que sai, fixo ou do dia a dia.")).toBeInTheDocument();
+      expect(within(steps).getByText("A projeção mostra como seu mês vai fechar.")).toBeInTheDocument();
+      await userEvent.click(within(steps).getByRole("button", { name: "Entendi" }));
+
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+      await waitFor(() => expect(seen(requests)).toHaveLength(1));
+    });
+
+    it("hides the card even when saving fails", async () => {
+      open({ "POST /api/me/tour-seen": { status: 500, body: problem(500, "Falhou.") } }, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Entendi" }));
+
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+    });
+
+    it("opens Lançar on Diário from Lançar primeiro gasto and marks the tour seen", async () => {
+      const requests = open(TOUR_SEEN, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Lançar primeiro gasto" }));
+
+      expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
+      await waitFor(() => expect(seen(requests)).toHaveLength(1));
+    });
+
+    it("is absent once the tour was seen", async () => {
+      open();
+
+      expect(await screen.findByRole("region", { name: "Saldo hoje" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+    });
+
+    it("asks for the first entry on an empty month, after the card is gone, and opens Lançar on Diário", async () => {
+      open({ ...TOUR_SEEN, "GET /api/transactions": { status: 200, body: [] } }, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Entendi" }));
+
+      expect(await screen.findByText("Lance seu primeiro gasto para ver a projeção do mês.")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Lançar" }));
+      expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
+    });
+
+    it("says nothing about the first entry once the month has one", async () => {
+      open();
+
+      expect(await screen.findByRole("region", { name: "Lançamentos" })).toBeInTheDocument();
+      expect(screen.queryByText("Lance seu primeiro gasto para ver a projeção do mês.")).not.toBeInTheDocument();
+    });
   });
 
   it("flows the hero, Contas a pagar and Lançamentos in one stack and the rail in another, with no pinned rows", async () => {
@@ -605,8 +671,7 @@ describe("Mês", () => {
     });
 
     await userEvent.click(row);
-    const actions = await screen.findByRole("dialog", { name: "Compras da semana" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
 
     await waitFor(() => expect(within(ledger()).queryByText("Compras da semana")).not.toBeInTheDocument());
     expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
@@ -685,8 +750,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).getByRole("radiogroup", { name: "Excluir quais?" })).toBeInTheDocument();
     expect(within(actions).getByText("Excluir quais?")).toBeVisible();
     expect(within(actions).getByRole("radio", { name: "Só este lançamento" })).toBeChecked();
@@ -694,8 +759,8 @@ describe("Mês", () => {
     expect(requests.some((request) => request.method === "DELETE")).toBe(false);
 
     await userEvent.click(within(ledger()).getByRole("button", { name: /Aluguel/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const again = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(again).getByRole("button", { name: "Excluir" }));
     await userEvent.click(within(again).getByRole("radio", { name: "Este e os próximos" }));
     await userEvent.click(within(again).getByRole("button", { name: "Excluir" }));
 
@@ -720,8 +785,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     await userEvent.click(within(actions).getByRole("radio", { name: "Toda a série (12 lançamentos)" }));
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     const ask = await screen.findByRole("alertdialog", { name: "Excluir toda a série?" });
@@ -749,8 +814,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).getByRole("radio", { name: "Toda a série (2 lançamentos)" })).not.toBeChecked();
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
 
@@ -773,8 +838,8 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
     const actions = await screen.findByRole("dialog", { name: "Aluguel" });
-    await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
     expect(within(actions).queryByRole("radiogroup", { name: "Excluir quais?" })).not.toBeInTheDocument();
     await userEvent.click(within(actions).getByRole("button", { name: "Excluir" }));
 
@@ -794,9 +859,6 @@ describe("Mês", () => {
       await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
         name: /Aluguel/,
       }),
-    );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
     );
     await userEvent.click(
       within(await screen.findByRole("dialog", { name: "Editar Lançamento Recorrente" })).getByRole("button", {
@@ -820,9 +882,6 @@ describe("Mês", () => {
         name: /Aluguel/,
       }),
     );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
-    );
 
     const edit = await screen.findByRole("dialog", { name: "Editar lançamento" });
     expect(within(edit).getByLabelText(/^Valor d/)).toHaveValue("1.200,00");
@@ -835,9 +894,6 @@ describe("Mês", () => {
       await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
         name: /Aluguel/,
       }),
-    );
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Aluguel" })).getByRole("button", { name: "Editar" }),
     );
     await userEvent.click(await screen.findByRole("switch", { name: "Conta fixa" }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
@@ -864,9 +920,6 @@ describe("Mês", () => {
         await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
           name: /Porto/,
         }),
-      );
-      await userEvent.click(
-        within(await screen.findByRole("dialog", { name: "Porto" })).getByRole("button", { name: "Editar" }),
       );
       await userEvent.click(await screen.findByRole("button", { name: kind }));
       const bill = await screen.findByRole("dialog", { name: "Nova conta" });

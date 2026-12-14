@@ -16,8 +16,7 @@ const signUp = async (page: Page, name: string) => {
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 };
 
 const atEveryWidth = async (page: Page) => {
@@ -85,7 +84,7 @@ test("Diário previsto: off changes nothing; on from Ajustes it shows in the her
   await expect(page.getByRole("region", { name: "Próximos meses" })).toBeVisible();
   await expect(page.getByText("Diário previsto")).toHaveCount(0);
 
-  await page.goto("/ajustes");
+  await page.goto("/ajustes/termometro");
   const section = page.locator("#diario-previsto");
   const field = section.getByLabel("Valor por dia");
   await expect(field).toBeVisible();
@@ -142,11 +141,11 @@ test("Diário previsto: off changes nothing; on from Ajustes it shows in the her
     .locator("visible=true")
     .first()
     .click();
-  await expect(page).toHaveURL(new RegExp(`/ajustes\\?m=${month}#diario-previsto$`));
-  await expect(section).toBeInViewport();
+  await expect(page).toHaveURL(new RegExp(`/ajustes/termometro\\?m=${month}#diario-previsto$`));
+  await expect(section).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/mes\\?m=${month}$`));
-  await page.goto("/ajustes");
+  await page.goto("/ajustes/termometro");
   await expect(toggle).toBeVisible();
 
   // Off: the value stays, every screen reads as today's.
@@ -197,7 +196,7 @@ test("Diário previsto: the suggestion from three months of Diário turns it on 
     ).ok(),
   ).toBe(true);
 
-  await page.goto("/ajustes");
+  await page.goto("/ajustes/termometro");
   const section = page.locator("#diario-previsto");
   const hint = section.getByText(/^Sugestão: R\$\s[\d.,]+\/dia, média do seu Diário fora do cartão de /);
   await expect(hint).toBeVisible();

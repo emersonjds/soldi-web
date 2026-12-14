@@ -1,5 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
+import { expectNoClipped } from "./clipped";
 import { requireServer, test } from "./server";
 
 const SHOTS = process.env.E2E_SHOTS;
@@ -30,8 +31,7 @@ test("a group and a subcategory take two taps each at 375 px, then rename, delet
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("link", { name: /^Categorias/ }).click();
@@ -114,9 +114,10 @@ test("Personalizar pins two categories at the head of Lançar's row, kept after 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+  await page.getByRole("button", { name: "Lançar primeiro gasto" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
-  const chips = launch.getByRole("radiogroup", { name: "Categoria" }).getByRole("radio");
+  const chips = launch.getByRole("radiogroup", { name: "Categoria", exact: true }).getByRole("radio");
 
   await launch.getByRole("radio", { name: "Diário" }).click();
   await launch.getByRole("button", { name: "Personalizar" }).click();
@@ -136,4 +137,63 @@ test("Personalizar pins two categories at the head of Lançar's row, kept after 
   await launch.getByRole("radio", { name: "Diário" }).click();
   await expect(chips.nth(0)).toHaveAccessibleName("Saúde");
   await expect(chips.nth(1)).toHaveAccessibleName("Família");
+});
+
+test("+ Nova creates a subcategory from Lançar in three taps and a name, and the entry carries it", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  test.setTimeout(90_000);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/criar-conta");
+  await page.getByLabel("E-mail").fill(`e2e-nova-sub-${Date.now()}@example.com`);
+  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Saldo de hoje").fill("1.000,00");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await page.getByRole("button", { name: "Ver meu mês" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Lançar" }).click();
+  const launch = page.getByRole("dialog", { name: "Lançar" });
+  await launch.getByRole("radio", { name: "Diário" }).click();
+  await launch.getByLabel("Valor").fill("12,00");
+
+  const { tap, taken } = counter();
+  await tap(launch.getByRole("radiogroup", { name: "Categoria", exact: true }).getByRole("radio", { name: "Saúde" }));
+  await tap(launch.getByRole("button", { name: "Nova subcategoria em Saúde" }));
+  const sheet = page.getByRole("dialog", { name: "Nova subcategoria em Saúde" });
+  await sheet.getByLabel("Nome").fill("Farmácia de plantão");
+  await expectNoClipped(page);
+  await tap(sheet.getByRole("button", { name: "Criar" }));
+  await expect(sheet).toHaveCount(0);
+  await expect(launch.getByRole("radio", { name: "Saúde › Farmácia de plantão" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  expect(taken()).toBe(3);
+
+  await launch.getByRole("button", { name: "Salvar" }).click();
+  await expect(
+    page.getByRole("region", { name: "Lançamentos" }).getByRole("button", { name: /^Saúde › Farmácia de plantão/ }),
+  ).toBeVisible();
+
+  // Crossing lg swaps the sheet for a dialog and remounts its content, so the wide check opens + Nova on its own.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Lançar", exact: true }).click();
+  await launch.getByRole("radio", { name: "Diário" }).click();
+  await launch.getByRole("button", { name: "Nova subcategoria em Saúde" }).click();
+  await expect(sheet).toBeVisible();
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expectNoClipped(page);
+  }
 });

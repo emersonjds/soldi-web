@@ -104,7 +104,7 @@ describe("Onboarding", () => {
     });
   });
 
-  it("goes to the welcome tour when the user has not seen it", async () => {
+  it("goes to Mês, not the welcome tour, when the user has not seen it (SOL-130)", async () => {
     stub({ "POST /api/onboarding": { status: 200, body: { ...ANA, tour_seen: false } } });
     await renderOnboarding();
 
@@ -112,7 +112,8 @@ describe("Onboarding", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Pular por agora" }));
     await userEvent.click(await screen.findByRole("button", { name: "Ver meu mês" }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/tour"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/mes"));
+    expect(router.replace).not.toHaveBeenCalledWith("/tour");
   });
 
   it("lets the user skip the bills, add and remove rows, and go back", async () => {

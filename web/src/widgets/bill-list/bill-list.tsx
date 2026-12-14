@@ -3,7 +3,16 @@
 import { useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CirclePlus, MoreVertical, Pencil, ReceiptText, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  CirclePlus,
+  CreditCard,
+  MoreVertical,
+  Pencil,
+  ReceiptText,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -298,6 +307,7 @@ export const BillList = ({ month }: { month: string }) => {
   const [toggled, setToggled] = useState<Record<string, boolean | undefined>>({});
   const [selected, setSelected] = useState<Bill>();
   const [editing, setEditing] = useState(false);
+  const [addingCard, setAddingCard] = useState(false);
   const [opened, setOpened] = useState(0);
   const [archiving, setArchiving] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -489,6 +499,14 @@ export const BillList = ({ month }: { month: string }) => {
             <CirclePlus className="size-5" />
             Nova Conta Fixa
           </BrandButton>
+          <Button
+            variant="outline"
+            className="min-h-12 w-full text-base sm:w-auto sm:px-6"
+            onClick={() => setAddingCard(true)}
+          >
+            <CreditCard className="size-5" />
+            Novo cartão
+          </Button>
         </div>
       </header>
       {visible.length > 0 && <Summary active={active.filter(hasAmount)} month={month} />}
@@ -517,6 +535,7 @@ export const BillList = ({ month }: { month: string }) => {
         )}
       </div>
       {!wide && <EditBillSheet open={editing} onOpenChange={setEditing} bill={selected} onArchive={archiveLater} />}
+      <EditBillSheet card open={addingCard} onOpenChange={setAddingCard} />
     </div>
   );
 };

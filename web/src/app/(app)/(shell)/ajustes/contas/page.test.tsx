@@ -44,7 +44,7 @@ describe("Ajustes › Contas fixas", () => {
     window.innerWidth = 375;
   });
 
-  it("lists the bills under the breadcrumb back to Configurações", async () => {
+  it("lists the bills under the ‹ Ajustes back link", async () => {
     const requests = open();
 
     const list = await screen.findByRole("list", { name: "Contas fixas" });
@@ -53,9 +53,8 @@ describe("Ajustes › Contas fixas", () => {
     expect(power).toHaveTextContent("Luz (Enel)");
     expect(rent).toHaveTextContent("Aluguel Residencial");
     expect(gym).toHaveTextContent("AcademiaPausada");
-    const crumbs = screen.getByRole("navigation", { name: "breadcrumb" });
-    expect(within(crumbs).getByRole("link", { name: "Configurações" })).toHaveAttribute("href", "/ajustes");
-    expect(within(crumbs).getByText("Contas Fixas")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Ajustes" })).toHaveAttribute("href", "/ajustes");
+    expect(screen.queryByRole("navigation", { name: "breadcrumb" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Contas Fixas Recorrentes" })).toBeInTheDocument();
     expect(new URL(requests.find((request) => request.url.includes("/api/bills"))?.url ?? "").search).toBe(
       "?include_inactive=true",
@@ -73,6 +72,18 @@ describe("Ajustes › Contas fixas", () => {
     expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeInTheDocument();
   });
 
+  it("offers Nova Conta Fixa and Novo cartão; Novo cartão opens the card form", async () => {
+    open();
+
+    expect(await screen.findByRole("button", { name: "Nova Conta Fixa" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Novo cartão" }));
+    const sheet = await screen.findByRole("dialog", { name: "Novo cartão" });
+    expect(within(sheet).getByLabelText("Nome")).toBeInTheDocument();
+    expect(within(sheet).getByLabelText("Fecha dia")).toBeInTheDocument();
+    expect(within(sheet).getByLabelText("Vence dia")).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Salvar cartão" })).toBeInTheDocument();
+  });
+
   it("adds a bill from the sheet, checking every field first", async () => {
     const requests = open({ "POST /api/bills": { status: 201, body: BILL_LUZ } });
 
@@ -86,11 +97,12 @@ describe("Ajustes › Contas fixas", () => {
     expect(within(sheet).getByText("Informe o nome.")).toBeInTheDocument();
     expect(within(sheet).getByText("Informe um valor maior que zero.")).toBeInTheDocument();
     expect(within(sheet).getByText("Escolha um dia de 1 a 31.")).toBeInTheDocument();
+    expect(within(sheet).getByText("Escolha a categoria.")).toBeInTheDocument();
 
     await userEvent.type(within(sheet).getByLabelText("Nome da conta fixa"), " Luz (Enel) ");
     await userEvent.type(within(sheet).getByLabelText("Valor mensal fixo estimado"), "284,10");
     await userEvent.type(within(sheet).getByLabelText("Dia do vencimento recorrente"), "32");
-    expect(within(sheet).getByLabelText("Categoria")).toHaveValue(ALUGUEL.id);
+    expect(within(sheet).getByLabelText("Categoria")).toHaveValue("");
     await userEvent.selectOptions(within(sheet).getByLabelText("Categoria"), "Luz");
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
     expect(within(sheet).getByText("Escolha um dia de 1 a 31.")).toBeInTheDocument();

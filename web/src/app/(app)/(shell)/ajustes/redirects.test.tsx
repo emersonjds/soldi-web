@@ -1,40 +1,54 @@
-import type { ComponentType } from "react";
-
-import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { router, setSearch } from "@/test/next-navigation";
+import { router } from "@/test/next-navigation";
+import { renderWithQuery } from "@/test/render";
+import { signedIn } from "@/test/stub-api";
 
-import ApagarPage from "./apagar/page";
-import ContaPage from "./conta/page";
-import MoedaPage from "./moeda/page";
-import SaldoInicialPage from "./saldo-inicial/page";
-import TermometroPage from "./termometro/page";
+import AjustesPage from "./page";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 
-const OLD_ROUTES: [string, ComponentType, string][] = [
-  ["termometro", TermometroPage, "/ajustes#termometro"],
-  ["moeda", MoedaPage, "/ajustes#moeda"],
-  ["saldo-inicial", SaldoInicialPage, "/ajustes#moeda"],
-  ["apagar", ApagarPage, "/ajustes#dados"],
-  ["conta", ContaPage, "/ajustes#conta"],
+const OLD_ANCHORS = [
+  ["dados", "/ajustes/apagar"],
+  ["moeda", "/ajustes/moeda"],
+  ["termometro", "/ajustes/termometro"],
+  ["diario-previsto", "/ajustes/termometro#diario-previsto"],
+  ["conta", "/ajustes/conta"],
+  ["cores", "/ajustes/cores"],
+  ["organizacao", "/ajustes/contas"],
 ];
 
-describe("Old Ajustes subpages", () => {
+const visit = (address: string) => {
+  window.history.replaceState(null, "", address);
+  signedIn();
+  renderWithQuery(<AjustesPage />);
+};
+
+describe("Old Ajustes anchors", () => {
   beforeEach(() => router.replace.mockClear());
 
-  it.each(OLD_ROUTES)("/ajustes/%s lands on its section", (_, Page, target) => {
-    render(<Page />);
+  it.each(OLD_ANCHORS)("/ajustes#%s lands on %s", (anchor, page) => {
+    visit(`/ajustes#${anchor}`);
 
-    expect(router.replace).toHaveBeenCalledWith(target);
+    expect(router.replace).toHaveBeenCalledWith(page);
   });
 
   it("keeps the viewed month", () => {
-    setSearch("m=2026-12");
-    render(<TermometroPage />);
+    visit("/ajustes?m=2026-12#dados");
 
-    expect(router.replace).toHaveBeenCalledWith("/ajustes?m=2026-12#termometro");
-    setSearch("");
+    expect(router.replace).toHaveBeenCalledWith("/ajustes/apagar?m=2026-12");
+  });
+
+  it("keeps the month before the section anchor", () => {
+    visit("/ajustes?m=2026-12#diario-previsto");
+
+    expect(router.replace).toHaveBeenCalledWith("/ajustes/termometro?m=2026-12#diario-previsto");
+  });
+
+  it("stays on the list without an anchor or with an unknown one", () => {
+    visit("/ajustes#constructor");
+    visit("/ajustes");
+
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

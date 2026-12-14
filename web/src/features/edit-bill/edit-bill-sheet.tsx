@@ -6,7 +6,7 @@ import { Check, Repeat, Trash2, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +15,7 @@ import { type Bill, useArchiveBill, useCreateBill, useUpdateBill } from "@/entit
 import { categoryLabel } from "@/entities/category/categories-query";
 import { useCategoryChips } from "@/entities/category/category-chips";
 import { cn } from "@/lib/utils";
-import { problemMessage, type Schemas } from "@/shared/api/client";
+import { ApiError, problemMessage, type Schemas } from "@/shared/api/client";
 import { monthAbbrev, todayISO } from "@/shared/lib/date";
 import { positiveAmount } from "@/shared/lib/money";
 import { AmountInput } from "@/shared/ui/amount-input";
@@ -72,21 +72,91 @@ const DayField = ({
   />
 );
 
-const ClosingDay = ({
+const LabeledDay = ({
+  id,
+  label,
+  hint,
   value,
   error,
   onChange,
 }: {
+  id: string;
+  label: string;
+  hint?: string;
   value: string;
   error?: string;
   onChange: (value: string) => void;
 }) => (
   <Field className="gap-1.5" data-invalid={Boolean(error)}>
-    <FieldLabel htmlFor="bill-closing-day">Fecha dia</FieldLabel>
-    <DayField id="bill-closing-day" label="Fecha dia" value={value} error={error} onChange={onChange} />
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <DayField id={id} label={label} value={value} error={error} onChange={onChange} />
+    {hint && <FieldDescription>{hint}</FieldDescription>}
     {error && <FieldError>{error}</FieldError>}
   </Field>
 );
+
+const DAY_ERROR = "Escolha um dia de 1 a 31.";
+
+/** SOL-177: a new card asks only its name and the fatura's days; the API files it in the Cartão group. */
+const CardForm = ({ error, onSave }: { error?: string; onSave: (fields: Schemas["CreateBill"]) => void }) => {
+  const [draft, setDraft] = useState({ name: "", closingDay: "", dueDay: "" });
+  const [submitted, setSubmitted] = useState(false);
+  const name = draft.name.trim();
+  const closingDay = asDay(draft.closingDay);
+  const dueDay = asDay(draft.dueDay);
+  const nameError = submitted && !name ? "Informe o nome." : undefined;
+
+  const set = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (!name || !closingDay || !dueDay) return;
+    onSave({ name, due_day: dueDay, closing_day: closingDay });
+  };
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+      <Field className="gap-1.5" data-invalid={Boolean(nameError)}>
+        <FieldLabel htmlFor="card-name">Nome</FieldLabel>
+        <Input
+          id="card-name"
+          value={draft.name}
+          onChange={(event) => set({ name: event.target.value })}
+          placeholder="Ex.: Nubank"
+          maxLength={100}
+          enterKeyHint="next"
+          className={input}
+          aria-invalid={Boolean(nameError)}
+        />
+        {nameError && <FieldError>{nameError}</FieldError>}
+      </Field>
+      <LabeledDay
+        id="card-closing-day"
+        label="Fecha dia"
+        hint="Dia em que a fatura fecha."
+        value={draft.closingDay}
+        error={submitted && !closingDay ? DAY_ERROR : undefined}
+        onChange={(closingDay) => set({ closingDay })}
+      />
+      <LabeledDay
+        id="card-due-day"
+        label="Vence dia"
+        hint="Dia de pagar a fatura."
+        value={draft.dueDay}
+        error={submitted && !dueDay ? DAY_ERROR : undefined}
+        onChange={(dueDay) => set({ dueDay })}
+      />
+      {error && <FieldError>{error}</FieldError>}
+      <ResponsiveSheetFooter>
+        <BrandButton type="submit">
+          <Check className="size-5" />
+          Salvar cartão
+        </BrandButton>
+      </ResponsiveSheetFooter>
+    </form>
+  );
+};
 
 const chip = "min-h-11 rounded-xl px-1 font-medium text-sm leading-4 transition-colors";
 
@@ -155,10 +225,17 @@ export const BillForm = ({
   const categories = useCategoryChips("bill");
   const found = categories.data?.find((each) => each.id === draft.categoryId);
   const archived = Boolean(draft.categoryId && categories.data && !found);
-  const fallback = draft.card ? undefined : categories.data?.[0];
-  const categoryId = draft.categoryId ?? fallback?.id;
-
   const name = draft.name.trim();
+  const savingsIds = new Set(categories.data?.filter((each) => each.is_savings).map((each) => each.id));
+  const named = categories.data?.find(
+    (each) =>
+      each.kind === "bill" &&
+      each.parent_id &&
+      !savingsIds.has(each.parent_id) &&
+      each.name.localeCompare(name, undefined, { sensitivity: "base" }) === 0,
+  );
+  const categoryId = draft.categoryId ?? named?.id;
+
   const amount = positiveAmount(draft.amount);
   const day = asDay(draft.dueDay);
   const closingDay = asDay(draft.closingDay);
@@ -171,13 +248,13 @@ export const BillForm = ({
   // D44: an untouched prefill keeps the series' last month, which the form cannot work out once its due day passed.
   const endMonth = (!bill && !planTouched && prefill?.last_month) || lastMonth;
   const dropping = bill?.installments != null && !draft.parcelado;
-  const dayError = "Escolha um dia de 1 a 31.";
+  const dayError = DAY_ERROR;
   const errors = {
     name: submitted && !name ? "Informe o nome." : undefined,
     amount: submitted && !draft.card && !amount ? "Informe um valor maior que zero." : undefined,
     day: submitted && !day ? dayError : undefined,
     closingDay: submitted && draft.card && !closingDay ? dayError : undefined,
-    category: submitted && !categoryId ? "Escolha uma categoria." : undefined,
+    category: submitted && !categoryId ? "Escolha a categoria." : undefined,
     installments: submitted && draft.parcelado && !count ? "Escolha de 2 a 60 parcelas." : undefined,
     current: submitted && draft.parcelado && !current ? `Escolha uma parcela de 1 a ${maxCurrent}.` : undefined,
   };
@@ -246,48 +323,36 @@ export const BillForm = ({
         {errors.name && <FieldError>{errors.name}</FieldError>}
       </Field>
       {(!bill || bill.closing_day == null) && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {!bill && !prefill && (
-            <label
-              htmlFor="bill-card-switch"
-              className="bg-muted flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2"
-            >
-              <span id="bill-card" className="text-base font-medium">
-                Cartão de crédito
-              </span>
-              <Switch
-                id="bill-card-switch"
-                aria-labelledby="bill-card"
-                checked={draft.card}
-                onCheckedChange={(card) => set({ card, parcelado: card ? false : draft.parcelado })}
-              />
-            </label>
-          )}
-          <label
-            htmlFor="bill-parcelado-switch"
-            className="bg-muted flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2"
-          >
-            <span className="flex flex-col">
-              <span id="bill-parcelado" className="text-base font-medium">
-                Parcelado
-              </span>
-              {dropping && (
-                <span className="text-muted-foreground text-xs">
-                  Vira conta fixa: todo mês, sem fim. Os pagamentos feitos ficam como estão.
-                </span>
-              )}
+        <label
+          htmlFor="bill-parcelado-switch"
+          className="bg-muted flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2"
+        >
+          <span className="flex flex-col">
+            <span id="bill-parcelado" className="text-base font-medium">
+              Parcelado
             </span>
-            <Switch
-              id="bill-parcelado-switch"
-              aria-labelledby="bill-parcelado"
-              checked={draft.parcelado}
-              onCheckedChange={(parcelado) => set({ parcelado, card: parcelado ? false : draft.card })}
-            />
-          </label>
-        </div>
+            {dropping && (
+              <span className="text-muted-foreground text-xs">
+                Vira conta fixa: todo mês, sem fim. Os pagamentos feitos ficam como estão.
+              </span>
+            )}
+          </span>
+          <Switch
+            id="bill-parcelado-switch"
+            aria-labelledby="bill-parcelado"
+            checked={draft.parcelado}
+            onCheckedChange={(parcelado) => set({ parcelado, card: parcelado ? false : draft.card })}
+          />
+        </label>
       )}
       {draft.card ? (
-        <ClosingDay value={draft.closingDay} error={errors.closingDay} onChange={(closingDay) => set({ closingDay })} />
+        <LabeledDay
+          id="bill-closing-day"
+          label="Fecha dia"
+          value={draft.closingDay}
+          error={errors.closingDay}
+          onChange={(closingDay) => set({ closingDay })}
+        />
       ) : (
         <Field className="gap-1.5" data-invalid={Boolean(errors.amount)}>
           <FieldLabel htmlFor="bill-amount">
@@ -576,6 +641,27 @@ type EditBillSheetProps = {
   parcelado?: boolean;
   hint?: (parcelado: boolean) => string;
   onCloseAutoFocus?: (event: Event) => void;
+  /** SOL-177: the short form for a new card. */
+  card?: boolean;
+};
+
+const useCreateCard = (onCreated: () => void) => {
+  const create = useCreateBill();
+  const [failure, setFailure] = useState<string>();
+  const save = (fields: Schemas["CreateBill"]) => {
+    setFailure(undefined);
+    create.mutateAsync(fields).then(
+      () => {
+        onCreated();
+        toast.success("Cartão criado");
+      },
+      (error: Error) => {
+        if (error instanceof ApiError) return setFailure(problemMessage(error) ?? error.message);
+        toast.error("Não foi possível salvar a conta.");
+      },
+    );
+  };
+  return { save, failure };
 };
 
 /** A card (D28) has Fecha dia instead of valor and no pause. */
@@ -589,8 +675,23 @@ export const EditBillSheet = ({
   parcelado,
   hint,
   onCloseAutoFocus,
+  card = false,
 }: EditBillSheetProps) => {
   const save = useSaveBill(bill, onCreate);
+  const newCard = useCreateCard(() => onOpenChange(false));
+
+  if (card)
+    return (
+      <ResponsiveSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Novo cartão"
+        description="Um cartão de crédito e os dias da fatura."
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <CardForm error={newCard.failure} onSave={newCard.save} />
+      </ResponsiveSheet>
+    );
 
   return (
     <ResponsiveSheet

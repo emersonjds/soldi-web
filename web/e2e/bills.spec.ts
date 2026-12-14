@@ -22,8 +22,7 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const categories: { id: string; kind: string; is_savings: boolean; parent_id: string | null }[] = await (
@@ -201,7 +200,12 @@ test("a parcelada becomes a conta fixa from its payment's Editar conta (SOL-161)
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /R\$\s500,00/ })
     .click();
-  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Editar lançamento" })).toBeVisible();
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: "Editar conta" }).click();
   const sheet = page.getByRole("dialog", { name: "Editar conta" });
   await sheet.getByRole("switch", { name: "Parcelado" }).click();

@@ -13,7 +13,7 @@ test("the picked palette sticks across reloads and colors the Mês hero (SOL-184
   await api.post("/api/me/tour-seen");
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/ajustes");
+  await page.goto("/ajustes/cores");
   for (const width of [375, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole("radiogroup", { name: "Paleta" })).toBeVisible();

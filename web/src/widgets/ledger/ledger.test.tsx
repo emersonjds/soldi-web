@@ -320,11 +320,11 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
     expect(item("Luz")).not.toHaveTextContent("valor variável");
   });
 
-  it("keeps a paid conta's row on Editar / Excluir", async () => {
+  it("keeps a paid conta's row on Editar lançamento", async () => {
     show({ transactions: [PAYMENT], billsOfMonth: [paidRow({ installment: 3, installments: 12 })] });
 
     await userEvent.click(row(/Parcela 3\/12 · paga/));
-    expect(await screen.findByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Excluir lançamento" })).toBeInTheDocument();
   });
 });
 
@@ -445,7 +445,7 @@ describe("Ledger Diário previsto (SOL-164)", () => {
 
     const link = line() as HTMLElement;
     expect(within(group()).getAllByRole("listitem").at(-1)).toContainElement(link);
-    expect(link).toHaveAttribute("href", "/ajustes#diario-previsto");
+    expect(link).toHaveAttribute("href", "/ajustes/termometro#diario-previsto");
     expect(link).toHaveClass("min-h-16");
     expect(within(link).getByText("Diário previsto")).toHaveClass("italic");
     expect(link).toHaveTextContent(/Estimativa de R\$\s50,00\/dia, menos R\$\s20,00 lançados/);
