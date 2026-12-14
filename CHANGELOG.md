@@ -7,6 +7,17 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.86.0
+
+- One tap on a lançamento opens Editar; Excluir lançamento (with Desfazer) or Excluir da Série... sits at the end of the form, and the Editar/Excluir menu is gone (SOL-176).
+- Lançar preselects each tab's last-used category, keeps Recorrente in view above Salvar, and creates a subcategory in place with + Nova on the Sub row. A new conta fixa no longer defaults to Casa: its name picks a matching bill subcategory, or Salvar asks for one (SOL-175).
+- A cofrinho deposit that repeats one made today offers Desfazer on its toast (SOL-198).
+- Contas fixas has a Novo cartão short form (Nome, Fecha dia, Vence dia); the Cartão switch left the conta fixa form (SOL-177).
+- Ajustes is a list of rows, each section on its own page; old #anchors still land on the right page, and Calibragem stacks one tier per row on phones (SOL-178).
+- Softer category colors in the honey, peach and mint families, same hue per category (SOL-183).
+- New accounts land on Mês with a Primeiros passos card instead of the four-step tour; an empty Mês invites the first lançamento (SOL-130).
+- Dependencies: minor and patch group, @testing-library/jest-dom 8.
+
 ## 0.85.0
 
 - Cofrinhos: a goal past its deadline reads Prazo vencido, with no monthly suggestion; the Aporte automático chip ends with até <mês> when the series or conta fixa has an end (SOL-197).
