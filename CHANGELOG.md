@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.87.0
+
+- Criar conta asks to confirm the password; a mismatch reads "As senhas não conferem." (SOL-250).
+- CI end-to-end tests and the generated API types follow soldi-api 0.22.0, which sends one welcome email with the confirmation link on sign-up.
+
 ## 0.86.0
 
 - One tap on a lançamento opens Editar; Excluir lançamento (with Desfazer) or Excluir da Série... sits at the end of the form, and the Editar/Excluir menu is gone (SOL-176).
