@@ -50,3 +50,16 @@ export const SPENDING_CATEGORIES = [
   { icon: "utensils", color: "cat-1", label: "Mercado", share: "24%" },
   { icon: "car", color: "cat-5", label: "Transporte", share: "11%" },
 ];
+
+export const CATEGORY_CHIPS = [
+  { icon: "shopping-cart", color: "cat-1", label: "Mercado" },
+  { icon: "home", color: "cat-3", label: "Aluguel" },
+  { icon: "zap", color: "cat-7", label: "Luz" },
+  { icon: "wallet", color: "cat-12", label: "Salário" },
+  { icon: "plane", color: "cat-13", label: "Cofrinho Viagem" },
+  { icon: "wifi", color: "cat-16", label: "Internet" },
+  { icon: "bus", color: "cat-5", label: "Transporte" },
+  { icon: "pill", color: "cat-21", label: "Farmácia" },
+  { icon: "film", color: "cat-9", label: "Lazer" },
+  { icon: "paw-print", color: "cat-18", label: "Pets" },
+];
