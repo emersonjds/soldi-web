@@ -12,10 +12,13 @@ const MARKER_PLACE = [
 export const ThermometerStrip = ({
   tier,
   marker = false,
+  staggered = false,
   className,
 }: {
   tier: Tier;
   marker?: boolean;
+  /** Fills the segments left to right, one after another. */
+  staggered?: boolean;
   className?: string;
 }) => (
   <div className={className}>
@@ -49,7 +52,9 @@ export const ThermometerStrip = ({
                 "h-2.5 w-full rounded-full transition-[scale,opacity] duration-200 motion-reduce:transition-none",
                 TIER_STYLE[segment].dot,
                 !current && "scale-y-60 opacity-35",
+                staggered && "thermo-fill",
               )}
+              style={staggered ? { animationDelay: `${index * 150}ms` } : undefined}
             />
             <span
               className={cn(
