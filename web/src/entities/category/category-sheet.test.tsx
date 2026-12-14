@@ -251,8 +251,8 @@ describe("CategorySheet", () => {
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Ração e areia");
     await userEvent.selectOptions(within(sheet).getByLabelText("Dentro de"), "");
     expect(within(sheet).queryByText("Usa a cor de Pets")).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("radio", { name: "Cor Azul" })).toBeChecked();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Roxo" })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked();
+    expect(within(sheet).queryByRole("radio", { name: "Cor Lavanda" })).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
     expect(await patched(requests)).toEqual({
@@ -275,9 +275,9 @@ describe("CategorySheet", () => {
     const sheet = await sheetNamed("Editar categoria");
     await waitFor(() => expect(within(sheet).getByLabelText("Nome")).toHaveValue("Pets"));
     expect(within(sheet).queryByLabelText("Dentro de")).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("radio", { name: "Cor Roxo" })).toBeChecked();
-    expect(within(sheet).getByRole("radio", { name: "Cor Roxo" })).toBeEnabled();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Âmbar" })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("radio", { name: "Cor Lavanda" })).toBeChecked();
+    expect(within(sheet).getByRole("radio", { name: "Cor Lavanda" })).toBeEnabled();
+    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
     expect(await patched(requests)).toEqual({ name: "Pets", icon: "paw-print", color: "cat-5", parent_id: null });
@@ -303,9 +303,9 @@ describe("CategorySheet", () => {
       );
 
       const sheet = await sheetNamed("Editar categoria");
-      await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Ciano" })).toBeChecked());
-      expect(within(sheet).queryByRole("radio", { name: "Cor Âmbar" })).not.toBeInTheDocument();
-      expect(within(sheet).queryByRole("radio", { name: "Cor Índigo" })).not.toBeInTheDocument();
+      await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Turquesa" })).toBeChecked());
+      expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
+      expect(within(sheet).queryByRole("radio", { name: "Cor Pervinca" })).not.toBeInTheDocument();
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
       expect(await patched(requests)).toEqual({ name: "Veículo", icon: "car", color: "cat-8", parent_id: null });
@@ -393,13 +393,13 @@ describe("CategorySheet", () => {
     await choose("Grupo");
 
     const sheet = await sheetNamed("Nova categoria");
-    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Azul" })).toBeChecked());
+    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked());
     expect(within(sheet).getAllByRole("radio", { name: /^Cor / })).toHaveLength(21);
-    expect(within(sheet).queryByRole("radio", { name: "Cor Âmbar" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Laranja" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Roxo" })).not.toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("radio", { name: "Cor Rosa" }));
-    expect(within(sheet).getByRole("radio", { name: "Cor Rosa" })).toBeChecked();
+    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole("radio", { name: "Cor Pêssego" })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole("radio", { name: "Cor Lavanda" })).not.toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Cor Malva" }));
+    expect(within(sheet).getByRole("radio", { name: "Cor Malva" })).toBeChecked();
     expect(sheet.querySelector("select")).toBeNull();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Feira{Enter}");
 
@@ -470,8 +470,8 @@ describe("CategorySheet", () => {
     renderWithQuery(<CategorySheet kind="income" open onOpenChange={vi.fn()} />);
 
     const sheet = await sheetNamed("Nova categoria");
-    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Laranja" })).toBeChecked());
-    expect(within(sheet).queryByRole("radio", { name: "Cor Âmbar" })).not.toBeInTheDocument();
+    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Pêssego" })).toBeChecked());
+    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
   });
 
   it("asks to keep a subcategory under its parent when every color is taken", async () => {
@@ -620,8 +620,8 @@ describe("CategorySheet", () => {
       const sheet = await sheetNamed("Editar categoria");
 
       const colors = await within(sheet).findByRole("group", { name: "Cor" });
-      expect(within(colors).getAllByRole("radio")[0]).toHaveAccessibleName("Cor Índigo");
-      expect(within(colors).getByText("Índigo")).toBeInTheDocument();
+      expect(within(colors).getAllByRole("radio")[0]).toHaveAccessibleName("Cor Pervinca");
+      expect(within(colors).getByText("Pervinca")).toBeInTheDocument();
     });
 
     it("says when the kind has no parent to link", async () => {

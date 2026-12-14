@@ -25,8 +25,7 @@ const signUp = async (page: Page, name: string) => {
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 };
 
 test("a weekly Parcelado Conta asks for a count, then lands four rows a week apart", async ({ page, request }) => {
@@ -93,7 +92,6 @@ test("Toda a série from the second entry rewrites and deletes the first too, af
 
   await visit(second);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await edit.getByLabel("Valor").fill("120,00");
   await edit.getByRole("radio", { name: "Toda a série (3 lançamentos)" }).click();
@@ -107,8 +105,8 @@ test("Toda a série from the second entry rewrites and deletes the first too, af
 
   await visit(second);
   await internet.click();
+  await page.getByRole("button", { name: "Excluir da Série..." }).click();
   const actions = page.getByRole("dialog", { name: "Internet" });
-  await actions.getByRole("button", { name: "Excluir" }).click();
   await actions.getByRole("radio", { name: "Toda a série (3 lançamentos)" }).click();
   await actions.getByRole("button", { name: "Excluir" }).click();
   await page
@@ -137,8 +135,7 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const [first, second, third] = [monthFrom(-2), monthFrom(-1), monthFrom(0)];
   expect((await page.request.patch("/api/settings", { data: { opening_date: `${first}-01` } })).ok()).toBe(true);
@@ -174,7 +171,6 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
 
   await visit(second);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await expect(edit).toContainText("Parte de uma série de 3 meses");
   await edit.getByLabel("Valor").fill("120,00");
@@ -190,8 +186,8 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
 
   await visit(second);
   await internet.click();
+  await page.getByRole("button", { name: "Excluir da Série..." }).click();
   const actions = page.getByRole("dialog", { name: "Internet" });
-  await actions.getByRole("button", { name: "Excluir" }).click();
   await actions.getByRole("radio", { name: "Este e os próximos" }).click();
   await actions.getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Série excluída")).toBeVisible();
@@ -217,8 +213,7 @@ test("a 12x series shrinks to 6 from its first entry and grows back to 12 from i
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const [first, sixth, seventh, twelfth] = [monthFrom(0), monthFrom(5), monthFrom(6), monthFrom(11)];
   expect((await page.request.patch("/api/settings", { data: { opening_date: `${first}-01` } })).ok()).toBe(true);
@@ -233,7 +228,6 @@ test("a 12x series shrinks to 6 from its first entry and grows back to 12 from i
   const resize = async (month: string, count: string) => {
     await visit(month);
     await internet.click();
-    await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
     const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
     await edit
       .getByRole("radiogroup", { name: "Quantas vezes" })
@@ -280,8 +274,7 @@ test("a 12x series on the 5th moves to the 10th from its third entry on", async 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const [first, second, third, twelfth] = [monthFrom(0), monthFrom(1), monthFrom(2), monthFrom(11)];
   expect((await page.request.patch("/api/settings", { data: { opening_date: `${first}-01` } })).ok()).toBe(true);
@@ -307,7 +300,6 @@ test("a 12x series on the 5th moves to the 10th from its third entry on", async 
 
   await visit(third);
   await internet.click();
-  await page.getByRole("dialog", { name: "Internet" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await edit.getByRole("radio", { name: "Este e os próximos" }).click();
   await pickDate(edit, "Outra data", `${third}-10`);
@@ -374,7 +366,6 @@ test("a Recorrente Sempre salário reads Todo mês in every month ahead and Para
 
   await visit(monthFrom(0));
   await salary.click();
-  await page.getByRole("dialog", { name: "Salário" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   await expectNoClipped(page);
   await edit.getByRole("button", { name: "Parar recorrência" }).click();
@@ -495,7 +486,6 @@ test("a 24x Conta series from three months ago becomes a variable conta fixa; pa
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /^Porto/ })
     .click();
-  await page.getByRole("dialog", { name: "Porto" }).getByRole("button", { name: "Editar" }).click();
   await page
     .getByRole("dialog", { name: "Editar Lançamento Recorrente" })
     .getByRole("button", { name: "Conta parcelada" })
@@ -546,7 +536,6 @@ test("a 2-member Conta series starting this month becomes a conta fixa with no e
     .getByRole("region", { name: "Lançamentos" })
     .getByRole("button", { name: /^Financiamento/ })
     .click();
-  await page.getByRole("dialog", { name: "Financiamento" }).getByRole("button", { name: "Editar" }).click();
   const edit = page.getByRole("dialog", { name: "Editar Lançamento Recorrente" });
   const fixa = edit.getByRole("button", { name: "Conta fixa" });
   const parcelada = edit.getByRole("button", { name: "Conta parcelada" });
@@ -581,4 +570,31 @@ test("a 2-member Conta series starting this month becomes a conta fixa with no e
     page.getByRole("region", { name: "Lançamentos" }).getByRole("button", { name: /^Financiamento/ }),
   ).toContainText("Conta fixa · paga");
   expect(await (await api.get(`/api/transactions?month=${monthFrom(1)}`)).json()).toEqual([]);
+});
+
+test("Recorrente on keeps the first Frequência chip above the Salvar bar at 375, nothing clipped", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  await signUp(page, "recurring-view");
+
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Lançar" }).click();
+  const launch = page.getByRole("dialog", { name: "Lançar" });
+  await launch.getByRole("switch", { name: "Recorrente" }).click();
+  const chip = launch.getByLabel("Frequência", { exact: true }).locator("button").first();
+  const footer = launch.locator('[data-slot="responsive-sheet-footer"]');
+  await expect(chip).toBeVisible();
+  await expect
+    .poll(async () => {
+      const chipBox = await chip.boundingBox();
+      const footerBox = await footer.boundingBox();
+      return Boolean(chipBox && footerBox && chipBox.y >= 0 && chipBox.y + chipBox.height <= footerBox.y);
+    })
+    .toBe(true);
+
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
 });

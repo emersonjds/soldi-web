@@ -19,19 +19,19 @@ test("a user renames, changes the password, signs out everywhere and signs in wi
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
-  const account = page.getByRole("heading", { name: "Minha Conta & Segurança" });
-  await page.goto("/ajustes/conta");
-  await expect(page).toHaveURL(/\/ajustes#conta$/);
+  const account = page.getByRole("heading", { level: 1, name: "Minha conta", exact: true });
+  await page.goto("/ajustes#conta");
+  await expect(page).toHaveURL(/\/ajustes\/conta$/);
   await expect(account).toBeInViewport();
   await page.goto("/ajustes#dados");
-  await expect(page.getByRole("heading", { name: "Gestão de Dados & Zona de Perigo" })).toBeInViewport();
+  await expect(page).toHaveURL(/\/ajustes\/apagar$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Apagar lançamentos", exact: true })).toBeInViewport();
   await page.goto("/mes");
 
   await page.getByRole("link", { name: "Minha conta", exact: true }).click();
-  await expect(page).toHaveURL(/\/ajustes#conta$/);
+  await expect(page).toHaveURL(/\/ajustes\/conta$/);
   await expect(account).toBeInViewport();
   await page.getByRole("button", { name: "Alterar dados" }).click();
   const profile = page.getByRole("dialog", { name: "Alterar dados" });

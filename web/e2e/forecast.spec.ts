@@ -29,8 +29,7 @@ test("next month opens with this month's unpaid conta fixa and the red banner na
   await page.getByRole("radio", { name: "Aluguel" }).check({ force: true });
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   await page.getByRole("button", { name: "Próximo mês" }).click();
   const ledger = page.getByRole("region", { name: "Lançamentos" });

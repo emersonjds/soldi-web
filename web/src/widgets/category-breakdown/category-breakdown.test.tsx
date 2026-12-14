@@ -503,7 +503,8 @@ describe("CategoryBreakdown", () => {
   });
 
   it("picks a group from its donut slice", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 224, 224));
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(224);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(224);
     show();
     await screen.findByText("Total gasto");
 

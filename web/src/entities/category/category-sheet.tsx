@@ -49,30 +49,30 @@ type Category = Schemas["Category"];
 
 /** The 24 palette tokens with the names the swatches announce (docs/design/tokens.md). */
 export const COLOR_NAMES: [token: string, name: string][] = [
-  ["cat-1", "Âmbar"],
-  ["cat-2", "Laranja"],
-  ["cat-3", "Azul"],
-  ["cat-4", "Vermelho"],
-  ["cat-5", "Roxo"],
-  ["cat-6", "Índigo"],
-  ["cat-7", "Amarelo"],
-  ["cat-8", "Ciano"],
-  ["cat-9", "Rosa"],
+  ["cat-1", "Mel"],
+  ["cat-2", "Pêssego"],
+  ["cat-3", "Azul-céu"],
+  ["cat-4", "Rosé"],
+  ["cat-5", "Lavanda"],
+  ["cat-6", "Pervinca"],
+  ["cat-7", "Mostarda"],
+  ["cat-8", "Turquesa"],
+  ["cat-9", "Malva"],
   ["cat-10", "Violeta"],
-  ["cat-11", "Verde"],
-  ["cat-12", "Verde-claro"],
-  ["cat-13", "Verde-azulado"],
-  ["cat-14", "Framboesa"],
+  ["cat-11", "Sálvia"],
+  ["cat-12", "Menta"],
+  ["cat-13", "Menta-água"],
+  ["cat-14", "Rosa-antigo"],
   ["cat-15", "Oliva"],
-  ["cat-16", "Azul-petróleo"],
+  ["cat-16", "Azul-aço"],
   ["cat-17", "Ameixa"],
-  ["cat-18", "Marrom"],
+  ["cat-18", "Caramelo"],
   ["cat-19", "Ardósia"],
-  ["cat-20", "Verde-escuro"],
-  ["cat-21", "Vinho"],
-  ["cat-22", "Telha"],
+  ["cat-20", "Folha"],
+  ["cat-21", "Rosa"],
+  ["cat-22", "Terracota"],
   ["cat-23", "Anil"],
-  ["cat-24", "Malva"],
+  ["cat-24", "Orquídea"],
 ];
 
 /** The other active top-level category in the kinds that wears `token`; subcategories wear their parent's. */
@@ -120,7 +120,7 @@ const problemOf = (error: Error | null, editing: boolean) => {
   if (!error || hasStatus(error, 409)) return undefined;
   if (hasProblem(error, "color-taken")) return "Essa cor já é de outra categoria.";
   if (hasProblem(error, "palette-full")) return allTaken(editing);
-  return `Não foi possível ${editing ? "salvar" : "criar"} a categoria. Tente de novo.`;
+  return problemMessage(error) ?? `Não foi possível ${editing ? "salvar" : "criar"} a categoria. Tente de novo.`;
 };
 
 const kindProblemOf = (error: Error) => {
@@ -151,6 +151,8 @@ type FormProps = {
   initial?: { name: string; target: string };
   /** Editing a cofrinho: its stored note, which `Category` does not carry. */
   note?: string | null;
+  /** Lançar's `+ Nova` under `parentId`: only Nome, in the parent's icon and color, saved without a toast. */
+  nameOnly?: boolean;
 };
 
 const CategoryForm = ({
@@ -163,6 +165,7 @@ const CategoryForm = ({
   onParentChange,
   initial,
   note: storedNote,
+  nameOnly,
 }: FormProps) => {
   const [name, setName] = useState(category?.name ?? initial?.name ?? "");
   const [ownKind, setOwnKind] = useState(category?.kind);
@@ -251,7 +254,7 @@ const CategoryForm = ({
   const kindChoices = kindChoicesUnder(lockedParent);
   const creatingFlow = !category && onKindChange && !fixedParent && kindChoices.length > 0;
   const problem = problemOf(mutation.error, Boolean(category));
-  const placeholder = placeholderOf(cofrinho, Boolean(parentId) || pickingParent);
+  const placeholder = nameOnly ? "Ex.: Padaria" : placeholderOf(cofrinho, Boolean(parentId) || pickingParent);
   const action = category ? "Salvar" : "Criar";
   const busy = category ? "Salvando…" : "Criando…";
   const focusName = (error: Error) => {
@@ -396,7 +399,7 @@ const CategoryForm = ({
           </AlertDialog>
         </div>
       )}
-      {lockedParent && !fixedParent && (
+      {lockedParent && !fixedParent && !nameOnly && (
         <p className="flex min-h-11 items-center gap-3 text-base">
           <CategoryIcon icon={lockedParent.icon} color={lockedParent.color} className="size-8" />
           {`Dentro de ${lockedParent.name}`}
@@ -526,15 +529,19 @@ const CategoryForm = ({
           {noteTooLong && <FieldError>Use até 140 caracteres.</FieldError>}
         </Field>
       )}
-      <div className="flex items-center gap-3">
-        <CategoryIcon icon={chosenIcon} color={chosenColor ?? ""} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-base font-semibold">{needsColor ? "Ícone e cor" : "Ícone"}</span>
-          {parent && <span className="text-muted-foreground text-sm">{`Usa a cor de ${parent.name}`}</span>}
-        </div>
-      </div>
-      {full && <p className="text-muted-foreground text-sm">{allTaken(Boolean(category))}</p>}
-      <IconPicker value={chosenIcon} color={chosenColor ?? ""} onChange={setIcon} />
+      {!nameOnly && (
+        <>
+          <div className="flex items-center gap-3">
+            <CategoryIcon icon={chosenIcon} color={chosenColor ?? ""} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-base font-semibold">{needsColor ? "Ícone e cor" : "Ícone"}</span>
+              {parent && <span className="text-muted-foreground text-sm">{`Usa a cor de ${parent.name}`}</span>}
+            </div>
+          </div>
+          {full && <p className="text-muted-foreground text-sm">{allTaken(Boolean(category))}</p>}
+          <IconPicker value={chosenIcon} color={chosenColor ?? ""} onChange={setIcon} />
+        </>
+      )}
       {needsColor && !full && (
         <fieldset aria-labelledby="category-color" className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -604,8 +611,14 @@ type CategorySheetProps = Omit<FormProps, "onSaved" | "onArchive"> & {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-const useHeading = (category: Category | undefined, linked: string | null | undefined, preset?: string) => {
+const useHeading = (
+  category: Category | undefined,
+  linked: string | null | undefined,
+  preset?: string,
+  nameOnly?: boolean,
+): { title: string; saved?: string } => {
   const list = useQuery(categoriesQuery).data;
+  if (nameOnly) return { title: `Nova subcategoria em ${list?.find((each) => each.id === preset)?.name ?? ""}` };
   const cofrinho = Boolean(list?.find((each) => each.id === linked)?.is_savings);
   const done = category ? "salv" : "criad";
   if (cofrinho) return { title: `${category ? "Editar" : "Novo"} cofrinho`, saved: `Cofrinho ${done}o` };
@@ -634,7 +647,7 @@ export const CategorySheet = ({
   ...form
 }: CategorySheetProps) => {
   const [linked, setLinked] = useState(form.category?.parent_id ?? form.parentId);
-  const { title, saved } = useHeading(form.category, linked, form.parentId);
+  const { title, saved } = useHeading(form.category, linked, form.parentId, form.nameOnly);
   return (
     <ResponsiveSheet
       open={open}
@@ -649,7 +662,7 @@ export const CategorySheet = ({
         onParentChange={setLinked}
         onSaved={(category) => {
           onOpenChange(false);
-          toast.success(saved);
+          if (saved) toast.success(saved);
           onSaved?.(category);
         }}
         onArchive={(category) => {

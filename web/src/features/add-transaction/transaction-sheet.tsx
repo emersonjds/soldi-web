@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 
 import {
   ArrowDown,
@@ -32,8 +32,10 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { monthsBetween } from "@/entities/bill/bill-plan";
 import { type Bill, type BillPrefill, useBills, useCards, useCreateBill } from "@/entities/bill/bill-queries";
+import { useCategories } from "@/entities/category/categories-query";
 import { CategoryChips, useCategoryChips } from "@/entities/category/category-chips";
 import { useSettings } from "@/entities/settings/settings-query";
+import { isLikelyDuplicate } from "@/entities/transaction/likely-duplicate";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
 import { type Every, OPEN_LABEL, repeatSummary, resizeLine, UNITS } from "@/entities/transaction/series-step";
@@ -42,6 +44,7 @@ import {
   type Scope,
   type Transaction,
   useCreateTransaction,
+  useDeleteTransaction,
   useTransactions,
   useUpdateTransaction,
 } from "@/entities/transaction/transaction-queries";
@@ -65,6 +68,26 @@ const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
   { value: "bill", label: "Conta", icon: ReceiptText },
   { value: "daily", label: "Diário", icon: ShoppingBag },
 ];
+
+/** SOL-175: the category of the tab's last create, per device. */
+const lastCategoryKey = (kind: Kind) => `soldi:last-category:${kind}`;
+
+// Storage throws in private mode or when blocked; the tab then opens on its first category.
+const storedCategory = (kind: Kind) => {
+  try {
+    return localStorage.getItem(lastCategoryKey(kind));
+  } catch {
+    return null;
+  }
+};
+
+const rememberCategory = ({ kind, category }: NewTransaction) => {
+  try {
+    localStorage.setItem(lastCategoryKey(kind), category.id);
+  } catch {
+    return;
+  }
+};
 
 /** `always`: Sempre, an open series (D36). */
 const PRESETS = ["always", "2", "3", "6", "12", "other"];
@@ -203,7 +226,8 @@ const TransactionForm = ({
   initial: Draft;
   transaction?: Transaction;
   /** `moving`: Este e os próximos moves the series to a new day. */
-  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean) => void;
+  /** `cofrinhoMonth`: this month's entries, given only for a cofrinho deposit. */
+  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean, cofrinhoMonth?: Transaction[]) => void;
   /** D47: the entry, then the conta parcelada linked to it. */
   onParcelada: (fields: NewTransaction, bill: BillPrefill) => void;
   onDiscard: () => void;
@@ -211,7 +235,7 @@ const TransactionForm = ({
   onConvert?: (source: Source, parcelado: boolean) => void;
   /** Absent: a payment offers no Editar conta. */
   onEditBill?: (bill: Bill) => void;
-  /** Excluir da Série...; absent, not offered. */
+  /** Excluir lançamento or Excluir da Série...; absent, not offered. */
   onDelete?: () => void;
   /** Parar recorrência (`false`) or Tornar sem fim (`true`) on a series member. */
   onOpenEnded?: (openEnded: boolean) => void;
@@ -224,9 +248,15 @@ const TransactionForm = ({
   const keypad = useKeypad();
   const isLg = useIsLg();
   const thisMonth = useTransactions(todayISO().slice(0, 7));
+  const savings = useCategories("bill");
   const settings = useSettings();
   const cards = useCards().data ?? [];
-  const category = draft.category ?? categories.data?.[0];
+  const [lastUsed] = useState(() =>
+    transaction ? undefined : Object.fromEntries(KINDS.map(({ value }) => [value, storedCategory(value)])),
+  );
+  const repeatBlock = useRef<HTMLDivElement>(null);
+  const category =
+    draft.category ?? categories.data?.find(({ id }) => id === lastUsed?.[draft.kind]) ?? categories.data?.[0];
   const cardId = (draft.kind === "daily" && draft.cardId) || null;
   const amount = positiveAmount(draft.amount);
   const openEnded = draft.preset === "always";
@@ -341,7 +371,9 @@ const TransactionForm = ({
     if (conta) return onParcelada(valid, { ...prefillOf(valid), installments: months, last_month: `${lastMonth}-01` });
     // D33: asked here, before onSave closes the sheet and this dialog with it.
     if (series && draft.scope === "all" && !confirmed) return setAsking(true);
-    onSave(valid, series ? draft.scope : undefined, moving);
+    // SOL-198: read before create, whose optimistic row would match itself.
+    const cofrinho = savings.data?.some(({ id, is_savings }) => id === valid.category.parent_id && is_savings);
+    onSave(valid, series ? draft.scope : undefined, moving, cofrinho ? thisMonth.data : undefined);
   };
 
   const submit = (event: FormEvent) => {
@@ -488,14 +520,19 @@ const TransactionForm = ({
         id={`${id}-switch`}
         aria-labelledby={id}
         checked={checked}
-        onCheckedChange={(on) => set({ ...REPEAT_OFF, ...(on && { repeat: true, preset }) })}
+        onCheckedChange={(on) => {
+          set({ ...REPEAT_OFF, ...(on && { repeat: true, preset }) });
+          if (!on) return;
+          const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          requestAnimationFrame(() => repeatBlock.current?.scrollIntoView({ block: "nearest", behavior }));
+        }}
       />
     </label>
   );
   // A stored Diário or Entrada switched to Conta is not a conta fixa to convert.
   const fixable = onConvert && (transaction ?? draft).kind === "bill";
   const monthsField = (canRepeat || series) && (
-    <div className="flex flex-col gap-3">
+    <div ref={repeatBlock} className="flex flex-col gap-3">
       {canRepeat && !parcelado && repeatSwitch("transaction-repeat", Repeat, "Recorrente", draft.repeat)}
       {canRepeat && parcelado && (
         <>
@@ -756,21 +793,21 @@ const TransactionForm = ({
           {monthsField}
         </>
       )}
+      {transaction && onDelete && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive hover:text-destructive h-12 self-start text-base"
+          onClick={onDelete}
+        >
+          <Trash2 aria-hidden />
+          {series ? "Excluir da Série..." : "Excluir lançamento"}
+        </Button>
+      )}
 
       <ResponsiveSheetFooter>
         {keypad && <AmountKeypad value={draft.amount} onValueChange={(value) => set({ amount: value })} />}
         <div className={cn("flex flex-wrap items-center gap-3", series && "lg:gap-1")}>
-          {series && onDelete && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive hover:text-destructive mr-auto h-12 text-base lg:h-10 lg:gap-1.5 lg:px-2 lg:text-sm"
-              onClick={onDelete}
-            >
-              <Trash2 aria-hidden />
-              Excluir da Série...
-            </Button>
-          )}
           {isLg && (
             <Button
               type="button"
@@ -802,7 +839,7 @@ type TransactionSheetProps = {
   initialCategory?: Schemas["Category"];
   initialDate?: string;
   hint?: string;
-  /** Excluir da Série... closes the sheet and calls it; absent, not offered. */
+  /** Excluir lançamento / Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
   /** The bill sheet that Transformar em conta opens; absent, it is not offered. */
   billSheet?: (props: {
@@ -832,13 +869,31 @@ export const TransactionSheet = ({
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
+  const remove = useDeleteTransaction();
+  const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
   let title = "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
 
-  const save = (fields: NewTransaction, scope?: Scope, moving = false) => {
+  const savedAgain = (created: Transaction) =>
+    toast.success(`Guardado de novo: ${formatMoney(created.amount, currency)} em ${created.category.name} hoje.`, {
+      duration: 8000,
+      action: {
+        label: "Desfazer",
+        onClick: () =>
+          remove.mutate(
+            { id: created.id },
+            {
+              onSuccess: () => toast("Depósito desfeito"),
+              onError: () => toast.error("Não foi possível desfazer. Exclua pela lista."),
+            },
+          ),
+      },
+    });
+
+  const save = (fields: NewTransaction, scope?: Scope, moving = false, cofrinhoMonth?: Transaction[]) => {
     onOpenChange(false);
     const every = transaction?.series?.every ?? "month";
     const done = (fallback: string) => {
@@ -846,7 +901,16 @@ export const TransactionSheet = ({
         return toast.success(`${fields.installments - (fields.first_installment ?? 1) + 1} lançamentos criados`);
       toast.success(fields.repeat_months ? `${fields.repeat_months} lançamentos criados` : fallback);
     };
-    if (!transaction) return create.mutate(fields, { onSuccess: () => done("Lançado"), onError: failed });
+    if (!transaction)
+      return create.mutate(fields, {
+        onSuccess: (created) => {
+          rememberCategory(fields);
+          const single = !fields.installments && !fields.repeat_months;
+          if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
+          done("Lançado");
+        },
+        onError: failed,
+      });
     const { category: _category, ...patch } = fields;
     update.mutate(
       { id: transaction.id, scope, ...patch },
@@ -900,7 +964,10 @@ export const TransactionSheet = ({
         const { category: _category, ...patch } = source;
         await update.mutateAsync({ id: transaction.id, ...patch });
         transactionId = transaction.id;
-      } else transactionId = (await create.mutateAsync(source)).id;
+      } else {
+        transactionId = (await create.mutateAsync(source)).id;
+        rememberCategory(source);
+      }
     } catch {
       return failed();
     }

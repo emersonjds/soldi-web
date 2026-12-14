@@ -104,7 +104,7 @@ export const ResponsiveSheet = ({
         showCloseButton={false}
         onEscapeKeyDown={escapeBack}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="mx-auto max-h-[92dvh] max-w-lg [scrollbar-width:none] gap-6 overflow-y-auto rounded-t-3xl px-4 pt-6 pb-(--sheet-pb) [--sheet-pb:calc(1.5rem+env(safe-area-inset-bottom))] has-data-[slot=responsive-sheet-footer]:scroll-pb-[calc(var(--sheet-pb)+7.5rem)] has-data-[slot=responsive-sheet-footer]:pb-0 [&::-webkit-scrollbar]:hidden"
+        className="mx-auto max-h-[92dvh] max-w-lg [scrollbar-width:none] gap-6 overflow-y-auto rounded-t-3xl px-4 pt-6 pb-(--sheet-pb) [--sheet-pb:calc(1.5rem+env(safe-area-inset-bottom))] has-data-[slot=responsive-sheet-footer]:scroll-pb-[calc(var(--sheet-pb)+7.5rem)] has-data-[slot=amount-keypad]:scroll-pb-[calc(var(--sheet-pb)+23.5rem)]! has-data-[slot=responsive-sheet-footer]:pb-0 [&::-webkit-scrollbar]:hidden"
       >
         {eyebrow}
         <SheetTitle className={heading}>{title}</SheetTitle>

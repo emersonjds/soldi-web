@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import {
   CATEGORIES,
   COMIDA,
   EXTRA,
+  LUZ,
   MERCADO,
   problem,
   RESERVA,
@@ -20,6 +21,7 @@ import {
   SETTINGS,
   stubApi,
   TRANSACTIONS,
+  VIAGEM,
   WITH_COFRINHOS,
 } from "@/test/stub-api";
 
@@ -232,6 +234,51 @@ describe("TransactionSheet", () => {
     });
   });
 
+  it("preselects each tab's last category used on a create, Entrada and Conta keeping their own", async () => {
+    localStorage.setItem("soldi:last-category:income", EXTRA.id);
+    localStorage.setItem("soldi:last-category:bill", LUZ.id);
+    const { sent } = setup();
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Mercado" }));
+    await userEvent.type(screen.getByLabelText(/^Valor d/), "1000");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+    expect(await sent("POST")).toMatchObject({ category_id: MERCADO.id });
+    cleanup();
+    setup();
+
+    expect(await screen.findByRole("radio", { name: "Mercado" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("radio", { name: "Entrada" }));
+    expect(await screen.findByRole("radio", { name: "Extra" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
+    expect(await screen.findByRole("radio", { name: "Luz" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("falls back to the first category when the last one used is gone", async () => {
+    localStorage.setItem("soldi:last-category:daily", "c1000000-0000-4000-8000-000000000099");
+    setup();
+
+    expect(await screen.findByRole("radio", { name: "Comida fora" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("scrolls the Recorrente block into view on the next frame, instantly under reduced motion", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    setup();
+
+    await userEvent.click(await screen.findByRole("switch", { name: "Recorrente" }));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" }));
+    expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByLabelText("Frequência"));
+
+    const base = window.matchMedia("");
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      ...base,
+      media: query,
+      matches: query === "(prefers-reduced-motion: reduce)",
+    }));
+    await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
+    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ block: "nearest", behavior: "auto" }));
+  });
+
   it("opens as a Saída in the given cofrinho, labelled under Economia", async () => {
     const { sent } = setup(
       { initialKind: "bill", initialCategory: RESERVA },
@@ -244,6 +291,68 @@ describe("TransactionSheet", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
 
     expect(await sent("POST")).toMatchObject({ amount: "200.00", kind: "bill", category_id: RESERVA.id });
+  });
+
+  describe("a cofrinho deposit like one already made today (SOL-198)", () => {
+    const EARLIER: Schemas["Transaction"] = {
+      id: "t1000000-0000-4000-8000-0000000000d1",
+      date: "2026-11-05",
+      amount: "50.00",
+      kind: "bill",
+      category: VIAGEM,
+      note: null,
+    };
+    const CREATED = { ...EARLIER, id: "t1000000-0000-4000-8000-0000000000d2" };
+
+    const deposit = async (month: Schemas["Transaction"][], deleteReply = { status: 204 }) => {
+      const result = setup(
+        { initialKind: "bill", initialCategory: VIAGEM },
+        {
+          "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
+          "GET /api/transactions": { status: 200, body: month },
+          "POST /api/transactions": { status: 201, body: CREATED },
+          [`DELETE /api/transactions/${CREATED.id}`]: deleteReply,
+        },
+      );
+      expect(await screen.findByRole("radio", { name: "Economia › Viagem" })).toHaveAttribute("aria-checked", "true");
+      await waitFor(() =>
+        expect(result.requests.some((request) => request.url.includes("/api/transactions"))).toBe(true),
+      );
+      await userEvent.keyboard("50,00");
+      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      return result;
+    };
+
+    it("says it was saved again and Desfazer deletes the new entry", async () => {
+      const { requests } = await deposit([EARLIER]);
+
+      expect(await screen.findByText("Guardado de novo: R$ 50,00 em Viagem hoje.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+
+      await waitFor(() =>
+        expect(
+          requests.some(
+            (request) => request.method === "DELETE" && request.url.endsWith(`/api/transactions/${CREATED.id}`),
+          ),
+        ).toBe(true),
+      );
+      expect(await screen.findByText("Depósito desfeito")).toBeInTheDocument();
+    });
+
+    it("asks to delete from the list when Desfazer fails", async () => {
+      await deposit([EARLIER], { status: 500 });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+      expect(await screen.findByText("Não foi possível desfazer. Exclua pela lista.")).toBeInTheDocument();
+    });
+
+    it("says Lançado with no Desfazer for the first deposit", async () => {
+      await deposit([{ ...EARLIER, amount: "50.01" }]);
+
+      expect(await screen.findByText("Lançado")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
   });
 
   it("takes any date from the date input", async () => {
@@ -1001,7 +1110,8 @@ describe("TransactionSheet", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Este e os próximos" }));
     expect(screen.getByText("Novo valor monetário aplicado a partir desta cobrança.")).toBeInTheDocument();
     const footer = screen.getByRole("button", { name: "Salvar Alterações na Série" }).closest(FOOTER) as HTMLElement;
-    expect(footer).toHaveTextContent(/^Excluir da Série\.\.\.CancelarSalvar Alterações na Série$/);
+    expect(footer).toHaveTextContent(/^CancelarSalvar Alterações na Série$/);
+    follows(note, screen.getByRole("button", { name: "Excluir da Série..." }));
     await userEvent.click(screen.getByRole("button", { name: "Salvar Alterações na Série" }));
 
     await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
@@ -1021,6 +1131,15 @@ describe("TransactionSheet", () => {
     const { onOpenChange } = setup({ transaction: MEMBER, onDelete });
 
     await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("closes and hands Excluir lançamento to the host for a single entry", async () => {
+    const onDelete = vi.fn();
+    const { onOpenChange } = setup({ transaction: ALUGUEL_ROW, onDelete });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onDelete).toHaveBeenCalledOnce();
   });

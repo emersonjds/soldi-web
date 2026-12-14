@@ -58,11 +58,10 @@ test.describe("on a touch screen", () => {
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Pular por agora" }).click();
     await page.getByRole("button", { name: "Ver meu mês" }).click();
-    await page.getByRole("button", { name: "Pular" }).click();
-    await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+    await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
     await seed(page);
-    for (const path of ["/mes", "/para-onde-vai", "/economia", "/ajustes"]) {
+    for (const path of ["/mes", "/para-onde-vai", "/economia", "/ajustes/termometro"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await expect
@@ -102,8 +101,7 @@ test("the shell follows Stitch from 375 to 1440: app bar and tab bar on mobile, 
   await page.getByRole("button", { name: "Pular por agora" }).click();
   const today = page.waitForResponse((response) => /\/api\/months\/\d{4}-\d{2}$/.test(response.url()));
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
   await today;
 
   const bar = page.getByRole("banner");
@@ -147,7 +145,7 @@ test("the shell follows Stitch from 375 to 1440: app bar and tab bar on mobile, 
     await expect(pill).toBeVisible();
     const tier = await pill.getAttribute("aria-label");
     await expect(bar.getByRole("button", { name: "Lançar" })).toBeVisible();
-    await expect(bar.getByRole("link", { name: "Minha conta", exact: true })).toHaveAttribute("href", "/ajustes#conta");
+    await expect(bar.getByRole("link", { name: "Minha conta", exact: true })).toHaveAttribute("href", "/ajustes/conta");
     await expect(tabs).toBeHidden();
     await expectNoClipped(page);
 

@@ -17,8 +17,7 @@ test("a cofrinho fills from a Saída in Economia and empties with a resgate", as
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   await nav.getByRole("link", { name: "Economia" }).click();
@@ -119,8 +118,7 @@ test("Economia do ano lists each month's saving and opens it on Mês, unclipped 
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Pular por agora" }).click();
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await page.getByRole("button", { name: "Pular" }).click();
-  await page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
 
   const today = serverToday();
   const monthBefore = (yearMonth: string) => {
@@ -204,4 +202,47 @@ test("Economia do ano lists each month's saving and opens it on Mês, unclipped 
   await last.click();
   await expect(page).toHaveURL(new RegExp(`/mes\\?m=${previous}$`));
   await expect(page.getByRole("group", { name: "Mês" }).first()).toContainText(name(previous).replace(" de ", " "));
+});
+
+test("Desfazer on a repeated deposit leaves one R$ 50 in the cofrinho (SOL-198)", async ({ page, request }) => {
+  await requireServer(request);
+  test.setTimeout(90_000);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/criar-conta");
+  await page.getByLabel("E-mail").fill(`e2e-duplicate-${Date.now()}@example.com`);
+  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Saldo de hoje").fill("1.000,00");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await page.getByRole("button", { name: "Ver meu mês" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Economia" }).click();
+  await page.getByRole("button", { name: "Começar objetivo" }).click();
+  const create = page.getByRole("dialog", { name: "Novo cofrinho" });
+  await create.getByLabel("Nome").fill("Reserva");
+  await create.getByLabel("Meta").fill("1.000,00");
+  await create.getByRole("button", { name: "Criar" }).click();
+  await expect(page.getByText("Cofrinho criado")).toBeVisible();
+
+  const reserva = page.getByRole("region", { name: "Reserva", exact: true });
+  const lancar = page.getByRole("dialog", { name: "Lançar" });
+  await reserva.getByRole("button", { name: "Guardar primeiro valor em Reserva", exact: true }).click();
+  await lancar.getByLabel("Valor").fill("50,00");
+  await lancar.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Lançado", { exact: true })).toBeVisible();
+  await expect(reserva).toContainText("R$ 50,00 de R$ 1.000,00");
+
+  await reserva.getByRole("button", { name: "Guardar em Reserva", exact: true }).click();
+  await lancar.getByLabel("Valor").fill("50,00");
+  await lancar.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Guardado de novo: R$ 50,00 em Reserva hoje.")).toBeVisible();
+  await expect(reserva).toContainText("R$ 100,00 de R$ 1.000,00");
+
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+  await expect(page.getByText("Depósito desfeito")).toBeVisible();
+  await expect(reserva).toContainText("R$ 50,00 de R$ 1.000,00");
 });
