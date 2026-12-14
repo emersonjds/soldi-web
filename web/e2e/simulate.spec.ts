@@ -18,7 +18,8 @@ test("Lançar a Conta Parcelado 3x pays this month's parcela and leaves the next
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-simulate-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("1.000,00");
@@ -70,7 +71,8 @@ test("Posso comprar isso? from the sidebar: 6× R$ 12.000,00 names the red month
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-posso-comprar-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("12.345,67");
@@ -128,7 +130,8 @@ test("Histórico keeps a simulation in this browser, restores it and leaves with
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-historico-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("12.345,67");

@@ -50,7 +50,8 @@ test.describe("on a touch screen", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/criar-conta");
     await page.getByLabel("E-mail").fill(`e2e-shell-${Date.now()}@example.com`);
-    await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+    await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+    await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
     await page.getByRole("button", { name: "Criar conta" }).click();
 
     await page.getByRole("button", { name: "Continuar" }).click();
@@ -93,7 +94,8 @@ test("the shell follows Stitch from 375 to 1440: app bar and tab bar on mobile, 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-shell-bar-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Saldo de hoje").fill("12.345,67");
