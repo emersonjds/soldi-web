@@ -6,7 +6,12 @@ import { Wordmark } from "@/shared/ui/wordmark";
 
 import { LandingCta } from "./landing-cta";
 
-const SECTIONS = [{ href: "#como-funciona", label: "Como funciona" }];
+const SECTIONS = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#codigo-aberto", label: "Código aberto" },
+  { href: "#perguntas", label: "Perguntas" },
+];
 
 export const LandingHeader = () => (
   <header className="border-border border-b">

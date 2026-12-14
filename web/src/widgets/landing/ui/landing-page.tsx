@@ -1,6 +1,12 @@
+import { Faq } from "./faq";
+import { Features } from "./features";
+import { FinalCta } from "./final-cta";
 import { HowItWorks } from "./how-it-works";
+import { JsonLd } from "./json-ld";
+import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
+import { OpenSource } from "./open-source";
 
 export const LandingPage = () => (
   <>
@@ -14,6 +20,12 @@ export const LandingPage = () => (
     <main id="conteudo">
       <LandingHero />
       <HowItWorks />
+      <Features />
+      <OpenSource />
+      <FinalCta />
+      <Faq />
     </main>
+    <LandingFooter />
+    <JsonLd />
   </>
 );
