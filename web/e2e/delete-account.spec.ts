@@ -7,7 +7,8 @@ const PASSWORD = "uma-senha-bem-longa";
 const signUp = async (page: Page, email: string) => {
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirmar senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
 };
 
@@ -37,7 +38,7 @@ test("a user deletes the account, cannot sign in with it and can sign up again w
   await expect(page.getByText("Sua conta foi excluída.")).toBeVisible();
 
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("E-mail ou senha incorretos")).toBeVisible();
 

@@ -8,7 +8,8 @@ test("a new user picks Euro right after sign-up and sees the month in euros", as
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/criar-conta");
   await page.getByLabel("E-mail").fill(`e2e-currency-${Date.now()}@example.com`);
-  await page.getByLabel("Senha").fill("uma-senha-bem-longa");
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await expect(page.getByRole("heading", { name: "Qual moeda você usa?" })).toBeVisible();
