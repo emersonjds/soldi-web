@@ -180,3 +180,24 @@ test("the GitHub cards open the three public repos and the footer has no privacy
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(2);
 });
+
+test("the 3D hero scene loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({
+  page,
+}) => {
+  const canvas = page.locator("#topo canvas");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(canvas).toHaveCount(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(canvas).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(canvas).toHaveCount(0);
+});

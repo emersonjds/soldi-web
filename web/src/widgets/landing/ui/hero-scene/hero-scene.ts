@@ -42,13 +42,13 @@ const createSpheres = (): Sphere[] =>
   Array.from({ length: SPHERE_COUNT }, (_, index) => {
     const along = (index + Math.random()) / SPHERE_COUNT;
     return {
-      from: { x: random(-0.3, 1.2), y: random(-1.3, 1.3), z: random(-5, 2) },
+      from: { x: random(0, 1.2), y: random(-1.3, 1.3), z: random(-5, 2) },
       to: {
         x: 0.08 + along * 0.84 + random(-0.04, 0.04),
-        y: -0.72 + 1.42 * along ** 1.7 + random(-0.06, 0.06),
+        y: -0.92 + 1.8 * along ** 2.2 + random(-0.05, 0.05),
         z: random(-0.8, 0.8),
       },
-      size: random(0.07, 0.15) * (1 + along * 0.6),
+      size: random(0.06, 0.12) * (1 + along * 0.6),
       phase: Math.random() * Math.PI * 2,
       tone: TONES[index % TONES.length] ?? BRAND,
       green: smoothstep(0.62, 0.9, along),
@@ -76,9 +76,9 @@ export const mountHeroScene = (container: HTMLElement) => {
   const geometry = new IcosahedronGeometry(1, 2);
   const material = new MeshLambertMaterial();
   const field = new InstancedMesh(geometry, material, SPHERE_COUNT);
-  const directional = new DirectionalLight(0xffffff, 1.1);
+  const directional = new DirectionalLight(0xffffff, 0.7);
   directional.position.set(3, 5, 6);
-  scene.add(field, new HemisphereLight(0xffffff, 0xe6f1ee, 2.2), directional);
+  scene.add(field, new HemisphereLight(0xffffff, 0xe6f1ee, 2.6), directional);
 
   const spheres = createSpheres();
   const placement = new Object3D();
@@ -106,13 +106,13 @@ export const mountHeroScene = (container: HTMLElement) => {
     const scroll = Math.min(window.scrollY / window.innerHeight, 1.5);
 
     spheres.forEach((sphere, index) => {
-      const delay = ((sphere.to.x + 0.3) / 1.3) * STAGGER_SECONDS;
+      const delay = sphere.to.x * STAGGER_SECONDS;
       const progress = easeOutCubic(clamp01((time - delay) / (FORM_SECONDS - STAGGER_SECONDS)));
       const float = Math.sin(time * 0.8 + sphere.phase) * 0.012;
       const x = sphere.from.x + (sphere.to.x - sphere.from.x) * progress + Math.cos(time * 0.6 + sphere.phase) * 0.006;
       const y = sphere.from.y + (sphere.to.y - sphere.from.y) * progress + float;
       placement.position.set(x * halfWidth, y * halfHeight, sphere.from.z + (sphere.to.z - sphere.from.z) * progress);
-      placement.scale.setScalar(sphere.size * halfHeight * (0.6 + 0.4 * progress));
+      placement.scale.setScalar(sphere.size * (0.6 + 0.4 * progress));
       placement.updateMatrix();
       field.setMatrixAt(index, placement.matrix);
       if (tinting) field.setColorAt(index, tint.copy(sphere.tone).lerp(BRAND, sphere.green * progress));
