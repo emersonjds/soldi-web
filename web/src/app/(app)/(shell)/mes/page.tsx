@@ -6,11 +6,13 @@ import { useSearchParams } from "next/navigation";
 
 import { flushSync } from "react-dom";
 
+import { Button } from "@/components/ui/button";
 import { causeOf, forecastAlert, topOutflows } from "@/entities/month/forecast-alert";
 import { useMonth } from "@/entities/month/month-query";
 import { activeEstimate, includesEstimate } from "@/entities/settings/daily-estimate";
 import { useSettings } from "@/entities/settings/settings-query";
 import { useTransactions } from "@/entities/transaction/transaction-queries";
+import { useMe, useTourSeen } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,48 @@ import { HeroSkeleton, MonthHero, ThermometerCard } from "@/widgets/month-overvi
 import { MonthsAhead } from "@/widgets/months-ahead/months-ahead";
 import { RedDayAlert } from "@/widgets/red-day-alert/red-day-alert";
 import { SpendingGlance } from "@/widgets/spending-glance/spending-glance";
+
+const FIRST_STEPS = [
+  "Entrada: o dinheiro que chega, como salário.",
+  "Conta e Diário: o que sai, fixo ou do dia a dia.",
+  "A projeção mostra como seu mês vai fechar.",
+];
+
+const FirstSteps = ({ onLaunch }: { onLaunch: () => void }) => {
+  const me = useMe();
+  const seen = useTourSeen();
+  if (me.data?.tour_seen !== false) return null;
+
+  return (
+    <section
+      aria-labelledby="primeiros-passos"
+      className="bg-card animate-in fade-in flex flex-col gap-3 rounded-2xl p-4 shadow-sm duration-200"
+    >
+      <h2 id="primeiros-passos" className="text-lg font-semibold">
+        Primeiros passos
+      </h2>
+      <ul className="text-muted-foreground flex flex-col gap-1">
+        {FIRST_STEPS.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="h-11 px-4 text-base"
+          onClick={() => {
+            seen.mutate();
+            onLaunch();
+          }}
+        >
+          Lançar primeiro gasto
+        </Button>
+        <Button variant="ghost" className="h-11 px-4 text-base" onClick={() => seen.mutate()}>
+          Entendi
+        </Button>
+      </div>
+    </section>
+  );
+};
 
 const MonthScreen = () => {
   const search = useSearchParams();
@@ -124,6 +168,15 @@ const MonthScreen = () => {
                 estimate={estimate}
                 switcher={<ShellMonthSwitcher pathname="/mes" tone="hero" />}
               />
+              <FirstSteps onLaunch={() => launch("daily")} />
+              {entries?.length === 0 && (
+                <div className="flex flex-col items-center gap-3 px-2 py-4 text-center">
+                  <p className="text-muted-foreground">Lance seu primeiro gasto para ver a projeção do mês.</p>
+                  <Button className="h-11 px-6 text-base" onClick={() => launch("daily")}>
+                    Lançar
+                  </Button>
+                </div>
+              )}
               <BillsOfMonth view={view.data} className="max-lg:order-1" />
             </>
           )}

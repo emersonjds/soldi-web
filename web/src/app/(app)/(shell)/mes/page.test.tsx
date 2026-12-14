@@ -51,15 +51,18 @@ const page = () => (
   </>
 );
 
-const open = (replies: Record<string, Reply> = {}, ui = page()) => {
-  const requests = signedIn({
-    "GET /api/months/2026-11": { status: 200, body: MONTH },
-    "GET /api/transactions": { status: 200, body: TRANSACTIONS },
-    "GET /api/categories": { status: 200, body: CATEGORIES },
-    "GET /api/reports/categories": { status: 200, body: REPORT },
-    "GET /api/cofrinhos": { status: 200, body: COFRINHOS },
-    ...replies,
-  });
+const open = (replies: Record<string, Reply> = {}, ui = page(), user = ANA) => {
+  const requests = signedIn(
+    {
+      "GET /api/months/2026-11": { status: 200, body: MONTH },
+      "GET /api/transactions": { status: 200, body: TRANSACTIONS },
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+      "GET /api/reports/categories": { status: 200, body: REPORT },
+      "GET /api/cofrinhos": { status: 200, body: COFRINHOS },
+      ...replies,
+    },
+    user,
+  );
   ({ client, rerender } = renderWithQuery(ui));
   return requests;
 };
@@ -428,6 +431,70 @@ describe("Mês", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Lançar entrada" }));
     expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
     expect(screen.queryByText("Comece pela sua primeira entrada do mês")).not.toBeInTheDocument();
+  });
+
+  describe("Primeiros passos (SOL-130)", () => {
+    const NO_TOUR = { ...ANA, tour_seen: false };
+    const TOUR_SEEN = { "POST /api/me/tour-seen": { status: 204 } };
+    const seen = (requests: Request[]) =>
+      requests.filter((request) => request.method === "POST" && request.url.endsWith("/api/me/tour-seen"));
+    const card = () => screen.findByRole("region", { name: "Primeiros passos" });
+
+    it("shows the card under the hero until Entendi, which marks the tour seen once", async () => {
+      const requests = open(TOUR_SEEN, page(), NO_TOUR);
+
+      const steps = await card();
+      expect(within(steps).getByText("Entrada: o dinheiro que chega, como salário.")).toBeInTheDocument();
+      expect(within(steps).getByText("Conta e Diário: o que sai, fixo ou do dia a dia.")).toBeInTheDocument();
+      expect(within(steps).getByText("A projeção mostra como seu mês vai fechar.")).toBeInTheDocument();
+      await userEvent.click(within(steps).getByRole("button", { name: "Entendi" }));
+
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+      await waitFor(() => expect(seen(requests)).toHaveLength(1));
+    });
+
+    it("hides the card even when saving fails", async () => {
+      open({ "POST /api/me/tour-seen": { status: 500, body: problem(500, "Falhou.") } }, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Entendi" }));
+
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+    });
+
+    it("opens Lançar on Diário from Lançar primeiro gasto and marks the tour seen", async () => {
+      const requests = open(TOUR_SEEN, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Lançar primeiro gasto" }));
+
+      expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
+      await waitFor(() => expect(seen(requests)).toHaveLength(1));
+    });
+
+    it("is absent once the tour was seen", async () => {
+      open();
+
+      expect(await screen.findByRole("region", { name: "Saldo hoje" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Primeiros passos" })).not.toBeInTheDocument();
+    });
+
+    it("asks for the first entry on an empty month, after the card is gone, and opens Lançar on Diário", async () => {
+      open({ ...TOUR_SEEN, "GET /api/transactions": { status: 200, body: [] } }, page(), NO_TOUR);
+
+      await userEvent.click(within(await card()).getByRole("button", { name: "Entendi" }));
+
+      expect(await screen.findByText("Lance seu primeiro gasto para ver a projeção do mês.")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Lançar", exact: true }));
+      expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
+    });
+
+    it("says nothing about the first entry once the month has one", async () => {
+      open();
+
+      expect(await screen.findByRole("region", { name: "Lançamentos" })).toBeInTheDocument();
+      expect(screen.queryByText("Lance seu primeiro gasto para ver a projeção do mês.")).not.toBeInTheDocument();
+    });
   });
 
   it("flows the hero, Contas a pagar and Lançamentos in one stack and the rail in another, with no pinned rows", async () => {
