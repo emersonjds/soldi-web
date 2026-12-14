@@ -34,7 +34,7 @@ export const CategoryMarquee = () => {
   return (
     <section
       aria-label="Categorias do Soldi"
-      className="marquee flex overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]"
+      className="marquee flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] py-4"
     >
       <Track duplicate={false} />
       <Track duplicate />

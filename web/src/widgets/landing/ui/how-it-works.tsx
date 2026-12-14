@@ -2,6 +2,8 @@
 
 import { IncomeIllustration, LedgerIllustration, ProjectionIllustration } from "@/shared/ui/illustrations";
 
+import { revealIndex } from "../lib/reveal-index";
+
 const STEPS = [
   {
     title: "Lance o que entra e o que sai",
@@ -33,6 +35,7 @@ export const HowItWorks = () => (
         {STEPS.map(({ title, text, Illustration }, index) => (
           <li
             key={title}
+            style={revealIndex(index)}
             className="reveal-up border-brand-soft flex flex-col gap-4 border-l-2 pl-6 lg:border-t-2 lg:border-l-0 lg:pt-6 lg:pl-0"
           >
             <span

@@ -1,3 +1,4 @@
+import { CategoryMarquee } from "./category-marquee";
 import { Faq } from "./faq";
 import { Features } from "./features";
 import { FinalCta } from "./final-cta";
@@ -16,10 +17,12 @@ export const LandingPage = () => (
     >
       Pular para o conteúdo
     </a>
+    <div aria-hidden className="scroll-progress bg-brand fixed inset-x-0 top-0 z-50 h-0.5" />
     <LandingHeader />
     <main id="conteudo">
       <LandingHero />
       <HowItWorks />
+      <CategoryMarquee />
       <Features />
       <OpenSource />
       <FinalCta />
