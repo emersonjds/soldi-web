@@ -11,6 +11,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { meQuery } from "@/entities/user/session";
+import { markSignedIn } from "@/entities/user/signed-in";
 import { ApiError, api, dataOrThrow, hasStatus } from "@/shared/api/client";
 import { BrandButton } from "@/shared/ui/brand-button";
 
@@ -47,6 +48,7 @@ export const SignUpForm = () => {
   const signUp = useMutation({
     mutationFn: async (body: SignUp) => dataOrThrow(await api.POST("/api/auth/sign-up", { body })),
     onSuccess: (user) => {
+      markSignedIn();
       queryClient.setQueryData(meQuery.queryKey, user);
       router.replace("/onboarding");
     },
