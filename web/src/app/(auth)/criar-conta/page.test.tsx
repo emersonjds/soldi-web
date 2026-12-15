@@ -59,6 +59,7 @@ describe("Criar conta", () => {
     await fillAndSubmit("ana@example.com", "segredo123");
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/onboarding"));
+    expect(localStorage.getItem("soldi-signed-in")).not.toBeNull();
     const signUp = requests.find((request) => request.method === "POST");
     expect(await signUp?.json()).toEqual({ email: "ana@example.com", password: "segredo123" });
   });
