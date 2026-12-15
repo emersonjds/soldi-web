@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.89.0
+
+- The landing page hero shows a quiet dot map of Brazil on desktops in place of the 3D spheres, and the three.js library is gone from the app (SOL-249).
+- The landing page no longer presents Soldi as open source or links to GitHub, and the hero drops the "Seus dados são seus." line.
+- New Open Graph image from the current hero.
+
 ## 0.88.1
 
 - The landing page always shows the Soldi palette. A visitor who had picked another palette in the app got a dark hero with unreadable buttons and amounts (SOL-249).

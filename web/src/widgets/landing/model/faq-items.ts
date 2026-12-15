@@ -1,7 +1,7 @@
 export const FAQ_ITEMS = [
   {
     question: "O Soldi é mesmo de graça?",
-    answer: "Sim. Não existe plano pago nem anúncio. O projeto é mantido como código aberto.",
+    answer: "Sim. Não existe plano pago nem anúncio.",
   },
   {
     question: "Quais dispositivos posso usar?",
@@ -20,10 +20,6 @@ export const FAQ_ITEMS = [
   {
     question: "Posso controlar cartões de crédito?",
     answer: "Pode. Cadastre o cartão, acompanhe a fatura e o Soldi inclui o que vence na projeção do mês.",
-  },
-  {
-    question: "Posso ver ou rodar o código?",
-    answer: "Pode. O código do site, da API e do aplicativo está no GitHub. Os links estão na seção Código aberto.",
   },
   {
     question: "Como apago minha conta?",
