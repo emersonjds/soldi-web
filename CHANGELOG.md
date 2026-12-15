@@ -7,6 +7,13 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.94.0
+
+- The landing's dot map and background glows use the honey, peach and mint of the Soldi logo, and the footer sits on a light neutral so the logo leads (SOL-267).
+- Entrar, Criar conta and the password and e-mail pages always open in the official green palette; the colours picked in Ajustes > Cores apply inside the app (SOL-267).
+- The Planilha tells Folga and Confortável apart: Folga in a deeper teal, Confortável in a light olive (SOL-265).
+- The category strip on the landing loops without a gap on wide screens, up to 4K (SOL-266).
+
 ## 0.93.0
 
 - The landing page features show six real Soldi screens from a demo account, in light device frames, in AVIF and WebP and loaded only when scrolled into view (SOL-264).
