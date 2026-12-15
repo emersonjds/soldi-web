@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import SiteLayout from "./(site)/layout";
 import RootLayout, { viewport } from "./layout";
 import { readFileSync } from "node:fs";
 
@@ -16,7 +17,7 @@ const stylesheet = (path: string) => readFileSync(new URL(path, import.meta.url)
 
 describe("tab bar space", () => {
   it("lifts toasts above the mobile tab bar by the preset's --tabbar-space, safe area included", () => {
-    const markup = renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>);
+    const markup = renderToStaticMarkup(<SiteLayout>conteúdo</SiteLayout>);
 
     expect(markup).toContain("var(--tabbar-space)");
     expect(stylesheet("../styles/presets/soldi.css")).toMatch(
@@ -31,7 +32,7 @@ describe("phones with a home indicator", () => {
   });
 
   it("lifts toasts above the tab bar up to 1023px too, where sonner leaves its mobile offset at 600px", () => {
-    const markup = renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>);
+    const markup = renderToStaticMarkup(<SiteLayout>conteúdo</SiteLayout>);
 
     expect(markup).toContain("&quot;offset&quot;:{&quot;bottom&quot;:&quot;var(--toast-bottom)&quot;}");
     const preset = stylesheet("../styles/presets/soldi.css");
