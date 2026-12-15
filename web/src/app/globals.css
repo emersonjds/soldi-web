@@ -277,13 +277,13 @@
 .hero-ambient > span:nth-child(1) {
   top: -12rem;
   left: -10rem;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--cat-1) 28%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--logo-1) 40%, transparent), transparent);
 }
 
 .hero-ambient > span:nth-child(2) {
   top: 20%;
   right: -12rem;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--cat-21) 24%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--logo-2) 34%, transparent), transparent);
   animation-duration: 22s;
   animation-direction: alternate-reverse;
 }
@@ -291,7 +291,7 @@
 .hero-ambient > span:nth-child(3) {
   bottom: -16rem;
   left: 30%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--cat-13) 22%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--logo-3) 30%, transparent), transparent);
   animation-duration: 26s;
 }
 
