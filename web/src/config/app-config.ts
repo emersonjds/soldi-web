@@ -7,6 +7,6 @@ export const APP_CONFIG = {
   meta: {
     title: "Soldi",
     description:
-      "Seu mês no verde: Soldi é de graça pra sempre. Cuide melhor do seu dinheiro e saiba com antecedência o que entra e o que sai.",
+      "App de finanças grátis e sem anúncios para o planejamento do mês: veja o que entra e o que sai e saiba antes se o mês fecha no verde.",
   },
 };
