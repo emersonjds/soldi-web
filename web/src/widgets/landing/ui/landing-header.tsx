@@ -15,10 +15,7 @@ const SECTIONS = [
 export const LandingHeader = () => (
   <header className="border-border border-b">
     <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-      <Link
-        href="/"
-        className="focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-3"
-      >
+      <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
         <Wordmark />
       </Link>
       <nav aria-label="Principal" className="hidden lg:ml-auto lg:block">
