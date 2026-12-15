@@ -104,9 +104,9 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     expect(app).toMatchObject({
       name: "Soldi",
       applicationCategory: "FinanceApplication",
-      operatingSystem: "Web",
+      operatingSystem: "Web, iOS, Android",
       inLanguage: "pt-BR",
-      url: "https://getsoldi.app",
+      url: "https://getsoldi.app/",
       offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
     });
 

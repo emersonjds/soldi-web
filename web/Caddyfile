@@ -23,6 +23,8 @@
 
 	import page_headers
 	header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
+	# Go's MIME table has no .webmanifest; file_server keeps a Content-Type already set.
+	header /manifest.webmanifest Content-Type application/manifest+json
 
 	@api expression path('/api', '/api/*') || !method('GET', 'HEAD')
 	handle @api {
