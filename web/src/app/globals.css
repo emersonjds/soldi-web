@@ -338,6 +338,27 @@
   }
 }
 
+.landing :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* The hero blobs tint the background under the eyebrow; plain brand drops near 4.5:1 there. */
+.landing-eyebrow {
+  color: color-mix(in oklab, var(--brand) 75%, black);
+}
+
+@media (prefers-contrast: more) {
+  .landing {
+    --muted-foreground: var(--foreground);
+    --border: color-mix(in oklab, var(--foreground) 60%, transparent);
+  }
+
+  .landing .hero-ambient {
+    display: none;
+  }
+}
+
 /* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
 These serve as the fallback; there is no separate default.css file. */
 :root {

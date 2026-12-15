@@ -24,7 +24,7 @@ export const Features = () => (
   <section id="recursos" aria-labelledby="recursos-titulo" className="landing-offscreen">
     <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6 sm:py-24">
       <div className="flex flex-col gap-3">
-        <p className="text-brand text-sm font-semibold">Recursos</p>
+        <p className="landing-eyebrow text-sm font-semibold">Recursos</p>
         <h2 id="recursos-titulo" className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
           Tudo para o seu dinheiro, em um lugar
         </h2>

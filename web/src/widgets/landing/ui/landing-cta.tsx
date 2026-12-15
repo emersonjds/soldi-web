@@ -33,7 +33,9 @@ export const LandingCta = ({ children, className }: { children: ReactNode; class
 
   return (
     <BrandButton asChild className={cn("h-12", className)}>
-      <Link href={appEntryHref(user)}>Abrir o Soldi</Link>
+      <Link href={appEntryHref(user)} prefetch={false}>
+        Abrir o Soldi
+      </Link>
     </BrandButton>
   );
 };

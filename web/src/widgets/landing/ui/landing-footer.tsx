@@ -56,12 +56,12 @@ export const LandingFooter = () => (
             <LandingCta className="w-auto px-5">
               <ul>
                 <li>
-                  <Link href="/entrar" className={LINK}>
+                  <Link href="/entrar" prefetch={false} className={LINK}>
                     Entrar
                   </Link>
                 </li>
                 <li>
-                  <Link href="/criar-conta" className={LINK}>
+                  <Link href="/criar-conta" prefetch={false} className={LINK}>
                     Começar grátis
                   </Link>
                 </li>
