@@ -336,7 +336,7 @@ test("the marquee pauses on focus within and its copy track is hidden from assis
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const marquee = page.locator(".marquee");
-  await expect(marquee.locator("[aria-hidden=true][inert]")).toHaveCount(1);
+  await expect(marquee.locator("[aria-hidden=true][inert]")).toHaveCount(3);
 
   const playStates = await marquee.evaluate((element) => {
     element.setAttribute("tabindex", "-1");
@@ -403,3 +403,25 @@ for (const width of [375, 1024, 1280, 1440]) {
     await expectNoClipped(page);
   });
 }
+
+test("the category marquee leaves no empty gap on a 4K screen at any point of the loop (SOL-266)", async ({ page }) => {
+  await page.setViewportSize({ width: 3840, height: 900 });
+  await page.goto("/");
+
+  const worstGap = await page.locator(".marquee").evaluate((marquee) => {
+    const tracks = [...marquee.querySelectorAll<HTMLElement>(".marquee-track")];
+    let worst = 0;
+    for (let sample = 0; sample <= 24; sample++) {
+      for (const track of tracks) {
+        for (const animation of track.getAnimations()) {
+          animation.currentTime = (Number(animation.effect?.getTiming().duration) * sample) / 24 - 1;
+        }
+      }
+      const filledTo = Math.max(...tracks.map((track) => track.getBoundingClientRect().right));
+      worst = Math.max(worst, marquee.getBoundingClientRect().right - filledTo);
+    }
+    return worst;
+  });
+
+  expect(worstGap).toBeLessThanOrEqual(0);
+});
