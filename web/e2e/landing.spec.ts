@@ -47,6 +47,21 @@ for (const width of [375, 1024, 1280, 1440]) {
   });
 }
 
+test("a palette picked in the app never reaches the landing (SOL-249)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("soldi-palette", "violeta"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  await expect(page.locator("html")).not.toHaveAttribute("data-palette");
+  const hero = page.locator("#topo");
+  expect(await hero.evaluate((section) => getComputedStyle(section).backgroundColor)).toBe("rgb(255, 255, 255)");
+  const [text, background] = await hero
+    .getByRole("link", { name: "Entrar", exact: true })
+    .evaluate((link) => [getComputedStyle(link).color, getComputedStyle(link).backgroundColor]);
+  expect(text).not.toBe(background);
+  await expect(hero.locator("figure").getByText("R$ 1.248,90", { exact: true }).first()).toBeVisible();
+});
+
 test("every link and button in view at 375 is at least 44 px tall (SOL-249)", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
@@ -181,7 +196,7 @@ test("the GitHub cards open the three public repos and the footer has no privacy
   expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(2);
 });
 
-test("the 3D hero scene loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({
+test("the dot map of Brazil loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({
   page,
 }) => {
   const canvas = page.locator("#topo canvas");
