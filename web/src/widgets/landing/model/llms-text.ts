@@ -4,10 +4,10 @@ import { FAQ_ITEMS } from "./faq-items";
 import { FEATURE_ITEMS } from "./feature-items";
 
 const SUMMARY =
-  "> Soldi é um app de gestão financeira pessoal, grátis para sempre e sem anúncios. Mostra com antecedência o que entra e o que sai e projeta, com o termômetro, se o mês fecha no verde, no amarelo ou no vermelho.";
+  "> Soldi é um app de gestão financeira pessoal, gratuito e sem anúncios. Mostra com antecedência o que entra e o que sai e projeta, com o termômetro, se o mês fecha no verde, no amarelo ou no vermelho.";
 
 const FACTS = [
-  "Preço: grátis, sem plano pago e sem anúncios.",
+  "Preço: gratuito hoje, sem anúncios.",
   "Plataformas: no navegador do celular ou do computador, em getsoldi.app. Apps iOS e Android em breve.",
   "Não conecta ao banco: você lança os valores e o Soldi projeta o mês.",
   "Feito no Brasil.",
