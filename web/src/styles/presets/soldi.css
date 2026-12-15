@@ -70,12 +70,12 @@ value: soldi
   --tier-yellow: #d9a93a;
   --tier-yellow-soft: #fbf3dc;
   --tier-yellow-foreground: #7a5a12;
-  --tier-light-green: #6fae7f;
-  --tier-light-green-soft: #eaf4ec;
-  --tier-light-green-foreground: #2f6b3f;
+  --tier-light-green: #8fb84a;
+  --tier-light-green-soft: #f2f8e1;
+  --tier-light-green-foreground: #4a6a12;
   --tier-green: #357a6d;
-  --tier-green-soft: #e6f1ee;
-  --tier-green-foreground: #2c6a5e;
+  --tier-green-soft: #cfe7de;
+  --tier-green-foreground: #1d5246;
 
   /* Category circles, white icon on top. */
   --cat-1: #ae8e44;
