@@ -26,7 +26,7 @@ const FooterColumn = ({ title, index, children }: { title: string; index: number
 );
 
 export const LandingFooter = () => (
-  <footer className="bg-brand-soft">
+  <footer className="border-border bg-muted/40 border-t">
     <div className="mx-auto max-w-6xl px-4 pt-16 pb-8 sm:px-6 lg:pt-20">
       <div className="flex flex-col gap-12 lg:flex-row lg:justify-between lg:gap-16">
         <div className="flex max-w-sm flex-col items-start gap-3">
@@ -35,7 +35,7 @@ export const LandingFooter = () => (
           <p className="text-muted-foreground text-sm leading-relaxed">
             Gestão financeira pessoal, grátis para sempre.
           </p>
-          <span className="bg-background text-brand-hover ring-brand/20 mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1">
+          <span className="bg-background text-muted-foreground ring-border mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1">
             <Smartphone aria-hidden="true" className="size-3.5" />
             Apps iOS e Android em breve
           </span>
@@ -53,7 +53,7 @@ export const LandingFooter = () => (
             </ul>
           </FooterColumn>
           <FooterColumn title="Conta" index={1}>
-            <LandingCta className="w-auto px-5">
+            <LandingCta className="text-foreground border-border hover:bg-muted w-auto border bg-transparent px-5">
               <ul>
                 <li>
                   <Link href="/entrar" prefetch={false} className={LINK}>
@@ -70,7 +70,7 @@ export const LandingFooter = () => (
           </FooterColumn>
         </div>
       </div>
-      <div className="border-brand/15 text-muted-foreground mt-14 border-t pt-4 text-sm">
+      <div className="border-border text-muted-foreground mt-14 border-t pt-4 text-sm">
         <p className="inline-flex min-h-11 items-center">© {new Date().getFullYear()} Soldi · Feito no Brasil</p>
       </div>
     </div>
