@@ -46,5 +46,5 @@ test("deleting this month's entries empties the ledger and the preview", async (
 
   await page.goto(`/mes?m=${month}`);
   await expect(page.getByRole("region", { name: "Saldo hoje" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Lançamentos" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Lançamentos" })).toContainText("Nenhum lançamento neste mês ainda.");
 });

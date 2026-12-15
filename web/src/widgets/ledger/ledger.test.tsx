@@ -334,7 +334,12 @@ describe("Ledger view switch (SOL-163)", () => {
       "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
       "GET /api/bills?include_inactive=true": { status: 200, body: [] },
     });
-    const callbacks = { onPlanilhaChange: vi.fn(), onFilterChange: vi.fn(), onOpenChange: vi.fn() };
+    const callbacks = {
+      onPlanilhaChange: vi.fn(),
+      onFilterChange: vi.fn(),
+      onOpenChange: vi.fn(),
+      onExplainViews: vi.fn(),
+    };
     renderWithQuery(
       <Ledger
         view={{ ...MONTH, bills_of_month: [] }}
@@ -394,13 +399,28 @@ describe("Ledger view switch (SOL-163)", () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 
-  it("hides a month with no entries in Lista and still shows it in Planilha", () => {
+  it("shows a month with no entries in Lista with the switch and an empty state, without the filters (SOL-271)", () => {
     view({ transactions: [] });
-    expect(screen.queryByRole("region", { name: "Lançamentos" })).not.toBeInTheDocument();
+
+    const ledger = screen.getByRole("region", { name: "Lançamentos" });
+    expect(within(ledger).getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
+    expect(within(ledger).getByText("Nenhum lançamento neste mês ainda.")).toBeVisible();
+    expect(within(ledger).getByText("Toque em + para lançar o primeiro.")).toBeVisible();
+    expect(within(ledger).queryByRole("radiogroup", { name: "Filtrar lançamentos" })).not.toBeInTheDocument();
     cleanup();
 
     view({ transactions: [], planilha: true });
-    expect(screen.getByRole("region", { name: "Lançamentos" })).toBeInTheDocument();
+    expect(screen.getByText("A planilha")).toBeInTheDocument();
+    expect(screen.queryByText("Nenhum lançamento neste mês ainda.")).not.toBeInTheDocument();
+  });
+
+  it("reopens the views' explanation from Como funciona?, a 44 px target (SOL-271)", async () => {
+    const { onExplainViews } = view();
+
+    const explain = screen.getByRole("button", { name: "Como funciona?" });
+    expect(explain).toHaveClass("min-h-11");
+    await userEvent.click(explain);
+    expect(onExplainViews).toHaveBeenCalledOnce();
   });
 });
 

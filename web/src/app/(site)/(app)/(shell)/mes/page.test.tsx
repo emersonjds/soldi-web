@@ -88,6 +88,21 @@ const EMPTY = {
   totals: { ...MONTH.totals, income: "0.00", spent: "0.00", performance: "0.00" },
 };
 
+const FRESH: Record<string, Reply> = {
+  "GET /api/months/2026-11": { status: 200, body: EMPTY },
+  "GET /api/transactions": { status: 200, body: [] },
+  "GET /api/reports/categories": {
+    status: 200,
+    body: { ...REPORT, spent_total: "0.00", income_total: "0.00", groups: [] },
+  },
+  "GET /api/cofrinhos": {
+    status: 200,
+    body: { total_saved: "0.00", saved_this_month: "0.00", items: [COFRINHO_SEM_OBJETIVO] },
+  },
+};
+
+const VIEWS_INTRO = "soldi-ledger-views-intro";
+
 const withTotals = (totals: Partial<Schemas["MonthView"]["totals"]>) => ({
   "GET /api/months/2026-11": { status: 200, body: { ...MONTH, totals: { ...MONTH.totals, ...totals } } },
 });
@@ -99,6 +114,7 @@ describe("Mês", () => {
     vi.setSystemTime(new Date(2026, 10, 5, 12));
     setSearch("");
     router.replace.mockClear();
+    localStorage.setItem(VIEWS_INTRO, "1");
   });
 
   afterEach(() => {
@@ -224,7 +240,7 @@ describe("Mês", () => {
     await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
       name: /Compras da semana/,
     });
-    expect(ledger()).toHaveClass("lg:grid-cols-[auto_1fr_auto]");
+    expect(ledger()).toHaveClass("lg:grid-cols-[auto_minmax(0,1fr)_auto]");
     expect(filter()).toHaveClass("grid", "w-full", "grid-cols-2", "lg:flex", "lg:w-fit");
     const segments = within(filter()).getAllByRole("radio");
     expect(segments.map((segment) => segment.textContent)).toEqual([
@@ -358,19 +374,8 @@ describe("Mês", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows only the hero on a fresh account: no banner, no split and no other card (D25)", async () => {
-    open({
-      "GET /api/months/2026-11": { status: 200, body: EMPTY },
-      "GET /api/transactions": { status: 200, body: [] },
-      "GET /api/reports/categories": {
-        status: 200,
-        body: { ...REPORT, spent_total: "0.00", income_total: "0.00", groups: [] },
-      },
-      "GET /api/cofrinhos": {
-        status: 200,
-        body: { total_saved: "0.00", saved_this_month: "0.00", items: [COFRINHO_SEM_OBJETIVO] },
-      },
-    });
+  it("shows only the hero and Lançamentos on a fresh account: no banner, no split and no other card (D25, SOL-271)", async () => {
+    open(FRESH);
 
     const hero = await screen.findByRole("region", { name: "Saldo hoje" });
     await waitFor(() => expect(client.isFetching()).toBe(0));
@@ -378,8 +383,10 @@ describe("Mês", () => {
     expect(
       within(page)
         .getAllByRole("region")
-        .filter((region) => !hero.contains(region)),
-    ).toEqual([]);
+        .filter((region) => !hero.contains(region))
+        .map((region) => region.getAttribute("aria-labelledby")),
+    ).toEqual(["ledger-title"]);
+    expect(within(ledger()).getByText("Nenhum lançamento neste mês ainda.")).toBeVisible();
     expect(screen.queryByText("Nenhum lançamento ainda")).not.toBeInTheDocument();
     expect(screen.queryByText(/no vermelho/)).not.toBeInTheDocument();
     expect(within(hero).queryByRole("img")).not.toBeInTheDocument();
@@ -1287,6 +1294,107 @@ describe("Mês", () => {
     expect(document.getElementById("dia-2026-11-23")).toHaveFocus();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(localStorage.getItem("soldi:open:ledger")).toBe("closed");
+  });
+
+  describe("Lista ou planilha explained (SOL-271)", () => {
+    const TITLE = "Lista ou planilha: você escolhe";
+    const intro = () => screen.findByRole("dialog", { name: TITLE });
+
+    beforeEach(() => {
+      localStorage.removeItem(VIEWS_INTRO);
+    });
+
+    it("explains both views once the month loads on a fresh account, with Lista still chosen", async () => {
+      open(FRESH);
+
+      const dialog = await intro();
+      expect(dialog).toHaveAccessibleDescription(
+        "Veja seus lançamentos do jeito que preferir. Dá para trocar quando quiser, no topo de Lançamentos.",
+      );
+      expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveAccessibleDescription(
+        "Cada lançamento agrupado por dia, com filtros por tipo.",
+      );
+      expect(within(dialog).getByRole("button", { name: "Ver em planilha" })).toHaveAccessibleDescription(
+        "O mês inteiro em colunas: Entrada, Saída, Diário e Saldo, como numa planilha.",
+      );
+      expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveClass("min-h-11");
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    });
+
+    it("does not explain the views again once seen", async () => {
+      localStorage.setItem(VIEWS_INTRO, "1");
+      open(FRESH);
+
+      await within(await screen.findByRole("region", { name: "Lançamentos" })).findByText(
+        "Nenhum lançamento neste mês ainda.",
+      );
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("switches an empty month to Planilha from the explanation, remembered, and marks it seen", async () => {
+      open(FRESH);
+
+      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em planilha" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(await within(ledger()).findAllByRole("table")).not.toHaveLength(0);
+      expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("open");
+      expect(localStorage.getItem(VIEWS_INTRO)).not.toBeNull();
+    });
+
+    it("keeps the current view when closed and marks it seen", async () => {
+      open();
+
+      await userEvent.click(within(await intro()).getByRole("button", { name: "Fechar" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(localStorage.getItem(VIEWS_INTRO)).not.toBeNull();
+      expect(localStorage.getItem("soldi:open:ledger-planilha")).toBeNull();
+      expect(within(ledger()).getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("reopens from Como funciona? and brings focus back to it", async () => {
+      localStorage.setItem(VIEWS_INTRO, "1");
+      open();
+
+      const explain = await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
+        name: "Como funciona?",
+      });
+      await userEvent.click(explain);
+      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em lista" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(explain).toHaveFocus());
+      expect(within(ledger()).getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("waits for Lançar to close when coming from the tour", async () => {
+      setSearch("lancar=1");
+      open(FRESH);
+
+      expect(await screen.findByRole("dialog", { name: "Lançar" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: TITLE })).not.toBeInTheDocument();
+    });
+
+    it("keeps the page working when the browser blocks storage", async () => {
+      const blocked = () => {
+        throw new DOMException("blocked", "SecurityError");
+      };
+      const reads = vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+      const writes = vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+      try {
+        open(FRESH);
+
+        const explain = await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
+          name: "Como funciona?",
+        });
+        await userEvent.click(explain);
+        await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em lista" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(within(ledger()).getByText("Nenhum lançamento neste mês ainda.")).toBeVisible();
+      } finally {
+        reads.mockRestore();
+        writes.mockRestore();
+      }
+    });
   });
 
   describe("Modo planilha (SOL-163)", () => {
