@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.96.0
+
+- The map section floats eighteen Soldi categories, closer to the map and some over it, and its title ends at "a vida financeira" (SOL-273).
+- The landing says Soldi is free today without promising it forever: no "grátis para sempre" or "não existe plano pago" in the hero, footer, FAQ or llms.txt (SOL-274).
+- The wordmark reads "Soldi", like the rest of the site, in a deep brand green (SOL-274).
+
 ## 0.95.0
 
 - Mês always shows Lançamentos with the Lista and Planilha views, even before the first entry, and a one-time intro explains both so people pick the one they prefer; "Como funciona?" opens it again (SOL-271).
