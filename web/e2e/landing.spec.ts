@@ -372,6 +372,12 @@ test("at 375 with text at 200 % nothing scrolls sideways (SOL-263)", async ({ pa
   });
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const cutOff = await page.evaluate(() =>
+    [...document.querySelectorAll("main *, header *, footer *")]
+      .filter((element) => !element.closest("[aria-hidden=true]") && element.getBoundingClientRect().right > 376)
+      .map((element) => (element.textContent ?? "").trim().slice(0, 30)),
+  );
+  expect(cutOff).toEqual([]);
 });
 
 test("with prefers-contrast more the page still passes axe (SOL-263)", async ({ page }) => {

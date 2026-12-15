@@ -14,7 +14,7 @@ const SECTIONS = [
 
 export const LandingHeader = () => (
   <header className="border-border border-b">
-    <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
       <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
         <Wordmark />
       </Link>
