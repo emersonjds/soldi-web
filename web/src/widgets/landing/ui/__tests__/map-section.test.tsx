@@ -17,12 +17,14 @@ const CHIP_LABELS = [
   "Aluguel",
   "Mercado",
   "Veículo",
+  "Água",
   "Internet",
   "Luz",
   "Restaurante",
   "Streaming",
   "Farmácia",
   "Educação",
+  "Cartão",
   "Academia",
   "Combustível",
   "Pet",
@@ -41,7 +43,7 @@ describe("MapSection (SOL-268)", () => {
     expect(screen.getByText("Salário, contas, cartão e metas no mesmo lugar, onde você estiver.")).toBeInTheDocument();
   });
 
-  it("floats the sixteen category chips over the map, hidden from assistive tech", () => {
+  it("floats the eighteen category chips over the map, hidden from assistive tech", () => {
     const { container } = render(<MapSection />);
     const cloud = container.querySelector("[data-chip-cloud]");
     if (!(cloud instanceof HTMLElement)) throw new Error("no chip cloud");
