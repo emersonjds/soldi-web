@@ -35,10 +35,14 @@ export const LandingHeader = () => (
       <div className="flex items-center gap-3">
         <LandingCta className="w-auto px-5">
           <Button asChild variant="outline" className="h-12 px-5 text-base">
-            <Link href="/entrar">Entrar</Link>
+            <Link href="/entrar" prefetch={false}>
+              Entrar
+            </Link>
           </Button>
           <BrandButton asChild className="hidden h-12 w-auto px-5 lg:inline-flex">
-            <Link href="/criar-conta">Começar grátis</Link>
+            <Link href="/criar-conta" prefetch={false}>
+              Começar grátis
+            </Link>
           </BrandButton>
         </LandingCta>
       </div>

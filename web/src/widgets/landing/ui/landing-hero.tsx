@@ -54,10 +54,14 @@ export const LandingHero = () => (
           <div className="flex w-full flex-col gap-3 sm:flex-row">
             <LandingCta className="sm:w-auto sm:px-8">
               <BrandButton asChild className="pulse-ring h-12 sm:w-auto sm:px-8">
-                <Link href="/criar-conta">Começar grátis</Link>
+                <Link href="/criar-conta" prefetch={false}>
+                  Começar grátis
+                </Link>
               </BrandButton>
               <Button asChild variant="outline" className="h-12 w-full text-base sm:w-auto sm:px-8">
-                <Link href="/entrar">Entrar</Link>
+                <Link href="/entrar" prefetch={false}>
+                  Entrar
+                </Link>
               </Button>
             </LandingCta>
           </div>
