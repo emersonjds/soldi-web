@@ -22,8 +22,8 @@ export default defineConfig({
         "src/widgets/**",
         "src/app/page.tsx",
         // Parens are glob syntax; escaped so the route groups match.
-        "src/app/\\(app\\)/**",
-        "src/app/\\(auth\\)/**",
+        "src/app/\\(site\\)/\\(app\\)/**",
+        "src/app/\\(site\\)/\\(auth\\)/**",
       ],
       exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.d.ts"],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },

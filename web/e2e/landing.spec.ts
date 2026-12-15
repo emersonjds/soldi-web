@@ -133,12 +133,36 @@ test("robots.txt and sitemap.xml answer with the canonical host (SOL-249)", asyn
   expect(await sitemap.text()).toContain("<loc>https://getsoldi.app/</loc>");
 });
 
+test("an anonymous visit never asks for the session and logs no console error or warning (SOL-260, SOL-261)", async ({
+  page,
+}) => {
+  const sessionRequests: string[] = [];
+  const consoleProblems: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/auth/me") sessionRequests.push(request.url());
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error" || message.type() === "warning") consoleProblems.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleProblems.push(error.message));
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.mouse.wheel(0, 4000);
+  await page.waitForLoadState("networkidle");
+
+  expect(sessionRequests).toEqual([]);
+  expect(consoleProblems).toEqual([]);
+});
+
 test("a signed-in visitor gets Abrir o Soldi in place, with no redirect (SOL-249)", async ({ page, request }) => {
   await requireServer(request);
   await page.request.post("/api/auth/sign-up", {
     data: { email: `e2e-landing-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
   });
   await page.request.post("/api/onboarding", { data: { opening_balance: "1000.00", opening_date: "2026-01-01" } });
+  // The browser-side sign-in leaves this marker; page.request does not run the app (SOL-260).
+  await page.addInitScript(() => localStorage.setItem("soldi-signed-in", "1"));
 
   await page.goto("/");
 

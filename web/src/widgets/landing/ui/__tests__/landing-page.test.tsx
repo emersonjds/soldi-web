@@ -172,6 +172,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
   });
 
   it("swaps the account column for Abrir o Soldi when the visitor is signed in", async () => {
+    localStorage.setItem("soldi-signed-in", "1");
     signedIn();
     renderWithQuery(<LandingPage />);
     const account = within(within(screen.getByRole("contentinfo")).getByRole("navigation", { name: "Conta" }));

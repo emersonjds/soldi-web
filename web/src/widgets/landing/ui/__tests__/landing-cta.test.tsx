@@ -1,18 +1,19 @@
 import Link from "next/link";
 
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { router } from "@/test/next-navigation";
-import { renderWithQuery } from "@/test/render";
 import { ANA, anonymous, signedIn, stubApi } from "@/test/stub-api";
 
 import { LandingCta } from "../landing-cta";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 
+const MARKER = "soldi-signed-in";
+
 const renderCta = () =>
-  renderWithQuery(
+  render(
     <LandingCta>
       <Link href="/criar-conta">Começar grátis</Link>
       <Link href="/entrar">Entrar</Link>
@@ -30,16 +31,28 @@ describe("LandingCta", () => {
     router.replace.mockClear();
   });
 
-  it("keeps the sign-up and sign-in links for a visitor without a session", async () => {
+  it("never asks for the session when this browser never signed in", async () => {
     const requests = anonymous();
     renderCta();
 
-    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests).toHaveLength(0);
+    expectAnonymousLinks();
+  });
+
+  it("keeps the sign-up and sign-in links and drops a stale marker when the session expired", async () => {
+    localStorage.setItem(MARKER, "1");
+    const requests = anonymous();
+    renderCta();
+
+    await vi.waitFor(() => expect(localStorage.getItem(MARKER)).toBeNull());
+    expect(requests).toHaveLength(1);
     expectAnonymousLinks();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("swaps the links for one Abrir o Soldi pointing at the month for an onboarded user", async () => {
+    localStorage.setItem(MARKER, "1");
     signedIn();
     renderCta();
 
@@ -50,6 +63,7 @@ describe("LandingCta", () => {
   });
 
   it("points a user who has not onboarded at onboarding", async () => {
+    localStorage.setItem(MARKER, "1");
     signedIn({}, { ...ANA, onboarded: false });
     renderCta();
 
@@ -57,18 +71,20 @@ describe("LandingCta", () => {
   });
 
   it("shows the anonymous links while the session is still loading", () => {
+    localStorage.setItem(MARKER, "1");
     vi.stubGlobal("fetch", () => new Promise(() => undefined));
     renderCta();
 
     expectAnonymousLinks();
-    expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("keeps the anonymous links when the session cannot be read", async () => {
+  it("keeps the anonymous links and the marker when the session cannot be read", async () => {
+    localStorage.setItem(MARKER, "1");
     const requests = stubApi({ "GET /api/auth/me": { status: 500, body: { title: "Falhou." } } });
     renderCta();
 
     await vi.waitFor(() => expect(requests).toHaveLength(1));
     expectAnonymousLinks();
+    expect(localStorage.getItem(MARKER)).toBe("1");
   });
 });

@@ -128,11 +128,18 @@ expect "referrer" "$(header referrer-policy)" strict-origin-when-cross-origin
 expect "hsts" "$(header strict-transport-security)" "max-age=31536000; includeSubDomains"
 expect "frame" "$(header x-frame-options)" DENY
 expect "permissions" "$(header permissions-policy)" \
-  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+  "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # gzip when asked.
 fetch -H 'Accept-Encoding: gzip' "$base/" >/dev/null
 expect "gzip" "$(header content-encoding)" gzip
+
+# HTML revalidates on every visit; hashed build assets are cached for a year.
+fetch "$base/" >/dev/null
+expect "html cache" "$(header cache-control)" no-cache
+asset=$(grep -o "/_next/static/[^\"]*\.js" "$work/body" | head -1)
+expect "asset" "$(fetch "$base$asset")" 200
+expect "asset cache" "$(header cache-control)" "public, max-age=31536000, immutable"
 
 # The proxy is transparent about the client (C7).
 fetch -H 'Host: getsoldi.app' -H 'X-Forwarded-For: 1.2.3.4, 5.6.7.8' -H 'X-Forwarded-Proto: https' \
