@@ -11,7 +11,24 @@ import { MapSection } from "../map-section";
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 vi.mock("../dot-map/dot-map-gate", () => ({ DotMapGate: () => <div data-testid="dot-map" /> }));
 
-const CHIP_LABELS = ["Salário", "Veículo", "Luz", "Educação", "Mercado", "Aluguel", "Internet", "Saúde"];
+const CHIP_LABELS = [
+  "Salário",
+  "Viagem",
+  "Aluguel",
+  "Mercado",
+  "Veículo",
+  "Internet",
+  "Luz",
+  "Restaurante",
+  "Streaming",
+  "Farmácia",
+  "Educação",
+  "Academia",
+  "Combustível",
+  "Pet",
+  "Celular",
+  "Saúde",
+];
 
 describe("MapSection (SOL-268)", () => {
   it("titles the section with the map copy", () => {
@@ -19,14 +36,12 @@ describe("MapSection (SOL-268)", () => {
 
     const heading = screen.getByRole("heading", { level: 2, name: MAP_SECTION_TITLE });
     expect(heading.closest("section")).toHaveAttribute("aria-labelledby", heading.id);
-    expect(MAP_SECTION_TITLE).toBe(
-      "Feito para milhões de brasileiros controlarem melhor a vida financeira com o Soldi",
-    );
+    expect(MAP_SECTION_TITLE).toBe("Feito para milhões de brasileiros controlarem melhor a vida financeira");
     expect(screen.getByText("De qualquer canto do Brasil")).toBeInTheDocument();
     expect(screen.getByText("Salário, contas, cartão e metas no mesmo lugar, onde você estiver.")).toBeInTheDocument();
   });
 
-  it("floats the eight category chips over the map, hidden from assistive tech", () => {
+  it("floats the sixteen category chips over the map, hidden from assistive tech", () => {
     const { container } = render(<MapSection />);
     const cloud = container.querySelector("[data-chip-cloud]");
     if (!(cloud instanceof HTMLElement)) throw new Error("no chip cloud");
