@@ -8,6 +8,7 @@ const inter = Inter({
 const nunito = Nunito({
   weight: "700",
   subsets: ["latin"],
+  preload: false,
   variable: "--font-nunito",
 });
 
