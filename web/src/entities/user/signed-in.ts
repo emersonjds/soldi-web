@@ -3,11 +3,20 @@ import { api, dataOrThrow } from "@/shared/api/client";
 /** The session cookies are HttpOnly, so public pages read this marker to know whether asking for the session is worth a request (SOL-260). */
 const SIGNED_IN_MARKER = "soldi-signed-in";
 
-export const hasSignedInMarker = () => localStorage.getItem(SIGNED_IN_MARKER) !== null;
+/** Storage throws a SecurityError when the browser blocks site data; the marker then reads as absent. */
+const withStorage = <Result>(use: () => Result, fallback: Result): Result => {
+  try {
+    return use();
+  } catch {
+    return fallback;
+  }
+};
 
-export const markSignedIn = () => localStorage.setItem(SIGNED_IN_MARKER, "1");
+export const hasSignedInMarker = () => withStorage(() => localStorage.getItem(SIGNED_IN_MARKER) !== null, false);
 
-export const clearSignedIn = () => localStorage.removeItem(SIGNED_IN_MARKER);
+export const markSignedIn = () => withStorage(() => localStorage.setItem(SIGNED_IN_MARKER, "1"), undefined);
+
+export const clearSignedIn = () => withStorage(() => localStorage.removeItem(SIGNED_IN_MARKER), undefined);
 
 /** `GET /api/auth/me`, `null` without a session; keeps the marker in step with the answer. */
 export const fetchMe = async () => {
