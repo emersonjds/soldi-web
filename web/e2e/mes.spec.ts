@@ -268,7 +268,7 @@ const signUp = async (page: Page, prefix: string, bill?: { name: string; amount:
     await page.getByRole("button", { name: "Pular por agora" }).click();
   }
   await page.getByRole("button", { name: "Ver meu mês" }).click();
-  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Primeiros passos", includeHidden: true })).toBeVisible();
 };
 
 const box = async (page: Page, name: string) => {
@@ -308,7 +308,43 @@ test("a 60-character conta name and note wrap in full at 375 and nothing clips a
   }
 });
 
-test("a fresh account's Mês shows the hero alone at every width (D25)", async ({ page, request }) => {
+test.describe("a fresh account (SOL-271)", () => {
+  test.use({ viewsIntroSeen: false });
+
+  test("finds Lista and Planilha on an empty month, explained once, and switches to Planilha", async ({
+    page,
+    request,
+  }) => {
+    await requireServer(request);
+    await signUp(page, "views");
+    const intro = page.getByRole("dialog", { name: "Lista ou planilha: você escolhe" });
+    await expect(intro).toBeVisible();
+    await expectNoClipped(page);
+
+    await intro.getByRole("button", { name: "Ver em planilha" }).click();
+    await expect(intro).toBeHidden();
+    const ledger = page.getByRole("region", { name: "Lançamentos" });
+    await expect(ledger.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+    await expect(ledger.locator("table[data-month]").first()).toBeVisible();
+
+    await page.reload();
+    await expect(ledger.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+    await expect(intro).toHaveCount(0);
+    await ledger.getByRole("radio", { name: "Lista" }).click();
+    await expect(ledger).toContainText("Nenhum lançamento neste mês ainda.");
+
+    await ledger.getByRole("button", { name: "Como funciona?" }).click();
+    await expect(intro).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(intro).toBeHidden();
+    await expect(ledger.getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+test("a fresh account's Mês shows the hero and Lançamentos alone at every width (D25, SOL-271)", async ({
+  page,
+  request,
+}) => {
   await requireServer(request);
   await signUp(page, "fresh");
   const seen = page.waitForResponse((response) => response.url().endsWith("/api/me/tour-seen"));
@@ -320,9 +356,9 @@ test("a fresh account's Mês shows the hero alone at every width (D25)", async (
     await page.reload();
     await expect(page.getByRole("region", { name: "Saldo hoje" })).toContainText("R$ 1.000,00");
     await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("main").getByRole("region", { name: /^(?!Saldo hoje$|Resumo do mês$)/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("main").getByRole("region", { name: /^(?!Saldo hoje$|Resumo do mês$|Lançamentos$)/ }),
+    ).toHaveCount(0);
     await expect(page.getByText("Para onde foi a entrada deste mês")).toBeHidden();
     await expectNoClipped(page);
   }
