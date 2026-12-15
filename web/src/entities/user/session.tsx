@@ -6,19 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
+import { api, okOrThrow, type Schemas } from "@/shared/api/client";
 import { clearAllHistories } from "@/shared/lib/simulation-history";
 import { PageError, PageLoading } from "@/shared/ui/page-state";
+
+import { clearSignedIn, fetchMe } from "./signed-in";
 
 export type User = Schemas["User"];
 
 export const meQuery = queryOptions({
   queryKey: ["me"],
-  queryFn: async () => {
-    const result = await api.GET("/api/auth/me");
-    if (result.response.status === 401) return null;
-    return dataOrThrow(result);
-  },
+  queryFn: fetchMe,
   staleTime: Number.POSITIVE_INFINITY,
 });
 
@@ -61,6 +59,7 @@ export const useLeave = (leave: () => Promise<void>) => {
     mutationFn: leave,
     onSettled: clearAllHistories,
     onSuccess: () => {
+      clearSignedIn();
       queryClient.clear();
       queryClient.setQueryData(meQuery.queryKey, null);
       router.replace("/entrar");

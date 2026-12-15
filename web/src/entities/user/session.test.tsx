@@ -45,6 +45,24 @@ describe("useMe", () => {
     expect(result.current.error).toBeInstanceOf(ApiError);
     expect(result.current.error).toMatchObject({ status: 403 });
   });
+
+  it("leaves the signed-in marker once it reads a user", async () => {
+    signedIn();
+    const { result } = renderHookWithQuery(() => useMe());
+
+    await waitFor(() => expect(result.current.data).toEqual(ANA));
+    expect(localStorage.getItem("soldi-signed-in")).not.toBeNull();
+  });
+
+  it("drops the signed-in marker when the session is gone", async () => {
+    localStorage.setItem("soldi-signed-in", "1");
+    anonymous();
+    const { result } = renderHookWithQuery(() => useMe());
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+    expect(localStorage.getItem("soldi-signed-in")).toBeNull();
+  });
 });
 
 describe("SessionGate", () => {
@@ -114,5 +132,15 @@ describe("useLeave", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(localStorage.getItem("soldi:simulations:ana")).toBeNull();
+  });
+
+  it("drops the signed-in marker after leaving, so the landing stops asking for the session", async () => {
+    localStorage.setItem("soldi-signed-in", "1");
+    const { result } = renderHookWithQuery(() => useLeave(async () => undefined));
+
+    result.current.mutate();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
+    expect(localStorage.getItem("soldi-signed-in")).toBeNull();
   });
 });
