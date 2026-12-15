@@ -28,12 +28,11 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     const anchors = within(nav)
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
-    expect(anchors).toEqual(["#como-funciona", "#recursos", "#codigo-aberto", "#perguntas"]);
+    expect(anchors).toEqual(["#como-funciona", "#recursos", "#perguntas"]);
     for (const anchor of anchors) {
       expect(container.querySelector(`section${anchor}`)).not.toBeNull();
     }
     expect(sectionOf("Tudo para o seu dinheiro, em um lugar")).toHaveAttribute("id", "recursos");
-    expect(sectionOf("De graça pra sempre. Código aberto de verdade.")).toHaveAttribute("id", "codigo-aberto");
     expect(sectionOf("Perguntas frequentes")).toHaveAttribute("id", "perguntas");
   });
 
@@ -54,24 +53,20 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     expect(features.getByText("Cartão Nu")).toBeInTheDocument();
   });
 
-  it("points the three GitHub cards at the public repos, in a new tab, naming only soldi-web's license", () => {
-    renderPage();
-    const links = within(sectionOf("De graça pra sempre. Código aberto de verdade.")).getAllByRole("link");
+  it("makes no open source claim and links nowhere on GitHub, JSON-LD included", () => {
+    const { container } = renderPage();
 
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "https://github.com/emersonjds/soldi-web",
-      "https://github.com/emersonjds/soldi-api",
-      "https://github.com/emersonjds/soldi-app",
-    ]);
-    for (const link of links) {
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      expect(link).toHaveAccessibleName(/\(abre em nova aba\)$/);
-    }
-    expect(links[0]).toHaveTextContent("AGPL-3.0");
-    expect(links[1]).not.toHaveTextContent("AGPL");
-    expect(links[1]).toHaveTextContent("Código aberto");
-    expect(links[2]).toHaveTextContent("Código aberto");
+    expect(container.querySelectorAll('a[href*="github.com"]')).toHaveLength(0);
+    expect(container.textContent).not.toMatch(/código aberto|open source|AGPL|licença/i);
+    expect(container.querySelector("#codigo-aberto")).toBeNull();
+  });
+
+  it("promises no more about the visitor's data than the product keeps", () => {
+    const { container } = renderPage();
+
+    expect(screen.getByText("Sem cartão de crédito.")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/seus dados são seus/i);
+    expect(screen.getByText(/Sem planilha e sem custo\.$/)).toBeInTheDocument();
   });
 
   it("closes with a sign-up band whose CTAs lead to sign-up and sign-in", () => {
@@ -87,7 +82,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     renderPage();
     const faq = sectionOf("Perguntas frequentes");
     const questions = within(faq).getAllByRole("heading", { level: 3 });
-    expect(questions).toHaveLength(7);
+    expect(questions).toHaveLength(6);
 
     const item = questions[3].closest("details");
     expect(item).not.toHaveAttribute("open");
@@ -120,17 +115,18 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
       name: item.querySelector("h3")?.textContent,
       answer: item.querySelector("p")?.textContent,
     }));
-    expect(shown).toHaveLength(7);
+    expect(shown).toHaveLength(6);
     expect(
       (faqPage?.mainEntity ?? []).map((entry) => ({ name: entry.name, answer: entry.acceptedAnswer.text })),
     ).toEqual(shown);
     expect(shown[0]).toEqual({
       name: "O Soldi é mesmo de graça?",
-      answer: "Sim. Não existe plano pago nem anúncio. O projeto é mantido como código aberto.",
+      answer: "Sim. Não existe plano pago nem anúncio.",
     });
+    expect(script?.textContent).not.toMatch(/github|licen|código aberto|open source|codeRepository/i);
   });
 
-  it("ends with a footer whose three link columns lead to the sections, the repos and the account", () => {
+  it("ends with a footer whose two link columns lead to the sections and the account", () => {
     renderPage();
     const footer = within(screen.getByRole("contentinfo"));
     const linksOf = (label: string) =>
@@ -143,33 +139,25 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
       ["Recursos", "#recursos"],
       ["Perguntas", "#perguntas"],
     ]);
-    expect(linksOf("Código aberto")).toEqual([
-      ["soldi-web (abre em nova aba)", "https://github.com/emersonjds/soldi-web"],
-      ["soldi-api (abre em nova aba)", "https://github.com/emersonjds/soldi-api"],
-      ["soldi-app (abre em nova aba)", "https://github.com/emersonjds/soldi-app"],
-    ]);
     expect(linksOf("Conta")).toEqual([
       ["Entrar", "/entrar"],
       ["Começar grátis", "/criar-conta"],
     ]);
+    expect(footer.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual([
+      "Produto",
+      "Conta",
+    ]);
   });
 
-  it("opens the repos and the license in a new tab, with no privacy or terms pages", () => {
+  it("has no external, privacy or terms link in the footer", () => {
     renderPage();
-    const footer = within(screen.getByRole("contentinfo"));
-    const license = footer.getByRole("link", { name: /Licença AGPL-3.0/ });
-    const external = [
-      ...within(footer.getByRole("navigation", { name: "Código aberto" })).getAllByRole("link"),
-      license,
-    ];
+    const hrefs = within(screen.getByRole("contentinfo"))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
 
-    for (const link of external) {
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    }
-    expect(license).toHaveAttribute("href", "https://github.com/emersonjds/soldi-web/blob/developer/LICENSE");
-    const hrefs = footer.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.filter((href) => href === "/privacidade" || href === "/termos")).toEqual([]);
+    expect(hrefs.filter((href) => href === "/privacidade" || href === "/termos" || href?.startsWith("http"))).toEqual(
+      [],
+    );
   });
 
   it("carries the brand block and the bottom bar", () => {
@@ -178,10 +166,9 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
 
     expect(footer.getByRole("img", { name: "Soldi" })).toBeInTheDocument();
     expect(footer.getByText("Seu mês no verde.")).toBeInTheDocument();
-    expect(footer.getByText("Gestão financeira pessoal, grátis para sempre e de código aberto.")).toBeInTheDocument();
+    expect(footer.getByText("Gestão financeira pessoal, grátis para sempre.")).toBeInTheDocument();
     expect(footer.getByText("Apps iOS e Android em breve")).toBeInTheDocument();
-    expect(footer.getByText(/^© \d{4} Soldi$/)).toBeInTheDocument();
-    expect(footer.getByText("Feito no Brasil")).toBeInTheDocument();
+    expect(footer.getByText(/^© \d{4} Soldi · Feito no Brasil$/)).toBeInTheDocument();
   });
 
   it("swaps the account column for Abrir o Soldi when the visitor is signed in", async () => {
