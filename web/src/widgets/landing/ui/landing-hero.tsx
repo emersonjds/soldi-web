@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { BrandButton } from "@/shared/ui/brand-button";
 
+import { DotMapGate } from "./dot-map/dot-map-gate";
 import { HeroMonthCard } from "./hero-month-card";
-import { HeroSceneGate } from "./hero-scene/hero-scene-gate";
 import { LandingCta } from "./landing-cta";
 
 const STORES = ["App Store", "Google Play"];
@@ -25,7 +25,7 @@ export const LandingHero = () => (
       <span />
       <span />
     </div>
-    <HeroSceneGate />
+    <DotMapGate />
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
       <div className="flex flex-col items-start gap-6">
         <p className="animate-lift text-brand text-sm font-semibold" style={lift(0)}>
@@ -48,7 +48,7 @@ export const LandingHero = () => (
         </h1>
         <p className="animate-lift text-muted-foreground max-w-xl text-lg" style={lift(5)}>
           Veja com antecedência o que entra e o que sai, e saiba se o mês fecha no verde, no amarelo ou no vermelho
-          antes de ele acabar. Sem planilha, sem custo e com código aberto.
+          antes de ele acabar. Sem planilha e sem custo.
         </p>
         <div className="animate-lift flex w-full flex-col gap-3" style={lift(6)}>
           <div className="flex w-full flex-col gap-3 sm:flex-row">
@@ -61,7 +61,7 @@ export const LandingHero = () => (
               </Button>
             </LandingCta>
           </div>
-          <p className="text-muted-foreground text-sm">Sem cartão de crédito. Seus dados são seus.</p>
+          <p className="text-muted-foreground text-sm">Sem cartão de crédito.</p>
         </div>
         <div className="animate-lift flex flex-col gap-3" style={lift(7)}>
           <div className="flex flex-wrap gap-2">

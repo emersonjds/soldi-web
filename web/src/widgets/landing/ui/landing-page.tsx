@@ -9,7 +9,6 @@ import { JsonLd } from "./json-ld";
 import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
-import { OpenSource } from "./open-source";
 
 export const LandingPage = () => (
   <>
@@ -27,7 +26,6 @@ export const LandingPage = () => (
       <HowItWorks />
       <CategoryMarquee />
       <Features />
-      <OpenSource />
       <FinalCta />
       <Faq />
     </main>

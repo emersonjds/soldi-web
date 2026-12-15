@@ -26,7 +26,7 @@ const whenIdle = (callback: () => void) => {
   return () => clearTimeout(handle);
 };
 
-export const HeroSceneGate = () => {
+export const DotMapGate = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,8 +36,8 @@ export const HeroSceneGate = () => {
     let active = true;
     let dispose: (() => void) | undefined;
     const cancelIdle = whenIdle(() => {
-      void import("./hero-scene").then(({ mountHeroScene }) => {
-        if (active) dispose = mountHeroScene(container);
+      void import("./dot-map-scene").then(({ mountDotMap }) => {
+        if (active) dispose = mountDotMap(container);
       });
     });
 
@@ -48,5 +48,7 @@ export const HeroSceneGate = () => {
     };
   }, []);
 
-  return <div ref={containerRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" />;
+  return (
+    <div ref={containerRef} aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-1/2" />
+  );
 };
