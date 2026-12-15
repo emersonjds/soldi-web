@@ -14,7 +14,7 @@ export const Faq = () => (
       <div className="divide-border border-border flex flex-col divide-y border-y">
         {FAQ_ITEMS.map((item) => (
           <details key={item.question} className="group">
-            <summary className="focus-visible:ring-ring/50 flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-2 outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-2 [&::-webkit-details-marker]:hidden">
               <h3 className="text-lg font-semibold">{item.question}</h3>
               <span
                 aria-hidden
