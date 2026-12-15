@@ -51,9 +51,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: lighthouse mobile
-        run: pnpm dlx @lhci/cli@latest autorun
+        run: pnpm dlx @lhci/cli@0.17.0 autorun
       - name: lighthouse desktop
-        run: pnpm dlx @lhci/cli@latest autorun --collect.settings.preset=desktop
+        run: pnpm dlx @lhci/cli@0.17.0 autorun --collect.settings.preset=desktop
 
   e2e:
     # Private repo minutes: end to end runs on pushes to developer and main and on release PRs, not on every feature PR.
