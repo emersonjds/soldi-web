@@ -48,7 +48,7 @@ export const LandingHero = () => (
         </h1>
         <p className="animate-lift text-muted-foreground max-w-xl text-lg" style={lift(5)}>
           Veja com antecedência o que entra e o que sai, e saiba se o mês fecha no verde, no amarelo ou no vermelho
-          antes de ele acabar. Sem planilha, sem custo e com código aberto.
+          antes de ele acabar. Sem planilha e sem custo.
         </p>
         <div className="animate-lift flex w-full flex-col gap-3" style={lift(6)}>
           <div className="flex w-full flex-col gap-3 sm:flex-row">

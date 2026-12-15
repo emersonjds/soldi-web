@@ -9,7 +9,6 @@ import { LandingCta } from "./landing-cta";
 const SECTIONS = [
   { href: "#como-funciona", label: "Como funciona" },
   { href: "#recursos", label: "Recursos" },
-  { href: "#codigo-aberto", label: "Código aberto" },
   { href: "#perguntas", label: "Perguntas" },
 ];
 
