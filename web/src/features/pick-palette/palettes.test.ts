@@ -52,6 +52,16 @@ describe("boot script", () => {
     expect(document.documentElement.dataset.palette).toBeUndefined();
   });
 
+  it.each(["/entrar", "/criar-conta/", "/esqueci-senha", "/redefinir-senha", "/verificar-email"])(
+    "leaves %s in the default palette whatever is stored (SOL-267)",
+    (path) => {
+      window.history.replaceState(null, "", path);
+      localStorage.setItem("soldi-palette", "violeta");
+      boot();
+      expect(document.documentElement.dataset.palette).toBeUndefined();
+    },
+  );
+
   it("applies a stored palette from the allowed list", () => {
     localStorage.setItem("soldi-palette", "floresta");
     boot();
