@@ -16,8 +16,31 @@ const APP_ROUTES = [
   "/posso-comprar",
 ];
 
+const PUBLIC_PATHS = ["/", "/llms.txt", "/llms-full.txt", "/criar-conta", "/entrar"];
+
+/** A crawler that matches a named group ignores `*`, so the named group repeats the same rules. */
+const SEARCH_AND_AI_CRAWLERS = [
+  "Googlebot",
+  "Bingbot",
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Google-Extended",
+  "Applebot",
+  "Applebot-Extended",
+  "DuckDuckBot",
+];
+
 const robots = (): MetadataRoute.Robots => ({
-  rules: { userAgent: "*", allow: "/", disallow: APP_ROUTES },
+  rules: [
+    { userAgent: "*", allow: PUBLIC_PATHS, disallow: APP_ROUTES },
+    { userAgent: SEARCH_AND_AI_CRAWLERS, allow: PUBLIC_PATHS, disallow: APP_ROUTES },
+  ],
   sitemap: `${APP_CONFIG.url}/sitemap.xml`,
   host: APP_CONFIG.url,
 });
