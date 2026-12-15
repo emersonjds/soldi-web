@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.95.0
+
+- Mês always shows Lançamentos with the Lista and Planilha views, even before the first entry, and a one-time intro explains both so people pick the one they prefer; "Como funciona?" opens it again (SOL-271).
+- The landing has a full-width section with the dot map of Brazil and Soldi category icons floating over it, under the title "Feito para milhões de brasileiros controlarem melhor a vida financeira com o Soldi"; the hero no longer carries the map (SOL-268).
+
 ## 0.94.0
 
 - The landing's dot map and background glows use the honey, peach and mint of the Soldi logo, and the footer sits on a light neutral so the logo leads (SOL-267).
