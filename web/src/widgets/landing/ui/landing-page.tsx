@@ -9,6 +9,7 @@ import { JsonLd } from "./json-ld";
 import { LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingHero } from "./landing-hero";
+import { MapSection } from "./map-section";
 
 export const LandingPage = () => (
   <div className="landing">
@@ -23,6 +24,7 @@ export const LandingPage = () => (
     <LandingHeader />
     <main id="conteudo" tabIndex={-1} className="focus:outline-none">
       <LandingHero />
+      <MapSection />
       <HowItWorks />
       <CategoryMarquee />
       <Features />

@@ -180,6 +180,15 @@
   }
 }
 
+@keyframes float {
+  from {
+    transform: translateY(-7px);
+  }
+  to {
+    transform: translateY(7px);
+  }
+}
+
 .landing-offscreen {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
@@ -295,7 +304,18 @@
   animation-duration: 26s;
 }
 
+.map-glow {
+  background:
+    radial-gradient(40rem 24rem at 15% 25%, color-mix(in oklab, var(--logo-1) 14%, transparent), transparent),
+    radial-gradient(40rem 24rem at 85% 75%, color-mix(in oklab, var(--logo-4) 14%, transparent), transparent);
+}
+
+.map-chip {
+  animation: float var(--float-duration) ease-in-out var(--float-delay) infinite alternate;
+}
+
 :root[data-tab-hidden] .marquee-track,
+:root[data-tab-hidden] .map-chip,
 :root[data-tab-hidden] .pulse-ring::after,
 :root[data-tab-hidden] .hero-ambient > span {
   animation-play-state: paused;
@@ -307,6 +327,7 @@
   .word-up,
   .thermo-fill,
   .marquee-track,
+  .map-chip,
   .hero-ambient > span {
     animation: none !important;
     opacity: 1;
