@@ -14,11 +14,8 @@ const SECTIONS = [
 
 export const LandingHeader = () => (
   <header className="border-border border-b">
-    <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-      <Link
-        href="/"
-        className="focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-3"
-      >
+    <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+      <Link href="/" className="inline-flex min-h-11 items-center rounded-md">
         <Wordmark />
       </Link>
       <nav aria-label="Principal" className="hidden lg:ml-auto lg:block">
@@ -38,10 +35,14 @@ export const LandingHeader = () => (
       <div className="flex items-center gap-3">
         <LandingCta className="w-auto px-5">
           <Button asChild variant="outline" className="h-12 px-5 text-base">
-            <Link href="/entrar">Entrar</Link>
+            <Link href="/entrar" prefetch={false}>
+              Entrar
+            </Link>
           </Button>
           <BrandButton asChild className="hidden h-12 w-auto px-5 lg:inline-flex">
-            <Link href="/criar-conta">Começar grátis</Link>
+            <Link href="/criar-conta" prefetch={false}>
+              Começar grátis
+            </Link>
           </BrandButton>
         </LandingCta>
       </div>
