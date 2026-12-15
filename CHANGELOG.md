@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.91.0
+
+- Search engines and AI assistants can read the landing page: richer title and description, a JSON-LD graph (organization, website, page, app and FAQ), llms.txt and llms-full.txt, a robots.txt that welcomes search and AI crawlers by name, a sitemap, a web app manifest and icons (SOL-262).
+
 ## 0.90.0
 
 - The landing page scores 100 in Lighthouse on mobile and desktop: the headline paints at once, the app's providers stay out of the landing, and hashed assets are cached for a year (SOL-261).
