@@ -61,7 +61,7 @@ export const LandingHero = () => (
               </Button>
             </LandingCta>
           </div>
-          <p className="text-muted-foreground text-sm">Sem cartão de crédito. Seus dados são seus.</p>
+          <p className="text-muted-foreground text-sm">Sem cartão de crédito.</p>
         </div>
         <div className="animate-lift flex flex-col gap-3" style={lift(7)}>
           <div className="flex flex-wrap gap-2">
