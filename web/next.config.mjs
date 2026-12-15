@@ -10,7 +10,7 @@ const nextConfig = {
   // The dev tools badge sits on the Mês tab at 375 and swallows its taps.
   devIndicators: false,
   // The landing must not wait on a render-blocking stylesheet request (SOL-261).
-  experimental: { inlineCss: true },
+
   compiler: {
     removeConsole: isProduction,
   },
