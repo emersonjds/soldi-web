@@ -36,7 +36,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     expect(sectionOf("Perguntas frequentes")).toHaveAttribute("id", "perguntas");
   });
 
-  it("shows the six features, each with its sample composition", () => {
+  it("shows the six features, each with its screen", () => {
     renderPage();
     const features = within(sectionOf("Tudo para o seu dinheiro, em um lugar"));
 
@@ -49,8 +49,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
       "Para onde vai: gastos por categoria",
     ]);
     expect(features.getByText("Telas de exemplo, com dados fictícios.")).toBeInTheDocument();
-    expect(features.getByText("R$ 42,90")).toBeInTheDocument();
-    expect(features.getByText("Cartão Nu")).toBeInTheDocument();
+    expect(features.getAllByRole("img")).toHaveLength(6);
   });
 
   it("makes no open source claim and links nowhere on GitHub, JSON-LD included", () => {
