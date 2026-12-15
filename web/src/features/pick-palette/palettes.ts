@@ -23,5 +23,5 @@ export const applyPalette = (value: string) => {
 
 const allowed = PALETTES.map(({ value }) => value).filter((value) => value !== DEFAULT_PALETTE);
 
-/** Inline in <head>, before paint; the server hashes it for the CSP, so it must stay static. */
-export const paletteBootScript = `(function(){try{var p=localStorage.getItem(${JSON.stringify(PALETTE_KEY)});if(${JSON.stringify(allowed)}.indexOf(p)>=0)document.documentElement.dataset.palette=p}catch(e){}})()`;
+/** Inline in <head>, before paint; the server hashes it for the CSP, so it must stay static. The landing keeps the default palette. */
+export const paletteBootScript = `(function(){try{if(location.pathname==="/")return;var p=localStorage.getItem(${JSON.stringify(PALETTE_KEY)});if(${JSON.stringify(allowed)}.indexOf(p)>=0)document.documentElement.dataset.palette=p}catch(e){}})()`;
