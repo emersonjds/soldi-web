@@ -1,4 +1,5 @@
-import { expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
 
 import { expectNoClipped } from "./clipped";
 import { requireServer, test } from "./server";
@@ -248,4 +249,136 @@ test("the dot map of Brazil loads on a desktop with motion on, and never on the 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await expect(canvas).toHaveCount(0);
+});
+
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+const axeViolations = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`);
+};
+
+const settleWholePage = async (page: Page) => {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator("#topo figure").getByText("R$ 1.248,90", { exact: true }).first()).toBeVisible();
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          !(animation.timeline instanceof DocumentTimeline) ||
+          animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY,
+      ),
+  );
+};
+
+for (const width of [375, 1440]) {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`axe finds no WCAG 2.2 AA violation at ${width} with reduced motion ${reducedMotion} (SOL-263)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await settleWholePage(page);
+
+      expect(await axeViolations(page)).toEqual([]);
+    });
+  }
+}
+
+test("the skip link comes first and every header and hero control shows a focus ring when tabbed (SOL-263)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const visited: string[] = [];
+  const unringed: string[] = [];
+
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press("Tab");
+    const focus = await page.evaluate(() => {
+      const element = document.activeElement;
+      if (!(element instanceof HTMLElement) || element === document.body) return null;
+      const style = getComputedStyle(element);
+      return {
+        name: (element.getAttribute("aria-label") ?? element.textContent ?? "").trim(),
+        inHeaderOrHero: element.closest("header, #topo") !== null || element.matches("a[href='#conteudo']"),
+        ring: style.outlineStyle === "solid" && Number.parseFloat(style.outlineWidth) >= 2,
+      };
+    });
+    if (!focus?.inHeaderOrHero) break;
+    visited.push(focus.name);
+    if (!focus.ring) unringed.push(focus.name);
+  }
+
+  expect(visited[0]).toBe("Pular para o conteúdo");
+  expect(visited.length).toBeGreaterThan(3);
+  expect(unringed).toEqual([]);
+});
+
+test("the skip link moves focus to the main content (SOL-263)", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/#conteudo$/);
+  expect(await page.evaluate(() => document.activeElement?.closest("main") !== null)).toBe(true);
+});
+
+test("the marquee pauses on focus within and its copy track is hidden from assistive tech (SOL-263)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const marquee = page.locator(".marquee");
+  await expect(marquee.locator("[aria-hidden=true][inert]")).toHaveCount(1);
+
+  const playStates = await marquee.evaluate((element) => {
+    element.setAttribute("tabindex", "-1");
+    if (element instanceof HTMLElement) element.focus();
+    return element.getAnimations({ subtree: true }).map((animation) => animation.playState);
+  });
+  expect(playStates.length).toBeGreaterThan(0);
+  expect(playStates.every((state) => state === "paused")).toBe(true);
+});
+
+test("the count-up gives assistive tech the final value only (SOL-263)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  const card = page.locator("#topo figure");
+  await expect(card.getByText("Exemplo: o mês fecha com R$ 1.248,90 no verde.", { exact: true })).toHaveCount(1);
+  expect(await card.locator("[aria-hidden=true]").getByText(/R\$/).count()).toBeGreaterThan(0);
+  const exposedAmounts = await card.evaluate((figure) =>
+    [...figure.querySelectorAll("*")]
+      .filter((element) => element.children.length === 0 && /\d/.test(element.textContent ?? ""))
+      .filter((element) => element.closest("[aria-hidden=true]") === null)
+      .map((element) => element.textContent?.trim()),
+  );
+  expect(exposedAmounts.filter((text) => text?.includes("R$") && !text.includes("1.248,90"))).toEqual([]);
+});
+
+test("at 375 with text at 200 % nothing scrolls sideways (SOL-263)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("with prefers-contrast more the page still passes axe (SOL-263)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", contrast: "more" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await settleWholePage(page);
+
+  expect(await axeViolations(page)).toEqual([]);
 });

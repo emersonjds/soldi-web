@@ -26,7 +26,7 @@ export const HowItWorks = () => (
   <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="landing-offscreen">
     <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-16 sm:px-6 sm:py-24">
       <div className="flex flex-col gap-3">
-        <p className="text-brand text-sm font-semibold">Como funciona</p>
+        <p className="landing-eyebrow text-sm font-semibold">Como funciona</p>
         <h2 id="como-funciona-titulo" className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
           Três passos para saber como o mês termina
         </h2>

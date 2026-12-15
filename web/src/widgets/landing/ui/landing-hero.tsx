@@ -28,7 +28,7 @@ export const LandingHero = () => (
     <DotMapGate />
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
       <div className="flex flex-col items-start gap-6">
-        <p className="animate-lift text-brand text-sm font-semibold" style={lift(0)}>
+        <p className="animate-lift landing-eyebrow text-sm font-semibold" style={lift(0)}>
           Finanças pessoais, de graça pra sempre
         </p>
         <h1
@@ -54,10 +54,14 @@ export const LandingHero = () => (
           <div className="flex w-full flex-col gap-3 sm:flex-row">
             <LandingCta className="sm:w-auto sm:px-8">
               <BrandButton asChild className="pulse-ring h-12 sm:w-auto sm:px-8">
-                <Link href="/criar-conta">Começar grátis</Link>
+                <Link href="/criar-conta" prefetch={false}>
+                  Começar grátis
+                </Link>
               </BrandButton>
               <Button asChild variant="outline" className="h-12 w-full text-base sm:w-auto sm:px-8">
-                <Link href="/entrar">Entrar</Link>
+                <Link href="/entrar" prefetch={false}>
+                  Entrar
+                </Link>
               </Button>
             </LandingCta>
           </div>
