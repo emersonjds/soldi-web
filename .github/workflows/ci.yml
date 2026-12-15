@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, developer, "chore/**", "ci/**", "feat/**", "fix/**", "docs/**", "refactor/**"]
+    branches: [main, developer]
   pull_request:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
       - run: pnpm build
 
   e2e:
+    # Private repo minutes: end to end runs on pushes to developer and main and on release PRs, not on every feature PR.
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -56,6 +58,7 @@ jobs:
           repository: emersonjds/soldi-api
           ref: v0.22.0
           path: soldi-api
+          ssh-key: ${{ secrets.SOLDI_API_DEPLOY_KEY }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: soldi-api/package.json

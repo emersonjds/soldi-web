@@ -1,7 +1,7 @@
 {
   "name": "soldi-web",
-  "version": "0.88.0",
-  "license": "AGPL-3.0-only",
+  "version": "0.88.1",
+  "license": "UNLICENSED",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:tz": "TZ=Pacific/Kiritimati vitest run src/shared/ui/date-",
-    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.22.0/contract/openapi.json -o src/shared/api/schema.d.ts",
+    "gen:api": "mkdir -p node_modules/.cache && gh api -H 'Accept: application/vnd.github.raw' 'repos/emersonjds/soldi-api/contents/contract/openapi.json?ref=v0.22.0' > node_modules/.cache/soldi-openapi.json && openapi-typescript node_modules/.cache/soldi-openapi.json -o src/shared/api/schema.d.ts",
     "e2e": "playwright test",
     "format:check": "biome format"
   },

@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.88.1
+
+- The landing page always shows the Soldi palette. A visitor who had picked another palette in the app got a dark hero with unreadable buttons and amounts (SOL-249).
+
 ## 0.88.0
 
 - getsoldi.app now opens on a landing page that says what Soldi is: how it works, the features, the three open source repos, a FAQ and a footer with the license. A signed-in visitor gets Abrir o Soldi instead of a redirect (SOL-249).
