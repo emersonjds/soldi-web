@@ -2,12 +2,9 @@ import type { ReactNode } from "react";
 
 import type { Metadata, Viewport } from "next";
 
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_CONFIG } from "@/config/app-config";
 import { paletteBootScript } from "@/features/pick-palette/palettes";
 import { fontVars } from "@/lib/fonts/registry";
-import { QueryProvider } from "@/shared/lib/query-client";
 
 import "./globals.css";
 
@@ -26,12 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static boot script, hashed by the server CSP */}
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript }} />
       </head>
-      <body className={`${fontVars} min-h-screen antialiased`}>
-        <TooltipProvider>
-          <QueryProvider>{children}</QueryProvider>
-          <Toaster offset={{ bottom: "var(--toast-bottom)" }} mobileOffset={{ bottom: "var(--tabbar-space)" }} />
-        </TooltipProvider>
-      </body>
+      <body className={`${fontVars} min-h-screen antialiased`}>{children}</body>
     </html>
   );
 }

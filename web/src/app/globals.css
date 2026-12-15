@@ -137,7 +137,13 @@
 /* landing */
 @keyframes word-up {
   from {
-    transform: translateY(110%) rotate(6deg);
+    transform: translateY(0.3em);
+  }
+}
+/* Transform only: a half-faded block at the viewport edge fails the contrast audit. */
+@keyframes rise {
+  from {
+    transform: translateY(24px);
   }
 }
 
@@ -181,7 +187,6 @@
 
 .word-mask {
   display: inline-block;
-  overflow: hidden;
   padding-bottom: 0.08em;
   margin-bottom: -0.08em;
   vertical-align: bottom;
@@ -213,7 +218,7 @@
 @supports (animation-timeline: view()) {
   .reveal-up {
     --reveal-offset: calc(var(--reveal-index, 0) * 6%);
-    animation: lift linear both;
+    animation: rise linear both;
     animation-timeline: view();
     animation-range: entry var(--reveal-offset) entry calc(35% + var(--reveal-offset));
   }

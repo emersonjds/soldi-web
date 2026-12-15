@@ -10,7 +10,8 @@
 		?Referrer-Policy strict-origin-when-cross-origin
 		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		?X-Frame-Options DENY
-		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?Cache-Control no-cache
 	}
 	import csp.caddy
 	encode zstd gzip
@@ -21,6 +22,7 @@
 	redir @www https://{re.www.1}{uri} 308
 
 	import page_headers
+	header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
 
 	@api expression path('/api', '/api/*') || !method('GET', 'HEAD')
 	handle @api {

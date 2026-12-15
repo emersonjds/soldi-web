@@ -57,6 +57,7 @@ describe("Entrar", () => {
     await fillAndSubmit("ana@example.com", "segredo123");
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/mes"));
+    expect(localStorage.getItem("soldi-signed-in")).not.toBeNull();
     const signIn = requests.find((request) => request.method === "POST");
     expect(await signIn?.json()).toEqual({ email: "ana@example.com", password: "segredo123" });
   });

@@ -15,7 +15,7 @@ describe("/", () => {
     setPathname("/");
     renderWithQuery(<RootPage />);
 
-    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests).toHaveLength(0);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("Seu mês no verde.");
