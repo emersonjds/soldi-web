@@ -6,9 +6,13 @@ import { expect, type Page } from "@playwright/test";
  *   unless it truncates on purpose: its `title` is its text, or the nearest `aria-label` holds it;
  * - such an element outside its container: the nearest ancestor that clips or scrolls, `.bg-muted`, a card or a dialog;
  * - two text leaves of one container drawn over each other, digits or not; a sticky or fixed layer is its own container.
+ * Landing sections under `content-visibility: auto` are laid out first: off screen, Chromium reports stale boxes for them.
  */
 export const clippedOffenders = (page: Page) =>
   page.evaluate(() => {
+    for (const element of document.body.querySelectorAll<HTMLElement>(".landing *")) {
+      if (getComputedStyle(element).contentVisibility === "auto") element.style.contentVisibility = "visible";
+    }
     const digit = /\d/;
     const found: string[] = [];
     const squash = (text: string) => text.replace(/\s+/g, " ").trim();

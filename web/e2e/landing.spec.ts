@@ -233,7 +233,7 @@ test("llms.txt answers in plain text and robots.txt names the AI crawlers (SOL-2
 test("the dot map of Brazil loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({
   page,
 }) => {
-  const canvas = page.locator("#topo canvas");
+  const canvas = page.locator("#mapa canvas");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -250,6 +250,38 @@ test("the dot map of Brazil loads on a desktop with motion on, and never on the 
   await page.waitForLoadState("networkidle");
   await expect(canvas).toHaveCount(0);
 });
+
+for (const width of [375, 1024, 1440, 2560]) {
+  test(`the map section shows its title and eight chips, none over the text or each other, at ${width} (SOL-268)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const section = page.locator("#mapa");
+    await section.scrollIntoViewIfNeeded();
+    await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(section.locator("[data-chip-cloud] li")).toHaveCount(8);
+
+    const boxes = await section.evaluate((element) =>
+      [...element.querySelectorAll("[data-map-copy], [data-chip-cloud] li")].map((item) => {
+        const { left, right, top, bottom } = item.getBoundingClientRect();
+        return { left, right, top, bottom };
+      }),
+    );
+    const overlapping = boxes.flatMap((box, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (other) =>
+            box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom,
+        )
+        .map(() => index),
+    );
+    expect(overlapping).toEqual([]);
+    await expectNoClipped(page);
+  });
+}
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
