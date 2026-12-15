@@ -240,7 +240,7 @@ describe("Mês", () => {
     await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
       name: /Compras da semana/,
     });
-    expect(ledger()).toHaveClass("lg:grid-cols-[auto_1fr_auto]");
+    expect(ledger()).toHaveClass("lg:grid-cols-[auto_minmax(0,1fr)_auto]");
     expect(filter()).toHaveClass("grid", "w-full", "grid-cols-2", "lg:flex", "lg:w-fit");
     const segments = within(filter()).getAllByRole("radio");
     expect(segments.map((segment) => segment.textContent)).toEqual([
