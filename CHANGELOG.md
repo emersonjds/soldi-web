@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.92.0
+
+- The landing page meets WCAG 2.2 AA, checked by axe on every release: a strong focus outline on every link and button, the skip link moves focus into the page, darker eyebrows over the hero colours, and stronger text and borders when the system asks for more contrast (SOL-263).
+- Landing links to sign-in and sign-up no longer preload those pages, so the landing ships less JavaScript.
+
 ## 0.91.0
 
 - Search engines and AI assistants can read the landing page: richer title and description, a JSON-LD graph (organization, website, page, app and FAQ), llms.txt and llms-full.txt, a robots.txt that welcomes search and AI crawlers by name, a sitemap, a web app manifest and icons (SOL-262).

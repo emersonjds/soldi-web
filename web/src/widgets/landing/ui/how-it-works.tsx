@@ -26,12 +26,12 @@ export const HowItWorks = () => (
   <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="landing-offscreen">
     <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-16 sm:px-6 sm:py-24">
       <div className="flex flex-col gap-3">
-        <p className="text-brand text-sm font-semibold">Como funciona</p>
+        <p className="landing-eyebrow text-sm font-semibold">Como funciona</p>
         <h2 id="como-funciona-titulo" className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
           Três passos para saber como o mês termina
         </h2>
       </div>
-      <ol className="grid gap-10 lg:grid-cols-3 lg:gap-8">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3 lg:gap-8">
         {STEPS.map(({ title, text, Illustration }, index) => (
           <li
             key={title}
@@ -46,7 +46,7 @@ export const HowItWorks = () => (
             </span>
             <h3 className="text-xl font-semibold">{title}</h3>
             <p className="text-muted-foreground">{text}</p>
-            <div aria-hidden className="mt-2">
+            <div aria-hidden className="mt-2 max-w-full overflow-hidden">
               <Illustration />
             </div>
           </li>
