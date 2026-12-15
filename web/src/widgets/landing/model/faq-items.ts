@@ -1,7 +1,7 @@
 export const FAQ_ITEMS = [
   {
     question: "O Soldi é mesmo de graça?",
-    answer: "Sim. Não existe plano pago nem anúncio.",
+    answer: "Sim. Hoje o Soldi é gratuito e não tem anúncio.",
   },
   {
     question: "Quais dispositivos posso usar?",

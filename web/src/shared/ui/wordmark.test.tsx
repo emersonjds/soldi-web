@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { Wordmark } from "./wordmark";
 
 describe("Wordmark", () => {
-  it("puts the day-trail mark left of soldi in lowercase Nunito slate, named Soldi", () => {
+  it("puts the day-trail mark left of Soldi in Nunito, in the deep brand green, named Soldi", () => {
     render(<Wordmark />);
 
     const lockup = screen.getByRole("img", { name: "Soldi" });
-    expect(lockup).toHaveTextContent(/^soldi$/);
+    expect(lockup).toHaveTextContent(/^Soldi$/);
     expect(lockup).toHaveClass("inline-flex", "items-center", "font-wordmark", "font-bold", "text-wordmark");
     expect(lockup).not.toHaveClass("flex-col");
     expect(lockup.firstElementChild?.tagName).toBe("svg");
