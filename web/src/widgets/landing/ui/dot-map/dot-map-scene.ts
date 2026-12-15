@@ -16,6 +16,7 @@ uniform vec2 uPointer;
 uniform float uDot;
 uniform float uScroll;
 uniform float uTime;
+uniform vec3 uTones[3];
 varying vec3 vColor;
 varying float vAlpha;
 
@@ -28,7 +29,7 @@ void main() {
 
   float glow = pow(0.5 + 0.5 * sin(uTime * (0.3 + aSeed * 0.35) + aSeed * 40.0), 6.0);
   vec3 neutral = vec3(0.72, 0.70, 0.66);
-  vec3 tone = aTone < 1.5 ? vec3(0.682, 0.557, 0.267) : aTone < 2.5 ? vec3(0.8, 0.482, 0.525) : vec3(0.149, 0.631, 0.596);
+  vec3 tone = aTone < 1.5 ? uTones[0] : aTone < 2.5 ? uTones[1] : uTones[2];
   float toned = step(0.5, aTone);
   vColor = mix(neutral, tone, toned);
   vAlpha = mix(0.32 + 0.1 * glow, 0.22 + 0.68 * glow, toned);
@@ -46,6 +47,19 @@ void main() {
   gl_FragColor = vec4(vColor * alpha, alpha);
 }
 `;
+
+/** The logo's honey, peach and mint, so the map follows the palette in use. */
+const TONE_PROPERTIES = ["--logo-1", "--logo-2", "--logo-4"];
+const FALLBACK_TONE = [0.21, 0.48, 0.43];
+
+export const readTone = (style: CSSStyleDeclaration, property: string) => {
+  const hex = style
+    .getPropertyValue(property)
+    .trim()
+    .match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!hex) return FALLBACK_TONE;
+  return hex.slice(1).map((channel) => Number.parseInt(channel, 16) / 255);
+};
 
 const seededRandom = (seed: number) => {
   let state = seed;
@@ -121,6 +135,11 @@ export const mountDotMap = (container: HTMLElement) => {
     scroll: uniform("uScroll"),
     time: uniform("uTime"),
   };
+  const rootStyle = getComputedStyle(document.documentElement);
+  gl.uniform3fv(
+    uniform("uTones"),
+    TONE_PROPERTIES.flatMap((property) => readTone(rootStyle, property)),
+  );
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
