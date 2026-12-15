@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, developer, "chore/**", "ci/**", "feat/**", "fix/**", "docs/**", "refactor/**"]
+    branches: [main, developer]
   pull_request:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
       - run: pnpm build
 
   e2e:
+    # Private repo minutes: end to end runs on pushes to developer and main and on release PRs, not on every feature PR.
+    if: github.event_name == 'push' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     services:
       postgres:
