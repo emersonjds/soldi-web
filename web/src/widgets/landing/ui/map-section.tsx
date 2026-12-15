@@ -21,7 +21,10 @@ export const MapSection = () => (
   >
     <DotMapGate />
     <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 lg:py-14">
-      <div data-map-copy className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
+      <div
+        data-map-copy
+        className="map-copy mx-auto flex max-w-2xl flex-col items-center gap-3 text-center lg:px-10 lg:py-6"
+      >
         <p className="landing-eyebrow text-sm font-semibold">{MAP_SECTION_EYEBROW}</p>
         <h2 id="mapa-titulo" className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           {MAP_SECTION_TITLE}

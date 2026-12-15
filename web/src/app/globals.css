@@ -310,6 +310,13 @@
     radial-gradient(40rem 24rem at 85% 75%, color-mix(in oklab, var(--logo-4) 14%, transparent), transparent);
 }
 
+/* Keeps the title readable over the dot map, which only mounts from 1024 px. */
+@media (min-width: 1024px) {
+  .map-copy {
+    background: radial-gradient(ellipse at center, var(--background) 55%, transparent 72%);
+  }
+}
+
 .map-chip {
   animation: float var(--float-duration) ease-in-out var(--float-delay) infinite alternate;
 }
