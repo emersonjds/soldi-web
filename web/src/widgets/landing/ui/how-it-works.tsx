@@ -31,7 +31,7 @@ export const HowItWorks = () => (
           Três passos para saber como o mês termina
         </h2>
       </div>
-      <ol className="grid gap-10 lg:grid-cols-3 lg:gap-8">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3 lg:gap-8">
         {STEPS.map(({ title, text, Illustration }, index) => (
           <li
             key={title}
@@ -46,7 +46,7 @@ export const HowItWorks = () => (
             </span>
             <h3 className="text-xl font-semibold">{title}</h3>
             <p className="text-muted-foreground">{text}</p>
-            <div aria-hidden className="mt-2">
+            <div aria-hidden className="mt-2 max-w-full overflow-hidden">
               <Illustration />
             </div>
           </li>
