@@ -1,3 +1,5 @@
+import { DefaultPalette } from "@/features/pick-palette/default-palette";
+
 import { CategoryMarquee } from "./category-marquee";
 import { Faq } from "./faq";
 import { Features } from "./features";
@@ -11,6 +13,7 @@ import { OpenSource } from "./open-source";
 
 export const LandingPage = () => (
   <>
+    <DefaultPalette />
     <a
       href="#conteudo"
       className="bg-background focus-visible:ring-ring/50 sr-only z-50 rounded-md font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:inline-flex focus:min-h-11 focus:items-center focus:px-4 focus-visible:ring-3"

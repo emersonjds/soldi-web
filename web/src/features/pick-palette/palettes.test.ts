@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyPalette, PALETTE_KEY, PALETTES, paletteBootScript } from "./palettes";
 
@@ -42,6 +42,16 @@ describe("palettes", () => {
 });
 
 describe("boot script", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/mes"));
+  afterAll(() => window.history.replaceState(null, "", "/"));
+
+  it("leaves the landing in the default palette whatever is stored (SOL-249)", () => {
+    window.history.replaceState(null, "", "/");
+    localStorage.setItem("soldi-palette", "violeta");
+    boot();
+    expect(document.documentElement.dataset.palette).toBeUndefined();
+  });
+
   it("applies a stored palette from the allowed list", () => {
     localStorage.setItem("soldi-palette", "floresta");
     boot();
