@@ -1,13 +1,13 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HeroSceneGate } from "../hero-scene-gate";
+import { DotMapGate } from "../dot-map-gate";
 
 const scene = vi.hoisted(() => ({ imported: vi.fn(), mount: vi.fn(), dispose: vi.fn() }));
 
-vi.mock("../hero-scene", () => {
+vi.mock("../dot-map-scene", () => {
   scene.imported();
-  return { mountHeroScene: scene.mount };
+  return { mountDotMap: scene.mount };
 });
 
 const setup = ({ desktop = true, reducedMotion = false } = {}) => {
@@ -35,7 +35,7 @@ const queueIdle = () => {
 
 const flushImport = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-describe("HeroSceneGate", () => {
+describe("DotMapGate", () => {
   beforeEach(() => {
     vi.resetModules();
     scene.imported.mockClear();
@@ -54,7 +54,7 @@ describe("HeroSceneGate", () => {
   ])("never imports the scene under %s", async (_condition, apply) => {
     apply();
     const runIdle = queueIdle();
-    render(<HeroSceneGate />);
+    render(<DotMapGate />);
     runIdle();
     await flushImport();
 
@@ -66,7 +66,7 @@ describe("HeroSceneGate", () => {
     setNavigator("deviceMemory", 8);
     setNavigator("connection", { saveData: false });
     const runIdle = queueIdle();
-    const { container } = render(<HeroSceneGate />);
+    const { container } = render(<DotMapGate />);
     await flushImport();
     expect(scene.mount).not.toHaveBeenCalled();
 
@@ -78,7 +78,7 @@ describe("HeroSceneGate", () => {
 
   it("falls back to a timeout without requestIdleCallback and disposes the scene on unmount", async () => {
     vi.stubGlobal("requestIdleCallback", undefined);
-    const { unmount } = render(<HeroSceneGate />);
+    const { unmount } = render(<DotMapGate />);
     await waitFor(() => expect(scene.mount).toHaveBeenCalledOnce());
 
     unmount();
@@ -88,7 +88,7 @@ describe("HeroSceneGate", () => {
 
   it("cancels the idle callback and never mounts when unmounted first", async () => {
     queueIdle();
-    const { unmount } = render(<HeroSceneGate />);
+    const { unmount } = render(<DotMapGate />);
 
     unmount();
     await flushImport();
@@ -99,14 +99,14 @@ describe("HeroSceneGate", () => {
 
   it("drops a scene that resolves after unmount, and tolerates a scene that failed to start", async () => {
     const runIdle = queueIdle();
-    const { unmount } = render(<HeroSceneGate />);
+    const { unmount } = render(<DotMapGate />);
     runIdle();
     unmount();
     await flushImport();
     expect(scene.mount).not.toHaveBeenCalled();
 
     scene.mount.mockReturnValue(undefined);
-    const second = render(<HeroSceneGate />);
+    const second = render(<DotMapGate />);
     runIdle();
     await waitFor(() => expect(scene.mount).toHaveBeenCalledOnce());
     expect(() => second.unmount()).not.toThrow();
