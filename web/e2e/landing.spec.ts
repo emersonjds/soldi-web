@@ -147,7 +147,7 @@ test("a signed-in visitor gets Abrir o Soldi in place, with no redirect (SOL-249
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("the header anchors scroll to features, open source and FAQ, and the FAQ opens (SOL-249)", async ({ page }) => {
+test("the header anchors scroll to features and FAQ, and the FAQ opens (SOL-249)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -155,7 +155,6 @@ test("the header anchors scroll to features, open source and FAQ, and the FAQ op
 
   for (const [label, heading] of [
     ["Recursos", "Tudo para o seu dinheiro, em um lugar"],
-    ["Código aberto", "De graça pra sempre. Código aberto de verdade."],
     ["Perguntas", "Perguntas frequentes"],
   ]) {
     await nav.getByRole("link", { name: label }).click();
@@ -169,31 +168,16 @@ test("the header anchors scroll to features, open source and FAQ, and the FAQ op
   await expect(answer).toBeVisible();
 });
 
-test("the GitHub cards open the three public repos and the footer has no privacy or terms link (SOL-249)", async ({
-  page,
-}) => {
+test("the page has no GitHub link, no open source claim and no privacy or terms link (SOL-249)", async ({ page }) => {
   await page.goto("/");
-  const cards = page.locator("#codigo-aberto").getByRole("link");
 
-  await expect(cards).toHaveCount(3);
-  for (const [index, repo] of ["soldi-web", "soldi-api", "soldi-app"].entries()) {
-    await expect(cards.nth(index)).toHaveAttribute("href", `https://github.com/emersonjds/${repo}`);
-    await expect(cards.nth(index)).toHaveAttribute("rel", /noopener/);
-  }
-  const footer = page.getByRole("contentinfo");
-  const footerRepos = footer.getByRole("navigation", { name: "Código aberto" }).getByRole("link");
-  await expect(footerRepos).toHaveCount(3);
-  for (const [index, repo] of ["soldi-web", "soldi-api", "soldi-app"].entries()) {
-    await expect(footerRepos.nth(index)).toHaveAttribute("href", `https://github.com/emersonjds/${repo}`);
-    await expect(footerRepos.nth(index)).toHaveAttribute("rel", "noopener noreferrer");
-  }
-  await expect(footer.getByRole("link", { name: /Licença AGPL-3.0/ })).toHaveAttribute(
-    "href",
-    "https://github.com/emersonjds/soldi-web/blob/developer/LICENSE",
-  );
-  await expect(footer.locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  await expect(page.getByText(/código aberto/i)).toHaveCount(0);
+  await expect(page.locator("#codigo-aberto")).toHaveCount(0);
+  await expect(page.getByRole("contentinfo").locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(2);
+  expect(jsonLd).not.toMatch(/github|código aberto|open source|licen/i);
 });
 
 test("the dot map of Brazil loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({
