@@ -120,7 +120,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     ).toEqual(shown);
     expect(shown[0]).toEqual({
       name: "O Soldi é mesmo de graça?",
-      answer: "Sim. Não existe plano pago nem anúncio.",
+      answer: "Sim. Hoje o Soldi é gratuito e não tem anúncio.",
     });
     expect(script?.textContent).not.toMatch(/github|licen|código aberto|open source|codeRepository/i);
   });
@@ -165,7 +165,7 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
 
     expect(footer.getByRole("img", { name: "Soldi" })).toBeInTheDocument();
     expect(footer.getByText("Seu mês no verde.")).toBeInTheDocument();
-    expect(footer.getByText("Gestão financeira pessoal, grátis para sempre.")).toBeInTheDocument();
+    expect(footer.getByText("Gestão financeira pessoal para o dia a dia.")).toBeInTheDocument();
     expect(footer.getByText("Apps iOS e Android em breve")).toBeInTheDocument();
     expect(footer.getByText(/^© \d{4} Soldi · Feito no Brasil$/)).toBeInTheDocument();
   });

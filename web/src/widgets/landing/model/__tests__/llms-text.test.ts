@@ -13,7 +13,7 @@ describe.each([
     const [title, , summary] = text.split("\n");
 
     expect(title).toBe("# Soldi");
-    expect(summary).toMatch(/^> Soldi é .*gestão financeira pessoal.*grátis/);
+    expect(summary).toMatch(/^> Soldi é .*gestão financeira pessoal.*gratuito/);
   });
 
   it("links the landing page, sign-up and sign-in on the canonical host", () => {

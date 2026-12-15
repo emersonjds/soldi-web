@@ -153,7 +153,7 @@ describe("brand and text contrast", () => {
   });
 
   it("paints the wordmark at 4.5:1 on the card", () => {
-    expect(wordmark).toBe("#555f6e");
+    expect(wordmark).toBe("#24443d");
     expect(contrast(wordmark, card)).toBeGreaterThanOrEqual(4.5);
   });
 });
