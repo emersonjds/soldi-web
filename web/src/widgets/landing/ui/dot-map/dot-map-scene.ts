@@ -152,13 +152,13 @@ export const mountDotMap = (container: HTMLElement) => {
     canvas.width = Math.max(1, Math.round(container.clientWidth * pixelRatio));
     canvas.height = Math.max(1, Math.round(container.clientHeight * pixelRatio));
     gl.viewport(0, 0, canvas.width, canvas.height);
-    const frameHeight = Math.min(canvas.height * 0.97, (canvas.width * 0.81) / ASPECT);
+    const frameHeight = Math.min(canvas.height * 0.97, (canvas.width * 0.94) / ASPECT);
     const frameWidth = frameHeight * ASPECT;
     gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
     gl.uniform4f(
       uniforms.frame,
-      canvas.width * 0.985 - frameWidth,
-      canvas.height * 0.985 - frameHeight,
+      (canvas.width - frameWidth) / 2,
+      (canvas.height - frameHeight) / 2,
       frameWidth,
       frameHeight,
     );
