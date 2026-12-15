@@ -11,7 +11,7 @@ test("the landing page is the prerendered root, with the sign-up CTAs even witho
   const response = await page.goto("/");
 
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle("Soldi: seu mês no verde");
+  await expect(page).toHaveTitle("Soldi: controle financeiro pessoal grátis e sem anúncios");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Seu mês no verde.");
   expect(await response?.text()).toContain("Começar grátis");
@@ -200,8 +200,33 @@ test("the page has no GitHub link, no open source claim and no privacy or terms 
   await expect(page.locator("#codigo-aberto")).toHaveCount(0);
   await expect(page.getByRole("contentinfo").locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
-  expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(2);
+  expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(5);
   expect(jsonLd).not.toMatch(/github|código aberto|open source|licen/i);
+});
+
+test("the JSON-LD graph parses and carries every schema.org type (SOL-262)", async ({ page }) => {
+  await page.goto("/");
+
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  const graph: Array<{ "@type": string }> = JSON.parse(jsonLd ?? "{}")["@graph"];
+  expect(graph.map((node) => node["@type"])).toEqual([
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "SoftwareApplication",
+    "FAQPage",
+  ]);
+});
+
+test("llms.txt answers in plain text and robots.txt names the AI crawlers (SOL-262)", async ({ request }) => {
+  const llms = await request.get("/llms.txt");
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()["content-type"]).toMatch(/text\/(plain|markdown)/);
+  expect(await llms.text()).toMatch(/^# Soldi\n/);
+
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("User-Agent: GPTBot");
+  expect(robots).toContain("User-Agent: ClaudeBot");
 });
 
 test("the dot map of Brazil loads on a desktop with motion on, and never on the phone or under reduced motion (SOL-249)", async ({

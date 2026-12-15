@@ -1,20 +1,59 @@
+import { APP_CONFIG } from "@/config/app-config";
+
 import { FAQ_ITEMS } from "../model/faq-items";
+import { LANDING_IMAGE, LANDING_TITLE } from "../model/seo";
+
+const SITE_URL = `${APP_CONFIG.url}/`;
+const ORGANIZATION = { "@id": `${SITE_URL}#organization` };
+const WEBSITE = { "@id": `${SITE_URL}#website` };
+const LANGUAGE = "pt-BR";
 
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      ...ORGANIZATION,
+      name: APP_CONFIG.name,
+      url: SITE_URL,
+      logo: `${APP_CONFIG.url}/apple-icon.png`,
+    },
+    {
+      "@type": "WebSite",
+      ...WEBSITE,
+      url: SITE_URL,
+      name: APP_CONFIG.name,
+      inLanguage: LANGUAGE,
+      publisher: ORGANIZATION,
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}#webpage`,
+      url: SITE_URL,
+      name: LANDING_TITLE,
+      description: APP_CONFIG.meta.description,
+      inLanguage: LANGUAGE,
+      isPartOf: WEBSITE,
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: `${APP_CONFIG.url}${LANDING_IMAGE.url}`,
+        width: LANDING_IMAGE.width,
+        height: LANDING_IMAGE.height,
+      },
+    },
+    {
       "@type": "SoftwareApplication",
-      name: "Soldi",
+      name: APP_CONFIG.name,
       applicationCategory: "FinanceApplication",
-      operatingSystem: "Web",
-      inLanguage: "pt-BR",
-      url: "https://getsoldi.app",
+      operatingSystem: "Web, iOS, Android",
+      inLanguage: LANGUAGE,
+      url: SITE_URL,
       offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
+      publisher: ORGANIZATION,
     },
     {
       "@type": "FAQPage",
-      inLanguage: "pt-BR",
+      inLanguage: LANGUAGE,
       mainEntity: FAQ_ITEMS.map((item) => ({
         "@type": "Question",
         name: item.question,
