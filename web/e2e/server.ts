@@ -7,10 +7,15 @@ const E2E_TODAY = process.env.E2E_TODAY;
 export const today = () =>
   E2E_TODAY ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
-/** Every page's `Date` sits at noon São Paulo of `E2E_TODAY`, the day the test-clock server reads (SOL-187). */
-export const test = base.extend({
-  context: async ({ context }, use) => {
+/**
+ * Every page's `Date` sits at noon São Paulo of `E2E_TODAY`, the day the test-clock server reads (SOL-187).
+ * Mês's one-time Lista ou planilha explanation (SOL-271) counts as seen unless a flow sets `viewsIntroSeen: false`.
+ */
+export const test = base.extend<{ viewsIntroSeen: boolean }>({
+  viewsIntroSeen: [true, { option: true }],
+  context: async ({ context, viewsIntroSeen }, use) => {
     if (E2E_TODAY) await context.clock.setFixedTime(new Date(`${E2E_TODAY}T12:00:00-03:00`));
+    if (viewsIntroSeen) await context.addInitScript(() => localStorage.setItem("soldi-ledger-views-intro", "1"));
     await use(context);
   },
 });
