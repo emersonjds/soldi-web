@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.93.0
+
+- The landing page features show six real Soldi screens from a demo account, in light device frames, in AVIF and WebP and loaded only when scrolled into view (SOL-264).
+- The landing page reflows with text enlarged to 200 % on a phone: the header wraps and the How it works steps no longer cut their text (SOL-263).
+
 ## 0.92.0
 
 - The landing page meets WCAG 2.2 AA, checked by axe on every release: a strong focus outline on every link and button, the skip link moves focus into the page, darker eyebrows over the hero colours, and stronger text and borders when the system asks for more contrast (SOL-263).
