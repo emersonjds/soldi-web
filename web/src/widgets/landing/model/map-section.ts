@@ -1,6 +1,6 @@
 export const MAP_SECTION_EYEBROW = "De qualquer canto do Brasil";
 
-export const MAP_SECTION_TITLE = "Sua vida financeira sob controle, de norte a sul";
+export const MAP_SECTION_TITLE = "Feito para milhões de brasileiros controlarem melhor a vida financeira com o Soldi";
 
 export const MAP_SECTION_SUBTITLE = "Salário, contas, cartão e metas no mesmo lugar, onde você estiver.";
 

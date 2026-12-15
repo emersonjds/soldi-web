@@ -19,7 +19,9 @@ describe("MapSection (SOL-268)", () => {
 
     const heading = screen.getByRole("heading", { level: 2, name: MAP_SECTION_TITLE });
     expect(heading.closest("section")).toHaveAttribute("aria-labelledby", heading.id);
-    expect(MAP_SECTION_TITLE).toBe("Sua vida financeira sob controle, de norte a sul");
+    expect(MAP_SECTION_TITLE).toBe(
+      "Feito para milhões de brasileiros controlarem melhor a vida financeira com o Soldi",
+    );
     expect(screen.getByText("De qualquer canto do Brasil")).toBeInTheDocument();
     expect(screen.getByText("Salário, contas, cartão e metas no mesmo lugar, onde você estiver.")).toBeInTheDocument();
   });
