@@ -388,3 +388,18 @@ test("with prefers-contrast more the page still passes axe (SOL-263)", async ({ 
 
   expect(await axeViolations(page)).toEqual([]);
 });
+
+for (const width of [375, 1024, 1280, 1440]) {
+  test(`the six feature screens load and nothing clips at ${width} (SOL-264)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const screens = page.locator("#recursos picture img");
+    await expect(screens).toHaveCount(6);
+
+    for (const screen of await screens.all()) {
+      await screen.scrollIntoViewIfNeeded();
+      await expect.poll(() => screen.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    }
+    await expectNoClipped(page);
+  });
+}
