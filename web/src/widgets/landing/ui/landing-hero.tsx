@@ -27,7 +27,7 @@ export const LandingHero = () => (
     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
       <div className="flex flex-col items-start gap-6">
         <p className="animate-lift landing-eyebrow text-sm font-semibold" style={lift(0)}>
-          Finanças pessoais, de graça pra sempre
+          Finanças pessoais, de graça
         </p>
         <h1
           id="topo-titulo"

@@ -17,7 +17,7 @@ export const MapSection = () => (
   <section
     id="mapa"
     aria-labelledby="mapa-titulo"
-    className="map-glow relative isolate overflow-hidden lg:min-h-[640px]"
+    className="map-glow relative isolate overflow-hidden lg:min-h-[760px]"
   >
     <DotMapGate />
     <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-16 sm:px-6 lg:py-14">
@@ -34,7 +34,7 @@ export const MapSection = () => (
       <ul
         data-chip-cloud
         aria-hidden="true"
-        className="flex flex-wrap justify-center gap-3 lg:absolute lg:inset-0 lg:mx-auto lg:block lg:max-w-6xl"
+        className="flex flex-wrap justify-center gap-x-3 gap-y-4 lg:absolute lg:inset-0 lg:mx-auto lg:block lg:max-w-6xl"
       >
         {MAP_CHIPS.map(({ icon, color, label, left, top }, index) => (
           <li
