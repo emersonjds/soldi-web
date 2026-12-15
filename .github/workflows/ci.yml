@@ -31,6 +31,30 @@ jobs:
       - run: pnpm test:coverage
       - run: pnpm build
 
+  lighthouse:
+    # SOL-261: the landing holds 100 in every Lighthouse category; checked on release PRs and on main only.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: lighthouse mobile
+        run: pnpm dlx @lhci/cli@latest autorun
+      - name: lighthouse desktop
+        run: pnpm dlx @lhci/cli@latest autorun --collect.settings.preset=desktop
+
   e2e:
     # Private repo minutes: end to end runs on pushes to developer and main and on release PRs, not on every feature PR.
     if: github.event_name == 'push' || github.base_ref == 'main'
