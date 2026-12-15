@@ -19,6 +19,9 @@ const Track = ({ duplicate }: { duplicate: boolean }) => (
   </ul>
 );
 
+/** A track is ~1,300 px wide and the loop shifts one track, so four copies keep a 3,900 px screen filled. */
+const TRACK_COPIES = [0, 1, 2, 3];
+
 /** Loops on the landing pause while the tab is hidden: CSS reads `data-tab-hidden` on the root. */
 const usePauseWhenHidden = () =>
   useEffect(() => {
@@ -36,8 +39,9 @@ export const CategoryMarquee = () => {
       aria-label="Categorias do Soldi"
       className="marquee flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] py-4"
     >
-      <Track duplicate={false} />
-      <Track duplicate />
+      {TRACK_COPIES.map((copy) => (
+        <Track key={copy} duplicate={copy > 0} />
+      ))}
     </section>
   );
 };
