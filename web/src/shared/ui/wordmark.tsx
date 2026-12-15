@@ -13,6 +13,6 @@ export const Wordmark = ({ className, stacked = false }: { className?: string; s
     )}
   >
     <LogoMark className={stacked ? "size-[1.4em]" : "size-[1.1em]"} />
-    <span aria-hidden="true">soldi</span>
+    <span aria-hidden="true">Soldi</span>
   </span>
 );

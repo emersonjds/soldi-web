@@ -252,7 +252,7 @@ test("the dot map of Brazil loads on a desktop with motion on, and never on the 
 });
 
 for (const width of [375, 1024, 1440, 2560]) {
-  test(`the map section shows its title and eight chips, none over the text or each other, at ${width} (SOL-268)`, async ({
+  test(`the map section shows its title and eighteen chips, none over the text or each other, at ${width} (SOL-268)`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -261,7 +261,7 @@ for (const width of [375, 1024, 1440, 2560]) {
     const section = page.locator("#mapa");
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
-    await expect(section.locator("[data-chip-cloud] li")).toHaveCount(8);
+    await expect(section.locator("[data-chip-cloud] li")).toHaveCount(18);
 
     const boxes = await section.evaluate((element) =>
       [...element.querySelectorAll("[data-map-copy], [data-chip-cloud] li")].map((item) => {

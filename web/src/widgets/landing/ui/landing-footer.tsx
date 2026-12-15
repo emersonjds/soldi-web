@@ -32,9 +32,7 @@ export const LandingFooter = () => (
         <div className="flex max-w-sm flex-col items-start gap-3">
           <Wordmark />
           <p className="font-heading text-foreground text-lg font-semibold">Seu mês no verde.</p>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            Gestão financeira pessoal, grátis para sempre.
-          </p>
+          <p className="text-muted-foreground text-sm leading-relaxed">Gestão financeira pessoal para o dia a dia.</p>
           <span className="bg-background text-muted-foreground ring-border mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1">
             <Smartphone aria-hidden="true" className="size-3.5" />
             Apps iOS e Android em breve
