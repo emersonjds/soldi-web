@@ -196,7 +196,7 @@ test("an entry repeated 3x shows in three months; edit and delete reach this one
   await expect(internet).toHaveCount(0);
 
   await visit(third);
-  await expect(ledger).toHaveCount(0);
+  await expect(ledger).toContainText("Nenhum lançamento neste mês ainda.");
   await visit(first);
   await expect(internet).toContainText("Diário · 1/11 de 1- R$ 100,00");
 });
@@ -255,7 +255,7 @@ test("a 12x series shrinks to 6 from its first entry and grows back to 12 from i
   await visit(sixth);
   await expect(internet).toContainText("Diário · 6/66 de 6");
   await visit(seventh);
-  await expect(ledger).toHaveCount(0);
+  await expect(ledger).toContainText("Nenhum lançamento neste mês ainda.");
 
   await resize(sixth, "12");
   await expect(page.getByText("Série ajustada com sucesso para 12 meses futuros.")).toBeVisible();
