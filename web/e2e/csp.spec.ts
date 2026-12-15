@@ -33,7 +33,7 @@ test("pages and the API docs render without Content Security Policy violations (
     await expect(page.locator("main").first()).toBeVisible();
   }
   await page.goto("/api/docs/");
-  await expect(page.getByText("soldi").first()).toBeVisible();
+  await expect(page.getByText("Soldi").first()).toBeVisible();
 
   expect(violations).toEqual([]);
 });
