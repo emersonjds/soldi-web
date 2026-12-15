@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.90.0
+
+- The landing page scores 100 in Lighthouse on mobile and desktop: the headline paints at once, the app's providers stay out of the landing, and hashed assets are cached for a year (SOL-261).
+- An anonymous visit to the landing no longer asks the server for a session, so the console stays clean (SOL-260).
+- A Lighthouse check runs on every release.
+
 ## 0.89.0
 
 - The landing page hero shows a quiet dot map of Brazil on desktops in place of the 3D spheres, and the three.js library is gone from the app (SOL-249).
