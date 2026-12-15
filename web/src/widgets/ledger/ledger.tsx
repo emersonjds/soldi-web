@@ -363,7 +363,7 @@ export const Ledger = ({
     <section
       aria-labelledby="ledger-title"
       className={cn(
-        "bg-card flex flex-col gap-2 rounded-2xl p-4 shadow-sm lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-x-4 lg:p-6",
+        "bg-card flex flex-col gap-2 rounded-2xl p-4 shadow-sm lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-4 lg:p-6",
         className,
       )}
     >
