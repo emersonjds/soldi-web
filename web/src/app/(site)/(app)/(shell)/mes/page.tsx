@@ -15,6 +15,7 @@ import { useTransactions } from "@/entities/transaction/transaction-queries";
 import { useMe, useTourSeen } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
+import { LedgerViewsIntro, useViewsIntro } from "@/features/ledger-views-intro/ledger-views-intro";
 import { cn } from "@/lib/utils";
 import { PLANILHA_OPEN } from "@/shared/api/month-range";
 import { monthParam } from "@/shared/lib/date";
@@ -92,6 +93,7 @@ const MonthScreen = () => {
     setFilter("all");
   }
   const launch = (kind: "income" | "bill" | "daily") => setLaunching(kind);
+  const viewsIntro = useViewsIntro(Boolean(view.data) && launching === null);
 
   useEffect(() => {
     if (fromTour) window.history.replaceState(null, "", "/mes");
@@ -197,6 +199,7 @@ const MonthScreen = () => {
               onOpenChange={ledgerOpen.choose}
               planilha={planilha.open ? <PlanilhaView month={month} highlight={highlight?.date ?? null} /> : undefined}
               onPlanilhaChange={planilha.choose}
+              onExplainViews={viewsIntro.show}
               estimate={estimate}
               className="max-lg:order-3"
             />
@@ -227,6 +230,12 @@ const MonthScreen = () => {
         initialKind={launching ?? "daily"}
         hint={hint ? "Comece pela sua primeira entrada do mês" : undefined}
         billSheet={(props) => <EditBillSheet open {...props} />}
+      />
+      <LedgerViewsIntro
+        open={viewsIntro.open}
+        onDismiss={viewsIntro.dismiss}
+        onChoose={planilha.choose}
+        onCloseAutoFocus={viewsIntro.returnFocus}
       />
     </div>
   );

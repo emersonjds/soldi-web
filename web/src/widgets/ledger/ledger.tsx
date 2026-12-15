@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, CreditCard } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
@@ -291,6 +292,8 @@ type LedgerProps = {
   /** SOL-163: shown in place of the filters and the days; given = Planilha mode. */
   planilha?: ReactNode;
   onPlanilhaChange?: (planilha: boolean) => void;
+  /** SOL-271: given, `Como funciona?` beside the switch reopens the views' explanation. */
+  onExplainViews?: (trigger: HTMLElement) => void;
   /** The Diário previsto per day (SOL-164); absent when off. */
   estimate?: string | null;
   className?: string;
@@ -311,6 +314,7 @@ export const Ledger = ({
   onOpenChange,
   planilha,
   onPlanilhaChange,
+  onExplainViews,
   estimate,
   className,
 }: LedgerProps) => {
@@ -346,8 +350,6 @@ export const Ledger = ({
     view.bills_of_month.filter((bill) => shown(bill.variable ? "variable" : "fixed")),
   );
 
-  if (!any && !planilha) return null;
-
   /** Tapping the view already pressed deselects it in Radix: it only opens the section. */
   const chooseView = (value: string) => {
     if (value) {
@@ -369,12 +371,18 @@ export const Ledger = ({
         <h2 id="ledger-title" className="text-lg leading-6 font-semibold">
           Lançamentos
         </h2>
-        <SectionToggle
-          open={expanded}
-          onOpenChange={onOpenChange}
-          label="Lançamentos"
-          className="lg:col-start-3 lg:row-start-1"
-        />
+        <div className="flex items-center gap-1 lg:col-start-3 lg:row-start-1">
+          {onExplainViews && (
+            <Button
+              variant="ghost"
+              className="text-muted-foreground min-h-11 px-2 text-sm font-medium"
+              onClick={(event) => onExplainViews(event.currentTarget)}
+            >
+              Como funciona?
+            </Button>
+          )}
+          <SectionToggle open={expanded} onOpenChange={onOpenChange} label="Lançamentos" />
+        </div>
       </div>
       <div className="flex flex-col gap-2 lg:col-start-2 lg:row-start-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
         <ToggleGroup
@@ -392,7 +400,7 @@ export const Ledger = ({
             Planilha
           </ToggleGroupItem>
         </ToggleGroup>
-        {expanded && !planilha && (
+        {expanded && !planilha && any && (
           <ToggleGroup
             type="single"
             spacing={0}
@@ -412,7 +420,13 @@ export const Ledger = ({
       {expanded && planilha && <div className="min-w-0 lg:col-span-3 lg:row-start-2">{planilha}</div>}
       {expanded && !planilha && (
         <div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-2">
-          {groups.length === 0 && (
+          {!any && (
+            <p className="text-muted-foreground flex flex-col px-2 py-8 text-center">
+              <span>Nenhum lançamento neste mês ainda.</span>
+              <span>Toque em + para lançar o primeiro.</span>
+            </p>
+          )}
+          {any && groups.length === 0 && (
             <p className="text-muted-foreground px-2 py-8 text-center">
               {FILTERS.find((option) => option.value === filter)?.empty}
             </p>
