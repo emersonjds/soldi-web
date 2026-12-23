@@ -2,9 +2,10 @@
 # D64: soldi-web as its own service. Caddy serves the export and proxies /api to SOLDI_API_UPSTREAM (no default).
 # No BuildKit cache mounts: Railway's builder rejects cache ids without its service prefix.
 
-FROM node:24-trixie-slim@sha256:a6155384446670e9719bdc4fd0ebe4d4b29fb32a8d6aa523da3547a6cfbcf22c AS web
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web
 WORKDIR /web
-RUN corepack enable
+# Node 26 images ship without corepack; pnpm switches itself to package.json's `packageManager`.
+RUN npm install -g pnpm@11.22.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . ./
