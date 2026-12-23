@@ -545,7 +545,6 @@ test("a 2-member Conta series starting this month becomes a conta fixa with no e
   const parcelada = edit.getByRole("button", { name: "Conta parcelada" });
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 812 });
-    // The sheet becomes a dialog across 1024 px and remounts.
     await expect(async () => {
       await fixa.scrollIntoViewIfNeeded({ timeout: 1000 });
       const [left, right] = [await fixa.boundingBox(), await parcelada.boundingBox()];
