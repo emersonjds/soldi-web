@@ -407,7 +407,7 @@ Revisit when Soldi adds verify-before-account (then sign-up answers the same 202
 
 **Entries.** An account holds at most 50,000 entries. A create, a `repeat_months` that starts or grows a series, a bill payment or a resgate that would pass it answers 422 `quota` (web copy: "Sua conta chegou ao limite de 50.000 lançamentos."), and nothing is written. Open series stop growing at the ceiling on read, silently, and the read still answers. The count runs before the insert, so concurrent requests can overshoot by one request's entries each; the write budget bounds that. Bills and categories have no ceiling of their own: one row per write, bounded by the write budget.
 
-**Sentry text.** An internal error carries a fixed category (`database`, `mail`, `other`) and its cause. The cause (sqlx or HTTP client text) is logged at WARN, which stays in the Railway log because the Sentry layer forwards ERROR only; the ERROR line says only `internal error: <category>`. The detached mail tasks log the same fixed text. `before_send` is unchanged.
+**Sentry text.** An internal error carries a fixed category (`database`, `mail`, `other`) and its cause. The cause is logged at WARN as its code, table and column, or its class, code and stack, never the message, which can quote a refused value (SOL-279); that line stays in the Railway log because the Sentry layer forwards ERROR only; the ERROR line says only `internal error: <category>`. The detached mail tasks log the same fixed text. `before_send` is unchanged.
 
 ## D43 — A card made without a category lands in the card group; Lançar picks and creates categories in one sheet (2026-11-14, SOL-140 panel, architect arbitrated)
 
