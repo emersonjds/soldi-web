@@ -1,4 +1,5 @@
 import { api, dataOrThrow } from "@/shared/api/client";
+import { clearPrivateStorage } from "@/shared/lib/private-storage";
 
 /** The session cookies are HttpOnly, so public pages read this marker to know whether asking for the session is worth a request (SOL-260). */
 const SIGNED_IN_MARKER = "soldi-signed-in";
@@ -18,11 +19,16 @@ export const markSignedIn = () => withStorage(() => localStorage.setItem(SIGNED_
 
 export const clearSignedIn = () => withStorage(() => localStorage.removeItem(SIGNED_IN_MARKER), undefined);
 
-/** `GET /api/auth/me`, `null` without a session; keeps the marker in step with the answer. */
+export const forgetPerson = () => {
+  clearSignedIn();
+  clearPrivateStorage();
+};
+
+/** `GET /api/auth/me`, `null` without a session; keeps what this browser stores in step with the answer. */
 export const fetchMe = async () => {
   const result = await api.GET("/api/auth/me");
   if (result.response.status === 401) {
-    clearSignedIn();
+    forgetPerson();
     return null;
   }
   const user = dataOrThrow(result);
