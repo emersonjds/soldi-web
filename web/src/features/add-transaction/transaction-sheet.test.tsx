@@ -120,9 +120,8 @@ describe("TransactionSheet", () => {
     const { onOpenChange, sent } = setup();
 
     const dialog = await screen.findByRole("dialog", { name: "Lançar" });
-    expect(dialog).toHaveAttribute("data-slot", "sheet-content");
     expect(dialog).toHaveAccessibleDescription(DESCRIPTION);
-    expect(within(dialog).getByText(DESCRIPTION)).toHaveClass("sr-only");
+    expect(within(dialog).getByText(DESCRIPTION)).toHaveClass("max-lg:sr-only");
     expect(within(dialog).getByRole("button", { name: "Salvar Lançamento" }).closest(FOOTER)).not.toBeNull();
     expect(await screen.findByRole("radio", { name: "Comida fora" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
@@ -1799,7 +1798,7 @@ describe("TransactionSheet", () => {
     expect(screen.getByText("Quando foi?")).toHaveClass("sr-only");
     const footer = screen.getByRole("button", { name: "Salvar Lançamento" }).closest(FOOTER) as HTMLElement;
     expect(footer).toHaveTextContent(/^CancelarSalvar Lançamento$/);
-    expect(dialog).toHaveClass("sm:max-w-[560px]");
+    expect(dialog).toHaveClass("lg:max-w-[560px]");
   });
 
   it("keeps the description for screen readers only in Editar from 1024px", async () => {

@@ -46,7 +46,6 @@ test("Novo cartão saves a card in five taps at 375 px and lists it under Cartã
   await expect(row).toContainText("Cartão");
   await expect(row).toContainText("Fecha dia 5 · vence dia 12");
 
-  // Crossing lg swaps the sheet for a dialog and remounts its content, so the wide check opens Novo cartão on its own.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Novo cartão", exact: true }).click();
   await expect(sheet).toBeVisible();

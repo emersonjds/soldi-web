@@ -185,7 +185,6 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
     page.getByRole("region", { name: "Lançamentos" }).getByRole("button", { name: /^Saúde › Farmácia de plantão/ }),
   ).toBeVisible();
 
-  // Crossing lg swaps the sheet for a dialog and remounts its content, so the wide check opens + Nova on its own.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Lançar", exact: true }).click();
   await launch.getByRole("radio", { name: "Diário" }).click();

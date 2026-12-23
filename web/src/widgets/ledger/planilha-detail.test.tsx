@@ -674,7 +674,7 @@ describe("Planilha day detail with a fine pointer", () => {
     const popover = screen.getByRole("dialog");
     expect(popover).toHaveAttribute("data-slot", "popover-content");
     expect(popover).toHaveAccessibleName("2 nov");
-    expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull();
+    expect(document.querySelector('[data-slot="dialog-content"]')).toBeNull();
     expect(within(popover).getByText("Saldo ao final:")).toBeInTheDocument();
   });
 
