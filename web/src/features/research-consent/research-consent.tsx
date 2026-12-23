@@ -7,15 +7,16 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useConsents, useUpdateResearchConsent } from "@/entities/consent/consent-query";
-import { hasStatus, problemMessage, type Schemas } from "@/shared/api/client";
+import { useIsSamePerson } from "@/entities/user/session";
+import type { Schemas } from "@/shared/api/client";
 import { PageError } from "@/shared/ui/page-state";
 
 const WHEN_ON = [
-  "Seus valores, categorias e meses podem entrar em estatísticas de grupos.",
+  "Os valores, os meses e as categorias que já vêm prontas no Soldi podem entrar em estatísticas de grupos.",
   "Essas estatísticas podem ser vendidas ou entregues a empresas e pesquisadores.",
   "Cada grupo tem pelo menos 50 pessoas. São 1.000 se quem recebe já tem clientes próprios.",
   "No máximo, mostramos o estado, o mês e faixas largas de valor. Hoje não perguntamos seu estado.",
-  "Seu nome, seu e-mail e os textos que você escreve nunca entram.",
+  "Seu nome, seu e-mail e os textos que você escreve nunca entram. Isso vale para os nomes que você deu a categorias, contas, cartões e cofrinhos.",
 ];
 
 const WHEN_OFF = [
@@ -53,7 +54,7 @@ const Points = ({ title, points }: { title: string; points: string[] }) => (
 
 const ResearchSwitch = () => {
   const consents = useConsents();
-  const save = useUpdateResearchConsent();
+  const save = useUpdateResearchConsent(useIsSamePerson());
   const online = useSyncExternalStore(
     subscribeConnection,
     () => navigator.onLine,
@@ -74,13 +75,7 @@ const ResearchSwitch = () => {
       toast.error("Você está sem internet. Sua escolha não mudou.");
       return;
     }
-    save.mutate(granted, {
-      onError: (error) => {
-        if (hasStatus(error, 401)) return;
-        toast.error(problemMessage(error) ?? "Não deu para salvar. Confira a opção e tente de novo.");
-        consents.refetch();
-      },
-    });
+    save.mutate(granted);
   };
 
   return (

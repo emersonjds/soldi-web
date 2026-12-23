@@ -42,6 +42,18 @@ export const meQuery = queryOptions({
 
 export const useMe = () => useQuery(meQuery);
 
+/** Another tab can sign in as someone else while this one still shows the first person. Reads the session again and leaves a page that is no longer theirs. */
+export const useIsSamePerson = () => {
+  const queryClient = useQueryClient();
+  return async () => {
+    const user = await fetchMe();
+    const isSame = user !== null && user.id === queryClient.getQueryData(meQuery.queryKey)?.id;
+    if (!user) endSession(queryClient);
+    else if (!isSame) location.reload();
+    return isSame;
+  };
+};
+
 export const redirectFor = (user: User | null, pathname: string) => {
   if (!user) return "/entrar";
   if (!user.onboarded) return pathname === "/onboarding" ? undefined : "/onboarding";

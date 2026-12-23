@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import legal from "@/config/legal.json";
-import { SessionGate, SessionProvider } from "@/entities/user/session";
+import { meQuery, SessionGate, SessionProvider } from "@/entities/user/session";
 import type { Schemas } from "@/shared/api/client";
 import { router, setPathname } from "@/test/next-navigation";
 import { renderWithQuery } from "@/test/render";
@@ -24,6 +24,7 @@ const ON: Consent = { granted: true, policy_version: "2026-12-22", decided_at: "
 const OFF_LINE = "Desligado. Seus lançamentos não entram em pesquisas.";
 const ON_LINE = "Ligado desde 22/12/2026. Obrigado por contribuir.";
 const LOAD_ERROR = "Não deu para ver sua escolha.";
+const BIA: Schemas["User"] = { ...ANA, id: "0b8f3c1e-1d53-4a53-8a52-6f3b1f1f7a20", name: "Bia" };
 const SAVE_ERROR = "Não deu para salvar. Confira a opção e tente de novo.";
 
 const json = (status: number, body: unknown) =>
@@ -35,6 +36,7 @@ const json = (status: number, body: unknown) =>
 const failure = () => json(500, problem(500, "Falhou."));
 
 type Server = {
+  person: Schemas["User"] | null;
   research: Consent;
   reads: number;
   saves: unknown[];
@@ -44,9 +46,10 @@ type Server = {
 
 /** A server holding one consent; `read` and `save` replace its answers. */
 const serve = (research: Consent) => {
-  const server: Server = { research, reads: 0, saves: [] };
+  const server: Server = { person: ANA, research, reads: 0, saves: [] };
   vi.stubGlobal("fetch", async (request: Request) => {
-    if (new URL(request.url).pathname === "/api/auth/me") return json(200, ANA);
+    if (new URL(request.url).pathname === "/api/auth/me")
+      return server.person ? json(200, server.person) : json(401, problem(401, "Entre na sua conta."));
     if (request.method === "PUT") {
       const body = await request.json();
       server.saves.push(body);
@@ -60,7 +63,9 @@ const serve = (research: Consent) => {
   return server;
 };
 
-const open = (show: (ui: ReactNode) => unknown = renderWithQuery) =>
+const showSignedIn = (ui: ReactNode) => renderWithQuery(ui).client.setQueryData(meQuery.queryKey, ANA);
+
+const open = (show: (ui: ReactNode) => unknown = showSignedIn) =>
   show(
     <>
       <ResearchConsent />
@@ -91,11 +96,11 @@ describe("ResearchConsent", () => {
       "Ajude a mostrar como as pessoas gastam e guardam dinheiro.",
       "Usar meus lançamentos em estatísticas",
       "Se você ligar",
-      "Seus valores, categorias e meses podem entrar em estatísticas de grupos.",
+      "Os valores, os meses e as categorias que já vêm prontas no Soldi podem entrar em estatísticas de grupos.",
       "Essas estatísticas podem ser vendidas ou entregues a empresas e pesquisadores.",
       "Cada grupo tem pelo menos 50 pessoas. São 1.000 se quem recebe já tem clientes próprios.",
       "No máximo, mostramos o estado, o mês e faixas largas de valor. Hoje não perguntamos seu estado.",
-      "Seu nome, seu e-mail e os textos que você escreve nunca entram.",
+      "Seu nome, seu e-mail e os textos que você escreve nunca entram. Isso vale para os nomes que você deu a categorias, contas, cartões e cofrinhos.",
       "Se ficar desligado",
       "O Soldi funciona igual, com tudo o que tem hoje.",
       "Seus lançamentos não entram nessas estatísticas.",
@@ -206,6 +211,51 @@ describe("ResearchConsent", () => {
     expect(toggle).toBeChecked();
   });
 
+  it("save error after leaving the page: still says so and reads the choice again", async () => {
+    const server = serve(ON);
+    let answerSave: (response: Response) => void = () => undefined;
+    server.save = () => new Promise((resolve) => (answerSave = resolve));
+    const Page = () => {
+      const [left, setLeft] = useState(false);
+      return (
+        <>
+          {!left && <ResearchConsent />}
+          <button type="button" onClick={() => setLeft(true)}>
+            Sair
+          </button>
+          <Toaster />
+        </>
+      );
+    };
+    showSignedIn(<Page />);
+    await userEvent.click(await findSwitch());
+    await waitFor(() => expect(server.saves).toHaveLength(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    answerSave(failure());
+
+    expect(await screen.findByText(SAVE_ERROR)).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    await waitFor(() => expect(server.reads).toBe(2));
+  });
+
+  it("other account signed in from another tab: sends nothing and reloads the page", async () => {
+    const reload = vi.fn();
+    const server = serve(OFF);
+    open();
+    const toggle = await findSwitch();
+    vi.stubGlobal("location", { reload });
+    server.person = BIA;
+
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(server.saves).toEqual([]);
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByText(SAVE_ERROR)).not.toBeInTheDocument();
+  });
+
   it("save error whose new read fails too: shows the load error", async () => {
     const server = serve(OFF);
     open();
@@ -261,7 +311,10 @@ describe("ResearchConsent", () => {
     expect(toggle).not.toBeChecked();
   });
 
-  it("session ended: goes to sign-in without a toast or a second try", async () => {
+  it.each([
+    { moment: "before the tap", saves: 0 },
+    { moment: "while saving", saves: 1 },
+  ])("session ended $moment: goes to sign-in without a toast or a second try", async ({ saves }) => {
     router.replace.mockClear();
     setPathname("/ajustes/privacidade");
     const server = serve(OFF);
@@ -274,13 +327,15 @@ describe("ResearchConsent", () => {
       ),
     );
 
-    await userEvent.click(await findSwitch());
+    const toggle = await findSwitch();
+    if (saves === 0) server.person = null;
+    await userEvent.click(toggle);
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
     await settle();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByText(SAVE_ERROR)).not.toBeInTheDocument();
-    expect(server.saves).toHaveLength(1);
+    expect(server.saves).toHaveLength(saves);
     expect(server.reads).toBe(1);
   });
 
