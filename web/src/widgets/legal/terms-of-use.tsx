@@ -54,7 +54,7 @@ export const TermsOfUse = ({ legal }: { legal: Legal }) => (
     <LegalSection id="o-que-voce-anota" title="5. O que você anota">
       <p>
         Você escolhe o que escrever. Pode apagar a maioria dos lançamentos um a um. Os de uma fatura já paga ou de um
-        cofrinho apagado só saem quando você apaga vários de uma vez, em Ajustes, Apagar lançamentos.
+        cofrinho apagado saem por Ajustes, Apagar lançamentos, que apaga vários de uma vez.
       </p>
       <p>Contas, cartões, categorias e cofrinhos que você apaga ficam guardados até você excluir sua conta.</p>
       <p>
