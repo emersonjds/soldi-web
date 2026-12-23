@@ -84,6 +84,15 @@ describe("api results", () => {
     expect(problemMessage(new ApiError(422, "Shared.", [], "urn:soldi:error:series-shared-month"))).toBe(
       "Esta série tem dois lançamentos no mesmo mês. Exclua um deles e tente de novo.",
     );
+    expect(problemMessage(new ApiError(422, "Full.", [], "urn:soldi:error:bill-limit"))).toBe(
+      "Você chegou ao limite de 300 contas e cartões, contando os excluídos. Edite um que já existe.",
+    );
+    expect(problemMessage(new ApiError(422, "Full.", [], "urn:soldi:error:category-limit"))).toBe(
+      "Você chegou ao limite de 500 categorias, contando as excluídas. Edite uma que já existe.",
+    );
+    expect(problemMessage(new ApiError(422, "Full.", [], "urn:soldi:error:cofrinho-limit"))).toBe(
+      "Você chegou ao limite de 100 cofrinhos, contando os excluídos. Edite um que já existe.",
+    );
     expect(problemMessage(new ApiError(422, "Full.", [], "urn:soldi:error:quota"))).toBe(
       "Sua conta chegou ao limite de 50.000 lançamentos.",
     );
