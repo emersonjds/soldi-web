@@ -9,9 +9,12 @@ web/coverage
 web/test-results
 web/playwright-report
 .claude/settings.local.json
-/.lagune/memory/detect.md
-/.lagune/memory/plan.md
-/.lagune/memory/harden.md
-/.lagune/tracking.json
 docs/research/*-audit/
 .railway/node_modules
+
+# Security findings stay local: the repository is public. Only the charter is committed.
+/.lagune/*
+!/.lagune/configs.json
+!/.lagune/memory/
+/.lagune/memory/*
+!/.lagune/memory/charter.md

@@ -38,7 +38,7 @@ const amountOf = (typed: string) => {
 /** A value set outside the keypad as the keys that would type it: `12.50` → `12,5`, `35.00` → `35`. */
 const keysOf = (value: string) => {
   const [reais = "", cents = ""] = value.replace("-", "").split(".");
-  const fraction = cents.replace(/0+$/, "");
+  const fraction = cents.replace(/0{1,2}$/, "");
   return reais.replace(/^0+/, "") + (fraction ? `,${fraction}` : "");
 };
 

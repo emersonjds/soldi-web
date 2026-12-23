@@ -4,19 +4,39 @@ import { type ReactNode, useEffect } from "react";
 
 import { usePathname, useRouter } from "next/navigation";
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, okOrThrow, type Schemas } from "@/shared/api/client";
-import { clearAllHistories } from "@/shared/lib/simulation-history";
+import { clearPrivateStorage } from "@/shared/lib/private-storage";
+import { QueryProvider } from "@/shared/lib/query-client";
 import { PageError, PageLoading } from "@/shared/ui/page-state";
 
-import { clearSignedIn, fetchMe } from "./signed-in";
+import { fetchMe, forgetPerson } from "./signed-in";
 
 export type User = Schemas["User"];
 
+const ME_KEY = ["me"];
+
+/** The private data leaves this browser; the gate reads no user and opens sign-in. */
+const endSession = (queryClient: QueryClient) => {
+  forgetPerson();
+  queryClient.getMutationCache().clear();
+  queryClient.setQueryData(ME_KEY, null);
+  // A query removed while its screen is still mounted is created and fetched again.
+  setTimeout(() => queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] }));
+};
+
+export const SessionProvider = ({ children }: { children: ReactNode }) => (
+  <QueryProvider onSessionLost={endSession}>{children}</QueryProvider>
+);
+
 export const meQuery = queryOptions({
-  queryKey: ["me"],
-  queryFn: fetchMe,
+  queryKey: ME_KEY,
+  queryFn: async ({ client }) => {
+    const user = await fetchMe();
+    if (!user) endSession(client);
+    return user;
+  },
   staleTime: Number.POSITIVE_INFINITY,
 });
 
@@ -57,11 +77,9 @@ export const useLeave = (leave: () => Promise<void>) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: leave,
-    onSettled: clearAllHistories,
+    onSettled: clearPrivateStorage,
     onSuccess: () => {
-      clearSignedIn();
-      queryClient.clear();
-      queryClient.setQueryData(meQuery.queryKey, null);
+      endSession(queryClient);
       router.replace("/entrar");
     },
   });
