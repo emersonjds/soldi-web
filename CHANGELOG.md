@@ -7,6 +7,14 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.97.0
+
+- Rotating a tablet or resizing the window no longer closes what was open in a sheet or clears what was typed (SOL-259).
+- When the session ends in another device or expires, the private data leaves the screen and the browser at once and sign-in opens (SOL-275).
+- Reaching the ceiling of 300 contas and cards, 500 categories or 100 cofrinhos says so, instead of a generic error (SOL-277).
+- The page policy allows only the hosts the app uses, and the CI images and tools are pinned and watched for updates (SOL-275).
+- Zed formats with the project's Biome config (SOL-245).
+
 ## 0.96.0
 
 - The map section floats eighteen Soldi categories, closer to the map and some over it, and its title ends at "a vida financeira" (SOL-273).
