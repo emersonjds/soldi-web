@@ -17,6 +17,8 @@ const whenIdle = (run: () => void) => {
 // The reset and verify links carry their token in the fragment.
 const withoutFragment = (url: string) => url.replace(/#.*/, "");
 
+const withoutValues = (message: string) => message.replace(/"[^"]*"|\S+@\S+|\d[\d.,]*/g, "…");
+
 const start = async (dsn: string) => {
   const loaded = await import("./sentry-sdk");
   /** D38: errors, stack, route, release; never money, e-mail, bodies, cookies or the user. */
@@ -29,9 +31,9 @@ const start = async (dsn: string) => {
     initialScope: { tags: { side: "web" } },
     // Session tracking pings Sentry on every page load; only errors are wanted.
     integrations: (all) => all.filter((integration) => integration.name !== "BrowserSession"),
-    // Click and input breadcrumbs carry the element's text, which can be an amount.
+    // Click, input and console breadcrumbs carry text, which can be an amount.
     beforeBreadcrumb: (breadcrumb) => {
-      if (breadcrumb.category?.startsWith("ui.")) return null;
+      if (breadcrumb.category?.startsWith("ui.") || breadcrumb.category === "console") return null;
       const data = breadcrumb.data;
       for (const key of ["from", "to", "url"]) {
         const url = data?.[key];
@@ -41,6 +43,8 @@ const start = async (dsn: string) => {
     },
     beforeSend: (event) => {
       if (event.request?.url) event.request.url = withoutFragment(event.request.url);
+      for (const exception of event.exception?.values ?? [])
+        if (exception.value) exception.value = withoutValues(exception.value);
       delete event.user;
       delete event.request?.data;
       delete event.request?.cookies;
