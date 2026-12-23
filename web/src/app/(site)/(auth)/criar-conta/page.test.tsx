@@ -18,6 +18,22 @@ const fillAndSubmit = async (email: string, password: string, confirmation = pas
 };
 
 describe("Criar conta", () => {
+  it("points to the terms and the privacy policy in a new tab, with nothing to tick", () => {
+    anonymous();
+    renderWithQuery(<CriarContaPage />);
+
+    const terms = screen.getByRole("link", { name: "Termos de Uso (abre em outra aba)" });
+    const policy = screen.getByRole("link", { name: "Política de Privacidade (abre em outra aba)" });
+    expect(terms).toHaveAttribute("href", "/termos");
+    expect(terms).toHaveAttribute("target", "_blank");
+    expect(policy).toHaveAttribute("href", "/privacidade");
+    expect(policy).toHaveAttribute("target", "_blank");
+    expect(terms.closest("p")).toHaveTextContent(
+      "Ao criar a conta, você concorda com os Termos de Uso (abre em outra aba). Veja também como cuidamos dos seus dados na Política de Privacidade (abre em outra aba).",
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
   it("asks for a password of 8 characters or more", async () => {
     const requests = anonymous();
     renderWithQuery(<CriarContaPage />);

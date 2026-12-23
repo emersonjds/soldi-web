@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +38,12 @@ const failure = (error: Error) => {
   if (hasStatus(error, 429)) return "Muitas tentativas. Espere um pouco e tente de novo.";
   return "Não foi possível criar a conta. Tente de novo.";
 };
+
+const LegalLink = ({ href, children }: { href: string; children: string }) => (
+  <Link href={href} target="_blank" prefetch={false} className="text-primary inline-block py-2.5 font-semibold">
+    {children} <span className="sr-only">(abre em outra aba)</span>
+  </Link>
+);
 
 export const SignUpForm = () => {
   const router = useRouter();
@@ -142,6 +149,10 @@ export const SignUpForm = () => {
         {signUp.isPending && <Spinner aria-hidden />}
         Criar conta
       </BrandButton>
+      <p className="text-muted-foreground">
+        Ao criar a conta, você concorda com os <LegalLink href="/termos">Termos de Uso</LegalLink>. Veja também como
+        cuidamos dos seus dados na <LegalLink href="/privacidade">Política de Privacidade</LegalLink>.
+      </p>
     </form>
   );
 };
