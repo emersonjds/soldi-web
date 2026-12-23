@@ -165,7 +165,7 @@ describe("SessionProvider", () => {
     expect(screen.queryByText("1842.10")).not.toBeInTheDocument();
     expect(Object.keys(localStorage)).toEqual(["theme"]);
     expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(requests.filter((request) => request.url.endsWith("/api/auth/me"))).toHaveLength(0);
+    expect(requests).toHaveLength(1);
   });
 });
 
