@@ -14,6 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { meQuery, redirectFor } from "@/entities/user/session";
 import { markSignedIn } from "@/entities/user/signed-in";
 import { api, dataOrThrow, hasStatus } from "@/shared/api/client";
+import { CREDENTIALS_META } from "@/shared/lib/query-client";
 import { BrandButton } from "@/shared/ui/brand-button";
 
 const formSchema = z.object({
@@ -34,6 +35,7 @@ export const SignInForm = () => {
   const queryClient = useQueryClient();
   const form = useForm<SignIn>({ resolver: zodResolver(formSchema), defaultValues: { email: "", password: "" } });
   const signIn = useMutation({
+    meta: CREDENTIALS_META,
     mutationFn: async (body: SignIn) => dataOrThrow(await api.POST("/api/auth/sign-in", { body })),
     onSuccess: (user) => {
       markSignedIn();

@@ -1,3 +1,5 @@
+import { SIMULATIONS_PREFIX } from "./private-storage";
+
 const COUNTS = [1, 6, 10, 12] as const;
 
 export type Count = (typeof COUNTS)[number];
@@ -15,12 +17,11 @@ export type SavedSimulation = {
   at: string;
 };
 
-const PREFIX = "soldi:simulations:";
 const MAX = 10;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const keyOf = (userId: string) => `${PREFIX}${userId}`;
+const keyOf = (userId: string) => `${SIMULATIONS_PREFIX}${userId}`;
 
 const isDate = (value: string) => value === "" || (DATE.test(value) && !Number.isNaN(Date.parse(value)));
 
@@ -74,12 +75,3 @@ export const pushHistory = (userId: string, entry: SavedSimulation) => {
 };
 
 export const clearHistory = (userId: string) => quietly(() => localStorage.removeItem(keyOf(userId)));
-
-/** Backwards: removing a key shifts the ones after it. */
-export const clearAllHistories = () =>
-  quietly(() => {
-    for (let index = localStorage.length - 1; index >= 0; index--) {
-      const key = localStorage.key(index);
-      if (key?.startsWith(PREFIX)) localStorage.removeItem(key);
-    }
-  });

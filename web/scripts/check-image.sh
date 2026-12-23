@@ -127,6 +127,7 @@ expect "nosniff" "$(header x-content-type-options)" nosniff
 expect "referrer" "$(header referrer-policy)" strict-origin-when-cross-origin
 expect "hsts" "$(header strict-transport-security)" "max-age=31536000; includeSubDomains"
 expect "frame" "$(header x-frame-options)" DENY
+expect "opener" "$(header cross-origin-opener-policy)" same-origin
 expect "permissions" "$(header permissions-policy)" \
   "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 

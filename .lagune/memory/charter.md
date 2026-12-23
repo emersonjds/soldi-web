@@ -1,78 +1,74 @@
-# Soldi Security Charter
+# Soldi Web Security Charter
+
+Soldi Web is the Next.js static export that people open in the browser, served by Caddy, which also passes `/api` to the Soldi API on the same origin. The API, its database, its passwords, sessions, limits and e-mails live in the `soldi-api` repository and follow the charter kept there.
 
 ## Principles
 
-### I. Each user's money data is theirs alone
+### I. The API decides access, the page only follows
 
-Every read and every write MUST be scoped to the user of the current session, taken from the session and never from the request body, path or query. Rows that point at other rows (a category, a bill, a card, a cofrinho) MUST point through keys that include the owner, so the database itself refuses a link to someone else's row. Never add an endpoint that reads or writes across users, and always answer "not found" for a row the caller does not own.
+Never rely on a check in the browser to protect data or an action. Every private value MUST come from an API answer to the signed-in session, and the exported pages MUST never contain any user's data.
 
-- Why: Soldi holds people's income, bills, card spending and savings. One query that forgets the owner, or one id an attacker can swap, exposes or rewrites another person's finances.
+- Why: the exported pages are public files that anyone can download and change, so a rule that lives only in the page protects nothing.
 
-### II. Identity rides only on a server-side session
+### II. The session never reaches JavaScript
 
-Always identify a signed-in user by an opaque random session token of at least 256 bits, stored only as a hash, sent only in an `HttpOnly`, `Secure`, `SameSite=Lax` host-only cookie, and revocable by deleting its row. Never put a session or reset token in JavaScript-readable storage, a URL query string or a log. Changing or resetting a password MUST end the other sessions.
+Always leave the session in the `HttpOnly` cookie that the API sets. Never read, copy or store a session token, a password or a reset token in browser storage, a readable cookie or a query string.
 
-- Why: a stolen or guessable session is a full account takeover. Hashing the stored token means a database leak does not hand out live sessions, and revocation lets a user cut off a lost device.
+- Why: one injected script could read the token and take the whole account to another machine.
 
-### III. Passwords are never recoverable and never reveal an account
+### III. Links that carry a token are handled as passwords
 
-Always hash passwords with argon2id and never store, log or return them. Sign-in MUST spend the same work and give the same answer for an unknown e-mail and a wrong password. Any action that changes or deletes an account MUST confirm the current password, unless it is a password reset proven by a reset link.
+Always read a reset or verification token from the URL fragment, remove it from the address bar before anything else runs, and send it only in the body of a request to the API. Never let it reach monitoring, a log or another page.
 
-- Why: weak or fast hashes turn a database leak into every user's password, and different answers or timings tell an attacker which e-mails have accounts.
+- Why: whoever sees a reset link can take the account, and addresses are copied into histories, reports and logs.
 
-### IV. Reset and verification links are short-lived, single-use secrets
+### IV. Money data leaves the browser with the session
 
-Always generate reset and e-mail verification tokens from a secure random source (at least 256 bits), store only their hash, expire them (one hour for a reset, one day for a verification), spend them in a single use, and void every older link when a new one is issued or the password changes. Always carry the token in the URL fragment so it never reaches server logs, the Referer header or monitoring. Requesting a reset MUST answer the same whether or not the e-mail has an account.
+Always clear cached answers and every per-user value kept in the browser when a session ends, whether by sign-out, account deletion, expiry or revocation from another device. Never keep in browser storage more personal data than a feature needs.
 
-- Why: a reset link is a password in disguise. A long-lived, reusable or logged link lets whoever sees it take the account.
+- Why: phones and computers are shared, and the next person must not find the last person's finances on the screen or in storage.
 
-### V. Guessing and abuse always have a budget, and the budget is not a weapon
+### V. Text from people, links and the API is untrusted in the page
 
-Always rate limit every endpoint that checks a password, creates an account or sends an e-mail, by client address and by target account. The limiter MUST NOT let one attacker lock other people out of signing in or recovering their account, and MUST NOT fail closed for everyone when it is flooded. Endpoints that write user data MUST stay bounded in how much one account can create.
+Always render outside text through React's escaping, and never place it in raw HTML, a script or a style. Always validate URL parameters before use, redirect only to fixed paths inside the app, and neutralize spreadsheet formulas in every exported cell.
 
-- Why: without a budget, passwords are guessed and inboxes are flooded; with a careless budget, the protection itself becomes a way to deny service to a victim or to every user.
+- Why: unchecked text is how a script runs in a finance dashboard, how a trusted link lands on a fake sign-in page, and how an exported file runs a formula.
 
-### VI. Browser writes come only from Soldi's own origin
+### VI. Money is exact
 
-Always refuse a state-changing request that a browser sends from another site, and never enable CORS for the API. The session cookie MUST stay `SameSite=Lax` or stricter.
+Always carry amounts as the API's decimal strings or as whole cents, and never let a floating-point number decide an amount that is shown or sent.
 
-- Why: a cross-site form or script could otherwise make a signed-in user's browser create, edit or delete their entries, or sign them into an attacker's account.
+- Why: rounding drift silently corrupts balances, and a user can no longer trust what the product shows.
 
-### VII. All input is untrusted until validated
+### VII. Monitoring never sees people or money
 
-Always validate every field at the API boundary (type, length, range, format, no NUL characters), reject unknown fields, and bound list sizes. Always pass values to the database as bound parameters and never build SQL from strings. Always escape user-supplied text placed in HTML, including e-mails.
+Never send amounts, e-mails, names, notes, tokens, cookies, request or answer bodies, or user ids to Sentry or any other outside service. Monitoring MUST strip them in the browser, before an event leaves.
 
-- Why: unchecked input is how injection, oversized payloads and malformed data reach the database or a victim's inbox.
+- Why: error trackers are read by more people and kept longer than the database, so a leak there exposes users without anyone breaking in.
 
-### VIII. Money is exact
+### VIII. One origin, with protective headers on every answer
 
-Always store and compute amounts as `NUMERIC(12,2)` and `Decimal`, carry them as strings in JSON, and never let a floating-point number touch an amount.
+Always serve the pages and the API from one origin and never enable CORS. Every page MUST carry HSTS, frame denial, no content sniffing, a strict referrer policy and a Content Security Policy that allows only the scripts of that build and only the hosts the app really calls.
 
-- Why: rounding drift silently corrupts balances and projections, and a user can no longer trust what the product shows.
+- Why: headers are the safety net when another control slips, and a wide policy is a net with holes.
 
-### IX. Personal and money data never leak through errors, logs or monitoring
+### IX. The proxy tells the API the truth about the client
 
-Never send amounts, e-mails, names, notes, tokens, cookies, request bodies or user ids to logs, error responses or Sentry. Server errors MUST answer with a generic message while the cause stays in the server's own log. Monitoring MUST strip request data, user data and UI breadcrumbs before an event leaves.
+Always hand the API the client address and scheme that the hosting edge recorded, without adding or rewriting them. The proxy MUST be reachable only through that edge, and an API answer's own security and cache headers MUST win over the proxy's defaults.
 
-- Why: logs and error trackers are read by more people and kept longer than the database; a leak there exposes users' finances and identities without anyone breaking in.
+- Why: the API limits password guessing by client address and marks cookies as secure by scheme, so a false value disables both.
 
-### X. Secrets live only in the environment, and a hosted run fails closed without them
+### X. The repository and the bundle are public
 
-Never commit a secret (API keys, database URLs, DSNs with credentials, test account passwords). Always load secrets from the environment or the CI secret store, and a hosted run MUST refuse to start when a required secret or setting is missing or blank rather than fall back to an unsafe default.
+Never commit a secret, and never put one in a `NEXT_PUBLIC_` variable, a build argument or an image layer. Always load secrets from the environment or the CI secret store, and give each CI job only the secrets it needs.
 
-- Why: a secret in git history is permanent, and a silent fallback (such as printing reset links to a log) quietly exposes users in production.
+- Why: anyone can read the repository, its whole history and the shipped JavaScript, so a secret placed there is already lost.
 
-### XI. The browser holds no secrets and is told how to protect the page
+### XI. Dependencies and the delivery pipeline are pinned and watched
 
-Always send security headers on every response: HSTS, frame denial, no MIME sniffing, a strict referrer policy and a Content Security Policy. Never keep tokens in browser storage, and always clear any per-user data kept in the browser at sign-out and account deletion.
+Always install from the frozen lockfile, pin CI actions and container images by digest, run the production image as a non-root user, and check dependencies for known advisories in CI. Every pin MUST have something that proposes its update. Never ship a build tool as a runtime dependency.
 
-- Why: a single injected script in a finance dashboard can read and change everything the user sees; headers are the safety net when another control slips.
-
-### XII. Dependencies and the delivery pipeline are pinned and watched
-
-Always install from frozen lockfiles, pin CI actions and base images by digest, run the production image as a non-root user, and check the web dependencies for known advisories in CI. Never ship a build tool or unused package as a runtime dependency.
-
-- Why: most breaches through software arrive in someone else's code; pinning stops silent swaps, and checking advisories catches known holes before users meet them.
+- Why: most breaches through software arrive in someone else's code. Pinning stops silent swaps, and watching the pins stops them from growing old with known holes.
 
 ## Baseline discipline
 
@@ -105,4 +101,4 @@ A control is held even when a reason to skip it feels reasonable:
 - It holds only what a deterministic check cannot capture, so it never repeats a control that linters or automated tools already enforce (`pnpm audit`, Biome, typecheck).
 - Amendments follow semantic versioning: MAJOR when a principle is removed or redefined, MINOR when one is added or materially expanded, PATCH for wording.
 
-Version: 1.0.0 | Ratified: 2026-11-14
+Version: 2.0.0 | Ratified: 2026-11-14
