@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster, toast } from "sonner";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResponsiveSheet, ResponsiveSheetFooter } from "./responsive-sheet";
 
@@ -16,7 +16,83 @@ const sheet = (open: boolean) => (
   </>
 );
 
+const initialWidth = window.innerWidth;
+const viewport = new EventTarget();
+
+const resizeTo = (width: number) =>
+  act(() => {
+    window.innerWidth = width;
+    viewport.dispatchEvent(new Event("change"));
+  });
+
+const startAt = (width: number) => {
+  const base = window.matchMedia("");
+  vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+    ...base,
+    media: query,
+    addEventListener: viewport.addEventListener.bind(viewport),
+    removeEventListener: viewport.removeEventListener.bind(viewport),
+  }));
+  resizeTo(width);
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.innerWidth = initialWidth;
+});
+
 describe("ResponsiveSheet", () => {
+  it.each([
+    { from: 1280, to: 768 },
+    { from: 768, to: 1280 },
+  ])("keeps the typed value, the focus and the open state from $from to $to px", async ({ from, to }) => {
+    startAt(from);
+    const onOpenChange = vi.fn();
+    render(
+      <ResponsiveSheet open onOpenChange={onOpenChange} title="Lançar" description="Entrada, conta ou gasto do dia.">
+        <input aria-label="Valor" />
+      </ResponsiveSheet>,
+    );
+    const amount = screen.getByLabelText("Valor");
+    await userEvent.type(amount, "12,50");
+
+    resizeTo(to);
+
+    expect(screen.getByLabelText("Valor")).toBe(amount);
+    expect(amount).toHaveValue("12,50");
+    expect(amount).toHaveFocus();
+    expect(screen.getAllByRole("dialog")).toEqual([screen.getByRole("dialog", { name: "Lançar" })]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it.each([1280, 768])("is one dialog with its name and description at %i px", (width) => {
+    startAt(width);
+    render(sheet(true));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAccessibleName("Nova categoria");
+    expect(dialog).toHaveAccessibleDescription("Nome e cor.");
+    expect(screen.getByText("Nome e cor.")).toHaveClass("sr-only");
+  });
+
+  it("shows the description from 1024px up only, with showDescription", () => {
+    render(
+      <ResponsiveSheet
+        open
+        onOpenChange={vi.fn()}
+        title="Lançar"
+        description="Entrada, conta ou gasto."
+        showDescription
+      >
+        <p>conteúdo</p>
+      </ResponsiveSheet>,
+    );
+
+    const description = screen.getByText("Entrada, conta ou gasto.");
+    expect(description).toHaveClass("max-lg:sr-only");
+    expect(description).not.toHaveClass("sr-only");
+  });
+
   it("clears any toast when it opens, so the toast never covers the sheet", async () => {
     const { rerender } = render(sheet(false));
     act(() => {
