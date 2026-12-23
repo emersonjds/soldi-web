@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.97.2
+
+- The web image builds on Node 26; local development and CI run PostgreSQL 18, as production does (SOL-282).
+
 ## 0.97.1
 
 - Browser error reports no longer carry quoted text, e-mails, numbers or console output (SOL-278).
