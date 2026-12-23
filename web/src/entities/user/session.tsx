@@ -20,9 +20,10 @@ const ME_KEY = ["me"];
 /** The private data leaves this browser; the gate reads no user and opens sign-in. */
 const endSession = (queryClient: QueryClient) => {
   forgetPerson();
-  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] });
   queryClient.getMutationCache().clear();
   queryClient.setQueryData(ME_KEY, null);
+  // A query removed while its screen is still mounted is created and fetched again.
+  setTimeout(() => queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] }));
 };
 
 export const SessionProvider = ({ children }: { children: ReactNode }) => (
