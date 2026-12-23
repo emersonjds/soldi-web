@@ -33,7 +33,7 @@ Personal-finance thermometer: a web product that replaces the owner's `Termômet
 
 ## Containers
 
-`compose.yaml` runs PostgreSQL 17 on OrbStack for the local e2e against `../soldi-api`. Only Soldi containers run during a Soldi session.
+`compose.yaml` runs PostgreSQL 18, as production does, on OrbStack for the local e2e against `../soldi-api`. Only Soldi containers run during a Soldi session.
 
 ## Cost discipline (owner, 2026-11-05)
 
