@@ -38,7 +38,10 @@ test("pages and the API docs render without Content Security Policy violations (
   expect(violations).toEqual([]);
 });
 
-test("the policy lets Sentry ingest through and blocks other hosts (SOL-134)", async ({ page, request }) => {
+test("the policy blocks every host but this one when no Sentry address is configured (SOL-134, SOL-275)", async ({
+  page,
+  request,
+}) => {
   await requirePolicy(request);
   await requireServer(request);
   await page.route("https://**/api/1/envelope/", (route) =>
@@ -48,7 +51,9 @@ test("the policy lets Sentry ingest through and blocks other hosts (SOL-134)", a
   page.on("console", (message) => {
     if (message.text().includes("Content Security Policy")) violations.push(message.text());
   });
-  await page.goto("/entrar");
+  const entrar = await page.goto("/entrar");
+  expect(entrar?.headers()["content-security-policy"]).toContain("base-uri 'none'");
+  expect(entrar?.headers()["cross-origin-opener-policy"]).toBe("same-origin");
 
   const reach = (url: string) =>
     page.evaluate(
@@ -60,8 +65,8 @@ test("the policy lets Sentry ingest through and blocks other hosts (SOL-134)", a
       url,
     );
 
-  expect(await reach("https://o1.ingest.us.sentry.io/api/1/envelope/")).toBe("sent");
-  expect(await reach("https://o1.ingest.sentry.io/api/1/envelope/")).toBe("sent");
+  expect(await reach("/api/health")).toBe("sent");
+  expect(await reach("https://o1.ingest.us.sentry.io/api/1/envelope/")).toBe("blocked");
   expect(await reach("https://attacker.example/api/1/envelope/")).toBe("blocked");
   await expect.poll(() => violations.join()).toContain("attacker.example");
 });
