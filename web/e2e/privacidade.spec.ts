@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { expectNoClipped } from "./clipped";
-import { test } from "./server";
+import { requireServer, test } from "./server";
 
 const LEGAL_PAGES = [
   {
@@ -129,4 +129,74 @@ test("reading the terms from sign-up keeps what was typed (SOL-251)", async ({ c
 
   await expect(page.getByLabel("E-mail")).toHaveValue("ana@example.com");
   await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("segredo123");
+});
+
+test("the research switch starts off, turns on, survives a reload and turns off; an offline tap is never sent (SOL-251)", async ({
+  context,
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  await page.request.post("/api/auth/sign-up", {
+    data: { email: `e2e-privacidade-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
+  });
+  await page.request.post("/api/onboarding", { data: { opening_balance: "1000.00", opening_date: "2026-01-01" } });
+  await page.request.post("/api/me/tour-seen");
+  const changes: string[] = [];
+  page.on("request", (sent) => {
+    if (sent.method() === "PUT") changes.push(sent.url());
+  });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/ajustes");
+  await page.getByRole("link", { name: /^Privacidade/ }).click();
+  await expect(page).toHaveURL(/\/ajustes\/privacidade$/);
+  const toggle = page.getByRole("switch", { name: "Usar meus lançamentos em estatísticas" });
+  const offLine = page.getByText("Desligado. Seus lançamentos não entram em pesquisas.");
+  const onLine = page.getByText(/^Ligado desde \d{2}\/\d{2}\/\d{4}\. Obrigado por contribuir\.$/);
+  await expect(toggle).not.toBeChecked();
+  await expect(offLine).toBeVisible();
+
+  await toggle.click();
+  await expect(onLine).toBeVisible();
+  await expect(toggle).toBeChecked();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  const main = page.getByRole("main");
+  for (const target of [
+    main.locator("label").filter({ has: toggle }),
+    main.getByRole("link", { name: "Política de Privacidade" }),
+    main.getByRole("link", { name: "Termos de Uso" }),
+  ]) {
+    expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  const smallestText = await main
+    .locator("section p, section li, section label span")
+    .evaluateAll((texts) => Math.min(...texts.map((text) => Number.parseFloat(getComputedStyle(text).fontSize))));
+  expect(smallestText).toBeGreaterThanOrEqual(16);
+
+  await page.reload();
+  await expect(onLine).toBeVisible();
+  await expect(toggle).toBeChecked();
+
+  await toggle.click();
+  await expect(offLine).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  expect(changes).toHaveLength(2);
+
+  await context.setOffline(true);
+  await toggle.click();
+  await expect(page.getByText("Você está sem internet. Sua escolha não mudou.")).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await context.setOffline(false);
+  await page.waitForLoadState("networkidle");
+  expect(changes).toHaveLength(2);
+  await page.reload();
+  await expect(offLine).toBeVisible();
+  expect(changes).toHaveLength(2);
 });
