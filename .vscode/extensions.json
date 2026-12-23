@@ -1,8 +1,6 @@
 {
   "recommendations": [
     "biomejs.biome",
-    "rust-lang.rust-analyzer",
-    "tamasfe.even-better-toml",
     "bradlc.vscode-tailwindcss",
     "editorconfig.editorconfig",
     "vitest.explorer",

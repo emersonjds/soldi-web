@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearAllHistories, clearHistory, pushHistory, readHistory, type SavedSimulation } from "./simulation-history";
+import { clearPrivateStorage } from "./private-storage";
+import { clearHistory, pushHistory, readHistory, type SavedSimulation } from "./simulation-history";
 
 const entry = (amount: string, at = "2026-11-10T12:00:00.000Z"): SavedSimulation => ({
   amount,
@@ -93,7 +94,7 @@ describe("simulation history", () => {
     clearHistory("ana");
     expect(readHistory("ana")).toEqual([]);
     expect(readHistory("bia")).toHaveLength(1);
-    clearAllHistories();
+    clearPrivateStorage();
     expect(Object.keys(localStorage)).toEqual(["soldi:other"]);
   });
 });

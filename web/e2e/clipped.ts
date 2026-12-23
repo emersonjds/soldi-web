@@ -44,7 +44,8 @@ export const clippedOffenders = (page: Page) =>
         (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim(),
       );
       const box = element.getBoundingClientRect();
-      if (own.length === 0 || box.width === 0 || element.closest(".sr-only")) continue;
+      const hidden = box.width === 0 || (box.width <= 1 && box.height <= 1);
+      if (own.length === 0 || hidden || element.closest(".sr-only")) continue;
       const text = squash(element.textContent ?? "");
       const container = containerOf(element);
 

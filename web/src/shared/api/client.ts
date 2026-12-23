@@ -64,6 +64,9 @@ const PROBLEMS: [slug: string, message: string][] = [
   ["fatura-paid", "Essa fatura já foi paga."],
   ["series-shared-month", "Esta série tem dois lançamentos no mesmo mês. Exclua um deles e tente de novo."],
   ["quota", "Sua conta chegou ao limite de 50.000 lançamentos."],
+  ["bill-limit", "Você chegou ao limite de 300 contas e cartões, contando os excluídos. Edite um que já existe."],
+  ["category-limit", "Você chegou ao limite de 500 categorias, contando as excluídas. Edite uma que já existe."],
+  ["cofrinho-limit", "Você chegou ao limite de 100 cofrinhos, contando os excluídos. Edite um que já existe."],
   ["rate-limited", "Muitas alterações seguidas. Espere um pouco e tente de novo."],
 ];
 

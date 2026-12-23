@@ -1,5 +1,5 @@
 // D40/D64: prints the Caddy header line for the page CSP, with every inline <script> of the export hashed.
-// Usage: node scripts/csp-hashes.mjs out
+// Usage: NEXT_PUBLIC_SENTRY_DSN=<dsn of the build, if any> node scripts/csp-hashes.mjs out
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,10 +23,12 @@ const hashes = new Set(
     .map((script) => ` 'sha256-${createHash("sha256").update(script).digest("base64")}'`),
 );
 const scripts = [...hashes].sort().join("");
+const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+const sentry = sentryDsn ? ` https://${new URL(sentryDsn).host}` : "";
 
 console.log(
   `header ?Content-Security-Policy "default-src 'self'; script-src 'self'${scripts}; style-src 'self' 'unsafe-inline'; ` +
     "img-src 'self' data:; font-src 'self'; " +
-    "connect-src 'self' https://*.ingest.sentry.io https://*.ingest.us.sentry.io; " +
-    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'\"",
+    `connect-src 'self'${sentry}; ` +
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'\"",
 );
