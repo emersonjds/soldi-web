@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -57,6 +57,18 @@ describe("legal check", () => {
     });
   });
 
+  it("refuses a file that lost a key", () => {
+    expect(check({ courtVenue: undefined })).toEqual({ status: 1, problems: ["legal.json: courtVenue is empty"] });
+  });
+
+  it("refuses texts that take effect before their review, and accepts the same day", () => {
+    expect(check({ reviewedOn: "2026-12-24" })).toEqual({
+      status: 1,
+      problems: ["legal.json: policyVersion is earlier than reviewedOn"],
+    });
+    expect(check({ reviewedOn: "2026-12-23" })).toEqual({ status: 0, problems: [] });
+  });
+
   it("refuses a value of only spaces", () => {
     expect(check({ courtVenue: "   " })).toEqual({ status: 1, problems: ["legal.json: courtVenue is empty"] });
   });
@@ -69,5 +81,38 @@ describe("legal check", () => {
         "legal.json: policyVersion is not a real YYYY-MM-DD date",
       ],
     });
+  });
+});
+
+describe("release", () => {
+  const UNCOMMITTED = "error: web/src/config/legal.json has changes that are not committed\n";
+  const run = (command: string, ...args: string[]) => spawnSync(command, args, { cwd: folder, encoding: "utf8" });
+  const release = () => run("bash", "scripts/release.sh", "1.0.0", "Title").stdout;
+  const stage = () => run("git", "add", ".");
+  const commit = () =>
+    run(
+      "git",
+      ...["user.name=Test", "user.email=test@example.com", "commit.gpgsign=false", "core.hooksPath=/dev/null"].flatMap(
+        (setting) => ["-c", setting],
+      ),
+      ...["commit", "-q", "-m", "test"],
+    );
+
+  it("refuses legal values that are filled but not committed", () => {
+    const legalPath = join(folder, "web/src/config/legal.json");
+    mkdirSync(join(folder, "web/src/config"), { recursive: true });
+    cpSync("scripts/legal-check.mjs", join(folder, "web/scripts/legal-check.mjs"));
+    cpSync("../scripts/release.sh", join(folder, "scripts/release.sh"));
+    writeFileSync(legalPath, JSON.stringify({ ...FILLED, courtVenue: "" }));
+    run("git", "init", "-q", "-b", "feature");
+    stage();
+    commit();
+
+    writeFileSync(legalPath, JSON.stringify(FILLED));
+    expect(release()).toBe(UNCOMMITTED);
+    stage();
+    expect(release()).toBe(UNCOMMITTED);
+    commit();
+    expect(release()).toBe("error: not on developer\n");
   });
 });

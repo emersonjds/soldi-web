@@ -17,6 +17,7 @@ cd "$root"
 step() { printf '%s\n' "$*"; }
 
 node web/scripts/legal-check.mjs || { step "error: web/src/config/legal.json is not ready for a release"; exit 1; }
+git diff --quiet HEAD -- web/src/config/legal.json || { step "error: web/src/config/legal.json has changes that are not committed"; exit 1; }
 [ "$(git rev-parse --abbrev-ref HEAD)" = developer ] || { step "error: not on developer"; exit 1; }
 grep -q "^## $version\$" CHANGELOG.md || { step "error: CHANGELOG.md has no '## $version' section"; exit 1; }
 git fetch -q origin
