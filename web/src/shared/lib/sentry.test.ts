@@ -155,11 +155,12 @@ describe("initSentry", () => {
     ]);
   });
 
-  it("drops UI breadcrumbs, whose text can hold amounts, and keeps the rest", async () => {
+  it("drops UI and console breadcrumbs, whose text can hold amounts, and keeps the rest", async () => {
     const { beforeBreadcrumb } = await options();
 
     expect(beforeBreadcrumb?.({ category: "ui.click", message: "R$ 1.234,56" })).toBeNull();
     expect(beforeBreadcrumb?.({ category: "ui.input" })).toBeNull();
+    expect(beforeBreadcrumb?.({ category: "console", message: "R$ 1.234,56" })).toBeNull();
     expect(beforeBreadcrumb?.({ category: "fetch" })).toEqual({ category: "fetch" });
   });
 
@@ -199,6 +200,32 @@ describe("initSentry", () => {
     expect(beforeBreadcrumb?.({ category: "fetch", data: { url: "/api/x#token=c", status_code: 500 } })).toEqual({
       category: "fetch",
       data: { url: "/api/x", status_code: 500 },
+    });
+  });
+
+  it("masks quoted text, e-mails and numbers in an error's message and keeps the rest", async () => {
+    const { beforeSend } = await options();
+    const messages = [
+      `Unexpected token 'R', "R$ 1.234,56" is not valid JSON`,
+      "no account for dono@getsoldi.app",
+      "RangeError: 1234.56 is out of range",
+      "Cannot read properties of undefined (reading 'length')",
+    ];
+
+    const sent = beforeSend?.(
+      { type: undefined, exception: { values: messages.map((value) => ({ type: "Error", value })) } },
+      {},
+    );
+
+    expect(sent).toMatchObject({
+      exception: {
+        values: [
+          { type: "Error", value: "Unexpected token 'R', … is not valid JSON" },
+          { type: "Error", value: "no account for …" },
+          { type: "Error", value: "RangeError: … is out of range" },
+          { type: "Error", value: "Cannot read properties of undefined (reading 'length')" },
+        ],
+      },
     });
   });
 
