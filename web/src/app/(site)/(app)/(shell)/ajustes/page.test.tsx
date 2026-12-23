@@ -17,6 +17,7 @@ const ROWS = [
   ["Moeda", "Real (R$)", "/ajustes/moeda"],
   ["Cores do app", "Vale só neste aparelho", "/ajustes/cores"],
   ["Minha conta", "E-mail, senha e sair", "/ajustes/conta"],
+  ["Privacidade", "Pesquisas, política e termos", "/ajustes/privacidade"],
   ["Como funciona", "Entradas, saídas, projeção e economia", "/tour?replay=1"],
   ["Apagar lançamentos", "Não dá para desfazer", "/ajustes/apagar"],
 ];

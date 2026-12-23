@@ -12,6 +12,7 @@ import {
   Palette,
   PiggyBank,
   ReceiptText,
+  ShieldCheck,
   Tags,
   Thermometer,
   Trash2,
@@ -88,7 +89,13 @@ const groups = (currency: Currency | undefined): [string, Item[]][] => [
       { href: "/ajustes/cores", label: "Cores do app", hint: "Vale só neste aparelho", icon: Palette },
     ],
   ],
-  ["Conta", [{ href: "/ajustes/conta", label: "Minha conta", hint: "E-mail, senha e sair", icon: UserRoundCog }]],
+  [
+    "Conta",
+    [
+      { href: "/ajustes/conta", label: "Minha conta", hint: "E-mail, senha e sair", icon: UserRoundCog },
+      { href: "/ajustes/privacidade", label: "Privacidade", hint: "Pesquisas, política e termos", icon: ShieldCheck },
+    ],
+  ],
   [
     "Ajuda",
     [
