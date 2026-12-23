@@ -24,6 +24,9 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
+      - name: legal values are filled before a release
+        if: github.base_ref == 'main'
+        run: node scripts/legal-check.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod --audit-level high
       - run: pnpm typecheck
