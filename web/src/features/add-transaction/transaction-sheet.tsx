@@ -54,6 +54,7 @@ import { ApiError, problemMessage, type Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
 import { addMonths, isoWeekStart, lastDay, monthAbbrev, slashDate, todayISO, weekdayName } from "@/shared/lib/date";
 import { formatMoney, positiveAmount } from "@/shared/lib/money";
+import { LAST_CATEGORY_PREFIX } from "@/shared/lib/private-storage";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { AmountKeypad, useKeypad } from "@/shared/ui/amount-keypad";
 import { BrandButton } from "@/shared/ui/brand-button";
@@ -70,7 +71,7 @@ const KINDS: { value: Kind; label: string; icon: LucideIcon }[] = [
 ];
 
 /** SOL-175: the category of the tab's last create, per device. */
-const lastCategoryKey = (kind: Kind) => `soldi:last-category:${kind}`;
+const lastCategoryKey = (kind: Kind) => `${LAST_CATEGORY_PREFIX}${kind}`;
 
 // Storage throws in private mode or when blocked; the tab then opens on its first category.
 const storedCategory = (kind: Kind) => {

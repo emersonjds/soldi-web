@@ -1,7 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SessionProvider } from "@/entities/user/session";
 import { router } from "@/test/next-navigation";
 import { renderWithQuery } from "@/test/render";
 import { ANA, anonymous, problem } from "@/test/stub-api";
@@ -83,5 +84,21 @@ describe("Entrar", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session of this browser when the password is wrong", async () => {
+    localStorage.setItem("soldi-signed-in", "1");
+    localStorage.setItem("soldi:last-category:daily", "mercado");
+    anonymous({ "POST /api/auth/sign-in": { status: 401, body: problem(401, "x") } });
+    render(
+      <SessionProvider>
+        <EntrarPage />
+      </SessionProvider>,
+    );
+
+    await fillAndSubmit("ana@example.com", "errada");
+
+    expect(await screen.findByText("E-mail ou senha incorretos")).toBeInTheDocument();
+    expect(Object.keys(localStorage)).toEqual(["soldi-signed-in", "soldi:last-category:daily"]);
   });
 });

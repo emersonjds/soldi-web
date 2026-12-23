@@ -1,18 +1,27 @@
-import { screen, waitFor } from "@testing-library/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, api, okOrThrow } from "@/shared/api/client";
+import { ApiError, api, dataOrThrow, okOrThrow } from "@/shared/api/client";
 import { router, setPathname } from "@/test/next-navigation";
 import { renderHookWithQuery, renderWithQuery } from "@/test/render";
 import { ANA, anonymous, problem, signedIn, stubApi } from "@/test/stub-api";
 
-import { redirectFor, SessionGate, useLeave, useMe } from "./session";
+import { redirectFor, SessionGate, SessionProvider, useLeave, useMe } from "./session";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 
 const NEW_USER = { ...ANA, onboarded: false, tour_seen: false };
 const NO_TOUR = { ...ANA, tour_seen: false };
+
+const leavePrivateKeys = () => {
+  localStorage.setItem("soldi-signed-in", "1");
+  localStorage.setItem("soldi:simulations:ana", "[]");
+  localStorage.setItem("soldi:last-category:daily", "mercado");
+  localStorage.setItem("soldi:last-category:income", "salario");
+  localStorage.setItem("theme", "light");
+};
 
 describe("redirectFor", () => {
   it.each([
@@ -54,14 +63,19 @@ describe("useMe", () => {
     expect(localStorage.getItem("soldi-signed-in")).not.toBeNull();
   });
 
-  it("drops the signed-in marker when the session is gone", async () => {
-    localStorage.setItem("soldi-signed-in", "1");
-    anonymous();
-    const { result } = renderHookWithQuery(() => useMe());
+  it("drops the cached answers and the private keys when the session is gone", async () => {
+    leavePrivateKeys();
+    signedIn();
+    const { result, client } = renderHookWithQuery(() => useMe());
+    await waitFor(() => expect(result.current.data).toEqual(ANA));
+    client.setQueryData(["settings"], { opening_balance: "1842.10" });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toBeNull();
-    expect(localStorage.getItem("soldi-signed-in")).toBeNull();
+    anonymous();
+    await result.current.refetch();
+
+    await waitFor(() => expect(result.current.data).toBeNull());
+    expect(client.getQueryData(["settings"])).toBeUndefined();
+    expect(Object.keys(localStorage)).toEqual(["theme"]);
   });
 });
 
@@ -108,11 +122,59 @@ describe("SessionGate", () => {
   });
 });
 
+describe("SessionProvider", () => {
+  const Balance = () => {
+    const queryClient = useQueryClient();
+    const balance = useQuery({
+      queryKey: ["settings"],
+      queryFn: async () => dataOrThrow(await api.GET("/api/settings")).opening_balance,
+    });
+    const save = useMutation({ mutationFn: async () => okOrThrow(await api.POST("/api/me/tour-seen")) });
+    return (
+      <>
+        <p>{balance.data}</p>
+        <button type="button" onClick={() => queryClient.invalidateQueries({ queryKey: ["settings"] })}>
+          Atualizar
+        </button>
+        <button type="button" onClick={() => save.mutate()}>
+          Salvar
+        </button>
+      </>
+    );
+  };
+
+  it.each(["Atualizar", "Salvar"])("takes the private data away when %s meets a 401", async (action) => {
+    router.replace.mockClear();
+    setPathname("/mes");
+    leavePrivateKeys();
+    signedIn();
+    render(
+      <SessionProvider>
+        <SessionGate>
+          <Balance />
+        </SessionGate>
+      </SessionProvider>,
+    );
+    expect(await screen.findByText("1842.10")).toBeInTheDocument();
+
+    const refused = { status: 401, body: problem(401, "Entre na sua conta.") };
+    const requests = anonymous({ "GET /api/settings": refused, "POST /api/me/tour-seen": refused });
+    await userEvent.click(screen.getByRole("button", { name: action }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/entrar"));
+    expect(screen.queryByText("1842.10")).not.toBeInTheDocument();
+    expect(Object.keys(localStorage)).toEqual(["theme"]);
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(requests.filter((request) => request.url.endsWith("/api/auth/me"))).toHaveLength(0);
+  });
+});
+
 describe("useLeave", () => {
-  it("forgets every simulation history in this browser, and nothing else, before going to sign-in", async () => {
+  it("forgets every private key in this browser, and nothing else, before going to sign-in", async () => {
     localStorage.clear();
     localStorage.setItem("soldi:simulations:ana", "[]");
     localStorage.setItem("soldi:simulations:bia", "[]");
+    localStorage.setItem("soldi:last-category:bill", "luz");
     localStorage.setItem("theme", "light");
     const { result } = renderHookWithQuery(() => useLeave(async () => undefined));
 
