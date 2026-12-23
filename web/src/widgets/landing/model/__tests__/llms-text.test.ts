@@ -16,10 +16,12 @@ describe.each([
     expect(summary).toMatch(/^> Soldi é .*gestão financeira pessoal.*gratuito/);
   });
 
-  it("links the landing page, sign-up and sign-in on the canonical host", () => {
+  it("links the landing page, sign-up, sign-in and the legal pages on the canonical host", () => {
     expect(text).toContain("(https://getsoldi.app/)");
     expect(text).toContain("(https://getsoldi.app/criar-conta)");
     expect(text).toContain("(https://getsoldi.app/entrar)");
+    expect(text).toContain("(https://getsoldi.app/privacidade)");
+    expect(text).toContain("(https://getsoldi.app/termos)");
   });
 
   it("names every FAQ question and every platform", () => {

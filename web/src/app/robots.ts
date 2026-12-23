@@ -16,7 +16,7 @@ const APP_ROUTES = [
   "/posso-comprar",
 ];
 
-const PUBLIC_PATHS = ["/", "/llms.txt", "/llms-full.txt", "/criar-conta", "/entrar"];
+const PUBLIC_PATHS = ["/", "/llms.txt", "/llms-full.txt", "/criar-conta", "/entrar", "/privacidade", "/termos"];
 
 /** A crawler that matches a named group ignores `*`, so the named group repeats the same rules. */
 const SEARCH_AND_AI_CRAWLERS = [

@@ -25,7 +25,23 @@ const FooterColumn = ({ title, index, children }: { title: string; index: number
   </nav>
 );
 
-export const LandingFooter = () => (
+const ACCOUNT_LINKS = (
+  <ul>
+    <li>
+      <Link href="/entrar" prefetch={false} className={LINK}>
+        Entrar
+      </Link>
+    </li>
+    <li>
+      <Link href="/criar-conta" prefetch={false} className={LINK}>
+        Começar grátis
+      </Link>
+    </li>
+  </ul>
+);
+
+/** Section anchors exist only on the landing, and `LandingCta` asks the API for the session. */
+export const LandingFooter = ({ onLanding = true }: { onLanding?: boolean }) => (
   <footer className="border-border bg-muted/40 border-t">
     <div className="mx-auto max-w-6xl px-4 pt-16 pb-8 sm:px-6 lg:pt-20">
       <div className="flex flex-col gap-12 lg:flex-row lg:justify-between lg:gap-16">
@@ -43,7 +59,7 @@ export const LandingFooter = () => (
             <ul>
               {SECTIONS.map((section) => (
                 <li key={section.href}>
-                  <a href={section.href} className={LINK}>
+                  <a href={onLanding ? section.href : `/${section.href}`} className={LINK}>
                     {section.label}
                   </a>
                 </li>
@@ -51,24 +67,29 @@ export const LandingFooter = () => (
             </ul>
           </FooterColumn>
           <FooterColumn title="Conta" index={1}>
-            <LandingCta className="text-foreground border-border hover:bg-muted w-auto border bg-transparent px-5">
-              <ul>
-                <li>
-                  <Link href="/entrar" prefetch={false} className={LINK}>
-                    Entrar
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/criar-conta" prefetch={false} className={LINK}>
-                    Começar grátis
-                  </Link>
-                </li>
-              </ul>
-            </LandingCta>
+            {onLanding ? (
+              <LandingCta className="text-foreground border-border hover:bg-muted w-auto border bg-transparent px-5">
+                {ACCOUNT_LINKS}
+              </LandingCta>
+            ) : (
+              ACCOUNT_LINKS
+            )}
           </FooterColumn>
         </div>
       </div>
       <div className="border-border text-muted-foreground mt-14 border-t pt-4 text-sm">
+        <ul className="flex gap-6">
+          <li>
+            <Link href="/privacidade" prefetch={false} className={LINK}>
+              Privacidade
+            </Link>
+          </li>
+          <li>
+            <Link href="/termos" prefetch={false} className={LINK}>
+              Termos
+            </Link>
+          </li>
+        </ul>
         <p className="inline-flex min-h-11 items-center">© {new Date().getFullYear()} Soldi · Feito no Brasil</p>
       </div>
     </div>

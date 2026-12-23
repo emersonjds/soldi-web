@@ -193,13 +193,17 @@ test("the header anchors scroll to features and FAQ, and the FAQ opens (SOL-249)
   await expect(answer).toBeVisible();
 });
 
-test("the page has no GitHub link, no open source claim and no privacy or terms link (SOL-249)", async ({ page }) => {
+test("the page has no GitHub link and no open source claim, and its footer links both legal pages (SOL-249, SOL-251)", async ({
+  page,
+}) => {
   await page.goto("/");
 
   await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
   await expect(page.getByText(/código aberto/i)).toHaveCount(0);
   await expect(page.locator("#codigo-aberto")).toHaveCount(0);
-  await expect(page.getByRole("contentinfo").locator('a[href="/privacidade"], a[href="/termos"]')).toHaveCount(0);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Privacidade" })).toHaveAttribute("href", "/privacidade");
+  await expect(footer.getByRole("link", { name: "Termos" })).toHaveAttribute("href", "/termos");
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
   expect(JSON.parse(jsonLd ?? "{}")["@graph"]).toHaveLength(5);
   expect(jsonLd).not.toMatch(/github|código aberto|open source|licen/i);

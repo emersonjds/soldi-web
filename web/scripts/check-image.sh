@@ -71,7 +71,7 @@ echo folder >"$work/folder.html"
 
 # Pages resolve like a static host.
 for pair in /:index.html /index.html:index.html /mes:mes.html /mes/:mes.html "/mes?m=2026-11:mes.html" \
-  /ajustes:ajustes.html /check:../folder.html; do
+  /ajustes:ajustes.html /privacidade:privacidade.html /termos:termos.html /check:../folder.html; do
   uri=${pair%:*}
   expect "GET $uri" "$(fetch "$base$uri")" 200
   body_is "GET $uri" "$srv/${pair##*:}"

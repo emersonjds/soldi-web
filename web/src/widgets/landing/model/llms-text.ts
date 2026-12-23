@@ -33,6 +33,8 @@ const INTRODUCTION = [
   link("/", "Soldi", "página inicial com recursos e perguntas frequentes"),
   link("/criar-conta", "Criar conta", "cadastro grátis"),
   link("/entrar", "Entrar", "acesso para quem já tem conta"),
+  link("/privacidade", "Política de Privacidade", "o que o Soldi guarda e para que usa"),
+  link("/termos", "Termos de Uso", "o que o Soldi faz e o que não faz"),
   "",
   "## Perguntas frequentes",
   "",

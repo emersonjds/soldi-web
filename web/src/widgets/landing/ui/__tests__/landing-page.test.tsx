@@ -148,15 +148,14 @@ describe("LandingPage, below the fold (SOL-249 slice 2)", () => {
     ]);
   });
 
-  it("has no external, privacy or terms link in the footer", () => {
+  it("links the privacy policy and the terms in the footer, and nothing external", () => {
     renderPage();
-    const hrefs = within(screen.getByRole("contentinfo"))
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
+    const footer = within(screen.getByRole("contentinfo"));
 
-    expect(hrefs.filter((href) => href === "/privacidade" || href === "/termos" || href?.startsWith("http"))).toEqual(
-      [],
-    );
+    expect(footer.getByRole("link", { name: "Privacidade" })).toHaveAttribute("href", "/privacidade");
+    expect(footer.getByRole("link", { name: "Termos" })).toHaveAttribute("href", "/termos");
+    const hrefs = footer.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs.filter((href) => href?.startsWith("http"))).toEqual([]);
   });
 
   it("carries the brand block and the bottom bar", () => {

@@ -18,7 +18,7 @@ const SEARCH_AND_AI_CRAWLERS = [
   "Applebot-Extended",
   "DuckDuckBot",
 ];
-const PUBLIC_PATHS = ["/", "/llms.txt", "/llms-full.txt", "/criar-conta", "/entrar"];
+const PUBLIC_PATHS = ["/", "/llms.txt", "/llms-full.txt", "/criar-conta", "/entrar", "/privacidade", "/termos"];
 const APP_PATHS = ["/mes", "/onboarding", "/ajustes", "/tour", "/economia", "/meu-ano", "/para-onde-vai"];
 
 const rulesOf = () => {
