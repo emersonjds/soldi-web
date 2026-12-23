@@ -7,6 +7,10 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.97.1
+
+- Browser error reports no longer carry quoted text, e-mails, numbers or console output (SOL-278).
+
 ## 0.97.0
 
 - Rotating a tablet or resizing the window no longer closes what was open in a sheet or clears what was typed (SOL-259).
