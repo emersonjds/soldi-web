@@ -186,7 +186,7 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
   ).toBeVisible();
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole("button", { name: "Lançar", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Lançar" }).click();
   await launch.getByRole("radio", { name: "Diário" }).click();
   await launch.getByRole("button", { name: "Nova subcategoria em Saúde" }).click();
   await expect(sheet).toBeVisible();
