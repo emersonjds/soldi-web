@@ -128,7 +128,6 @@
   --animate-lift: lift 500ms ease-out both;
   @keyframes lift {
     from {
-      opacity: 0;
       transform: translateY(12px);
     }
   }
