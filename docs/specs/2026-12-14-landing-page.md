@@ -170,7 +170,7 @@ All static, no new dependency.
 
 CSS only, no library, no JS observers.
 
-- Hero entrance: `animate-lift` on eyebrow, h1, sub, CTAs, composition; stagger 0/80/160/240/320 ms via inline `animationDelay`. Keyframe: `opacity 0 -> 1` and `translateY(12px) -> 0`, 500 ms ease-out, `animation-fill-mode: both`. Hero content must be fully visible with animations off.
+- Hero entrance: `animate-lift` on eyebrow, h1, sub, CTAs, composition; stagger 0/80/160/240/320 ms via inline `animationDelay`. Keyframe: `translateY(12px) -> 0` only, since a half-faded text fails the contrast audit (SOL-284), 500 ms ease-out, `animation-fill-mode: both`. Hero content must be fully visible with animations off.
 - Section reveal on scroll: `reveal-up` guarded by `@supports (animation-timeline: view())` with `animation-timeline: view(); animation-range: entry 0% entry 35%`. Browsers without support show content immediately (no hidden-by-default state: the initial opacity is only set inside the `@supports` block).
 - Thermometer: segments fill left to right with a 3 x 60 ms stagger on first view (CSS, `animation-delay` via `style`).
 - Define keyframes and utility classes in `web/src/app/globals.css` under a `/* landing */` block. A `@media (prefers-reduced-motion: reduce)` block sets `animation: none !important` and `opacity: 1; transform: none` on all of them.
