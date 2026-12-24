@@ -14,7 +14,7 @@ const nextConfig = {
   compiler: {
     removeConsole: isProduction,
   },
-  // Dev only: the export has no server, and in production axum answers /api on the same origin.
+  // Dev only: the export has no server, and in production the web server proxies /api on the same origin.
   ...(isProduction
     ? {}
     : {
