@@ -16,7 +16,7 @@ test("Lançar keeps the typed amount and note when the window crosses 1024px (SO
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/mes");
-  await page.getByRole("button", { name: "Lançar", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Lançar" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
   const amount = launch.getByLabel("Valor");
   const note = launch.getByLabel("Observação", { exact: true });
