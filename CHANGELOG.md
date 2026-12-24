@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.97.3
+
+- Landing: the opening texts and the month label slide in without fading, so they are readable from the first frame (SOL-284).
+- Tests: the release checks no longer fail now and then on the landing contrast or on the Lançar button (SOL-284).
+
 ## 0.97.2
 
 - The web image builds on Node 26; local development and CI run PostgreSQL 18, as production does (SOL-282).
