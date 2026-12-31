@@ -85,13 +85,13 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   // Contas a pagar: the amount opens the month; Salvar appears once the amount changes; Desfazer restores.
   const adjust = caixa.getByRole("button", { name: /ajustar pagamento de Caixa Habitação$/ });
   await adjust.click();
-  await expect(sheet.getByRole("button", { name: "Pagar", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Marcar para / })).toBeVisible();
   // The sheet turns into a dialog from 1024: the amount is typed in a sheet opened at 375.
   await widths(page);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await adjust.click();
-  await expect(sheet.getByRole("button", { name: "Pagar", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Marcar para / })).toBeVisible();
   await expect(sheet.getByRole("button", { name: `Pular ${mes}` })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Editar conta" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: `Salvar valor de ${mes}` })).toHaveCount(0);
