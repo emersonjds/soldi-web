@@ -581,3 +581,13 @@ The cofrinho stays a conta fixa, so a deposit is a Saída. A resgate leaves Entr
 Rejected: treating both as transfers outside Entrada and Saída (the owner sees the cofrinho as a fixed bill); hiding the pair (the balance of the days between would be false); splitting one withdrawal between Saída and Entrada.
 
 Guardar opened from a cofrinho asks for no category (SOL-287). Editing a deposit keeps the choice, labelled Cofrinho ou categoria, because removing it would leave deleting as the only way to fix a deposit in the wrong cofrinho.
+
+## D69 — A conta fixa payment has its own month, apart from its date (2026-12-31, owner + SOL-290 finance and UX panel; reverses D17's rejection of a bill month column; extends D28, D30, D35, D54, D55, D56, D58)
+
+A payment settles one month of a bill (the paid month) and moves money on its date, and the two may differ: December's gas can leave the account on 04/01. Contas do mês, paid, overdue, fatura, carry, freeze, parcela and Parar read the paid month. Balance, planilha, totals, reports and savings read the date. Still one payment per bill and month. A date after today is shown as "Marcada para dd/mm" and never stored as a state: the month is settled, Saldo hoje waits, the projection drops once on that day, and the amount stays in "falta" until then. An edit that names no month (older clients) follows the date when its calendar month changes.
+
+`transactions.bill_month` is stored only when it differs from the date's month, and the unique index reads `COALESCE(bill_month, month of date)`. D17 rejected the column for its migration cost and booked a late payment inside its own month. The owner now needs the real date, and an empty column costs no backfill.
+
+Trade-offs: a bill paid in the next month counts in that month's Gastos, not the bill's; the current month also lists earlier months scheduled for later; once two payments of one bill share a calendar month, the old index cannot come back.
+
+Rejected: a NOT NULL column filled by a trigger (it cannot tell an old client's date edit from a request to keep the month); a stored "scheduled" state (the date already says it); a new endpoint for the owed months (the month view answers it). Detail: `soldi-api/docs/specs/cards/SOL-290.md`.

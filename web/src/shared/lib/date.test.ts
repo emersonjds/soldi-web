@@ -9,6 +9,8 @@ import {
   monthAbbrev,
   monthName,
   monthYear,
+  nearDay,
+  nearMonth,
   repeatDates,
   slashDate,
   weekdayName,
@@ -22,6 +24,16 @@ describe("week dates", () => {
     expect(isoWeekStart("2026-11-15")).toBe("2026-11-09");
     expect(isoWeekStart("2026-11-09")).toBe("2026-11-09");
     expect(slashDate("2026-12-24")).toBe("24/12/2026");
+  });
+});
+
+describe("nearMonth and nearDay", () => {
+  it("leave the year out within eleven months and write it beyond", () => {
+    expect(nearMonth("2027-01", "2026-12")).toBe("janeiro");
+    expect(nearMonth("2026-12-01", "2027-01-04")).toBe("dezembro");
+    expect(nearMonth("2027-12", "2026-12")).toBe("dezembro de 2027");
+    expect(nearDay("2027-01-04", "2026-12")).toBe("04/01");
+    expect(nearDay("2027-12-04", "2026-12")).toBe("04/12/2027");
   });
 });
 

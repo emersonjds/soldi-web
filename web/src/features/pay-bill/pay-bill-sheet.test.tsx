@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
-import { BILL_ALUGUEL, BILLS, BILLS_OF_MONTH, problem, signedIn } from "@/test/stub-api";
+import { BILL_ALUGUEL, BILLS, BILLS_OF_MONTH, MONTH, problem, signedIn } from "@/test/stub-api";
 
 import { PayBillSheet } from "./pay-bill-sheet";
 
@@ -233,11 +233,12 @@ describe("PayBillSheet", () => {
     expect(visible(await sheet(), "Valor variável · confira o boleto")).toBeInTheDocument();
   });
 
-  it("dates the payment in another month", async () => {
+  it("marks a future month's conta for its due day", async () => {
     show({ due_date: "2026-12-10" });
     const dialog = await sheet("Aluguel Residencial · dezembro");
-    expect(visible(dialog, "Conta fixa · vence dia 10/12")).toBeInTheDocument();
-    expect(visible(dialog, "Conta de dezembro: a data do pagamento fica em dezembro.")).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription("Conta fixa · vence dia 10/12");
+    expect(within(dialog).getByRole("group", { name: "Quando vai pagar?" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Marcar para 10/12" })).toBeEnabled();
   });
 
   it("keeps a card's sheet as Pagar only", async () => {
@@ -261,5 +262,182 @@ describe("PayBillSheet", () => {
   it("disables Editar conta without a handler", async () => {
     show();
     expect(within(await sheet()).getByRole("button", { name: "Editar conta" })).toBeDisabled();
+  });
+
+  describe("on any date (SOL-290)", () => {
+    const POST = `POST /api/bills/${BILL_ALUGUEL.id}/pay`;
+    const JANUARY = { ...ALUGUEL, amount: "2400.00", due_date: "2027-01-28" };
+    const january = (row: Partial<Row> | null = {}): Record<string, Reply> => ({
+      "GET /api/months/2027-01": {
+        status: 200,
+        body: { ...MONTH, month: "2027-01", bills_of_month: row ? [{ ...JANUARY, ...row }] : [] },
+      },
+      [POST]: { status: 201, body: {} },
+    });
+    const december = (replies: Record<string, Reply>, bill: Partial<Row> = {}) =>
+      show({ due_date: "2026-12-28", overdue: true, ...bill }, replies);
+    const pick = async (dialog: HTMLElement, date: string) => {
+      const [year, month, day] = date.split("-").map(Number);
+      await userEvent.click(within(dialog).getByRole("button", { name: /^Outra data/ }));
+      await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Escolha o ano" }), String(year));
+      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Escolha o mês" }), String(month - 1));
+      const name = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(year, month - 1, day));
+      await userEvent.click(screen.getByRole("button", { name: new RegExp(`, ${name}`) }));
+    };
+    const question = { name: "Esta conta é de qual mês?" };
+    const asked = (dialog: HTMLElement) => within(dialog).findByRole("group", question);
+    const posted = async (requests: Request[]) => {
+      await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
+      const post = requests.find((request) => request.method === "POST");
+      return { month: new URL(post?.url ?? "").searchParams.get("month"), body: await post?.json() };
+    };
+    const helper = "Paga a conta de dezembro. O dinheiro sai em 04/01/2027.";
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 11, 30, 12));
+    });
+
+    it("asks nothing inside the month and loads no other month", async () => {
+      const requests = december(january());
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      expect(within(dialog).getByRole("button", { name: /^Hoje/ })).toHaveAttribute("aria-pressed", "true");
+      expect(within(dialog).queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+      expect(await posted(requests)).toEqual({ month: "2026-12", body: { date: "2026-12-30", amount: "2259.56" } });
+      expect(requests.some((request) => request.url.includes("/api/months/"))).toBe(false);
+      expect(screen.queryByText(/marcada para/)).not.toBeInTheDocument();
+    });
+
+    it("keeps December for a payment on 04/01, says when the money leaves and marks it", async () => {
+      const requests = december(january());
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      await pick(dialog, "2027-01-04");
+      const group = await asked(dialog);
+      expect(within(group).getByRole("button", { name: "dezembro" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(dialog).getByText(helper)).toBeInTheDocument();
+      expect(within(dialog).getByRole("group", { name: "Quando vai pagar?" })).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Marcar para 04/01" }));
+      expect(await posted(requests)).toEqual({ month: "2026-12", body: { date: "2027-01-04", amount: "2259.56" } });
+      expect(await screen.findByText("Aluguel Residencial de dezembro marcada para 04/01")).toBeInTheDocument();
+    });
+
+    it("pays January with January's amount once chosen, and drops December's own actions on the amount", async () => {
+      const requests = december(january(), { adjusted: true });
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      expect(await within(dialog).findByText(/^Valor ajustado/)).toBeInTheDocument();
+      await pick(dialog, "2027-01-04");
+      await userEvent.click(within(await asked(dialog)).getByRole("button", { name: "janeiro" }));
+      expect(within(dialog).getByLabelText("Valor de janeiro")).toHaveValue("2.400,00");
+      expect(within(dialog).queryByText(/^Valor ajustado/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: /^Salvar valor/ })).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/^Paga a conta de janeiro/)).toHaveClass("sr-only");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Marcar para 04/01" }));
+      expect(await posted(requests)).toEqual({ month: "2027-01", body: { date: "2027-01-04", amount: "2400.00" } });
+      expect(await screen.findByText("Aluguel Residencial de janeiro marcada para 04/01")).toBeInTheDocument();
+    });
+
+    it("keeps a typed amount when the month changes", async () => {
+      december(january());
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      const input = within(dialog).getByLabelText("Valor de dezembro");
+      await userEvent.clear(input);
+      await userEvent.type(input, "2.300,00");
+      await pick(dialog, "2027-01-04");
+      await userEvent.click(within(await asked(dialog)).getByRole("button", { name: "janeiro" }));
+      expect(within(dialog).getByLabelText("Valor de janeiro")).toHaveValue("2.300,00");
+    });
+
+    it("pays January early, in December, with no question", async () => {
+      const requests = show({ due_date: "2027-01-28" }, { [POST]: { status: 201, body: {} } });
+      const dialog = await sheet("Aluguel Residencial · janeiro");
+      await userEvent.click(within(dialog).getByRole("button", { name: /^Hoje/ }));
+      expect(within(dialog).queryByRole("group", question)).not.toBeInTheDocument();
+      expect(within(dialog).getByText("Paga a conta de janeiro. O dinheiro sai em 30/12/2026.")).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+      expect(await posted(requests)).toMatchObject({ month: "2027-01", body: { date: "2026-12-30" } });
+    });
+
+    it.each([
+      [{ paid: true }, "janeiro · já paga"],
+      [{ skipped: true }, "janeiro · pulada"],
+    ])("disables a settled January %j", async (row, name) => {
+      december(january(row));
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      await pick(dialog, "2027-01-04");
+      expect(within(await asked(dialog)).getByRole("button", { name })).toBeDisabled();
+      expect(within(dialog).getByText(helper)).toBeInTheDocument();
+    });
+
+    it("asks nothing when January does not owe it", async () => {
+      december(january(null));
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      await pick(dialog, "2027-01-04");
+      expect(await within(dialog).findByText(helper)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("group", question)).not.toBeInTheDocument();
+    });
+
+    it("holds the button while January loads, then pays December when it fails", async () => {
+      const requests = december({ ...january(), "GET /api/months/2027-01": failing });
+      const stubbed = globalThis.fetch;
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.url.includes("/api/months/")) await gate;
+        return stubbed(request);
+      });
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      await pick(dialog, "2027-01-04");
+      const button = within(dialog).getByRole("button", { name: "Marcar para 04/01" });
+      expect(button).toBeDisabled();
+      expect(within(dialog).queryByText(helper)).not.toBeInTheDocument();
+      release();
+      expect(await within(dialog).findByText(helper)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(button);
+      expect((await posted(requests)).month).toBe("2026-12");
+    });
+
+    it("asks the month of a fatura and loads its amount", async () => {
+      const card = { bill_id: "card-porto", name: "Porto", is_card: true };
+      const requests = december(
+        { ...january(card), "POST /api/bills/card-porto/pay": { status: 201, body: {} } },
+        { ...card, amount: "500.00" },
+      );
+      const dialog = await sheet("Pagar Fatura Porto");
+      await pick(dialog, "2027-01-04");
+      const group = await within(dialog).findByRole("group", { name: "Esta fatura é de qual mês?" });
+      expect(within(dialog).getByText("Paga a fatura de dezembro. O dinheiro sai em 04/01/2027.")).toBeInTheDocument();
+      await userEvent.click(within(group).getByRole("button", { name: "janeiro" }));
+      expect(within(dialog).getByLabelText("Valor")).toHaveValue("2.400,00");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Marcar para 04/01" }));
+      expect((await posted(requests)).month).toBe("2027-01");
+      expect(await screen.findByText("Fatura Porto de janeiro marcada para 04/01")).toBeInTheDocument();
+    });
+
+    it("offers dates from the opening date to 2100", async () => {
+      december(january());
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      await waitFor(async () => {
+        await userEvent.click(within(dialog).getByRole("button", { name: /^Outra data/ }));
+        const years = within(await screen.findByRole("combobox", { name: "Escolha o ano" })).getAllByRole("option");
+        await userEvent.keyboard("{Escape}");
+        expect([years[0].textContent, years.at(-1)?.textContent]).toEqual(["2026", "2100"]);
+      });
+    });
+
+    it.each([
+      [409, "bill-already-paid", "A conta de janeiro já está paga."],
+      [422, "bill-ended", "Esta conta termina antes de janeiro."],
+      [422, "before-opening-date", "Escolha uma data a partir de 01/11/2026."],
+    ])("words the refusal %i %s", async (status, slug, message) => {
+      const refusal = { ...problem(status, "Refused"), type: `urn:soldi:error:${slug}` };
+      show({ due_date: "2027-01-28" }, { [POST]: { status, body: refusal } });
+      const dialog = await sheet("Aluguel Residencial · janeiro");
+      await userEvent.click(within(dialog).getByRole("button", { name: /^Hoje/ }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    });
   });
 });
