@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 
 import { isScheduled } from "@/entities/month/schedule";
 import { cn } from "@/lib/utils";
-import { hasProblem } from "@/shared/api/client";
+import { ApiError, hasProblem } from "@/shared/api/client";
 import { nearMonth, slashDate } from "@/shared/lib/date";
 import { chip } from "@/shared/ui/date-chips";
 
@@ -104,6 +104,9 @@ export const PaidMonthNote = ({
   </p>
 );
 
+/** The server's 422 `bill_month` message when a payment moves to a fatura whose total is zero (SOL-290). */
+const NOTHING_TO_PAY = "this fatura has nothing to pay";
+
 /** `month` as the screen names it. */
 export const paymentRefusal = (
   error: unknown,
@@ -113,5 +116,7 @@ export const paymentRefusal = (
   if (hasProblem(error, "bill-ended")) return `Esta ${kind} termina antes de ${month}.`;
   if (hasProblem(error, "before-opening-date") && openingDate)
     return `Escolha uma data a partir de ${slashDate(openingDate)}.`;
+  if (error instanceof ApiError && error.errors.some(({ message }) => message === NOTHING_TO_PAY))
+    return "Essa fatura não tem nada a pagar.";
   return undefined;
 };

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { renderWithQuery } from "@/test/render";
@@ -231,15 +231,42 @@ describe("useRemovePayment (SOL-300)", () => {
     expect(new URL(paid.url).searchParams.get("month")).toBe("2026-11");
   });
 
-  it("keeps a fatura's words and links its payment again", async () => {
-    const requests = show(PAYMENT, { "GET /api/bills": { status: 200, body: [CARD] } });
+  describe("a fatura's payment", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+    });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
-    expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
-    await undo();
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
-    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
-    expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+    it.each([
+      ["the day before it is due", "2026-11-29", "2026-11-01", 31, "Pagamento desfeito"],
+      [
+        "on its due day, the month's last",
+        "2026-11-30",
+        "2026-11-01",
+        31,
+        "R$ 2.300,00 passou para a fatura de dezembro",
+      ],
+      ["into the next year", "2027-01-01", "2026-12-01", 10, "R$ 2.300,00 passou para a fatura de janeiro de 2027"],
+      ["on 29 February", "2028-02-29", "2028-02-01", 30, "R$ 2.300,00 passou para a fatura de março"],
+    ])(
+      "says where the money went %s, and links it again on Desfazer",
+      async (_case, today, month, due_day, message) => {
+        vi.setSystemTime(new Date(`${today}T12:00:00`));
+        const requests = show(
+          { ...PAYMENT, bill_month: month },
+          { "GET /api/bills": { status: 200, body: [{ ...CARD, due_day }] } },
+        );
+        await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        await undo();
+        await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+        expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+      },
+    );
   });
 
   it.each([
