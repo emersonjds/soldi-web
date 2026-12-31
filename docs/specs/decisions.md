@@ -580,4 +580,4 @@ The cofrinho stays a conta fixa, so a deposit is a Saída. A resgate leaves Entr
 
 Rejected: treating both as transfers outside Entrada and Saída (the owner sees the cofrinho as a fixed bill); hiding the pair (the balance of the days between would be false); splitting one withdrawal between Saída and Entrada.
 
-Guardar opened from a cofrinho asks for no category (SOL-287). Editing a deposit keeps the choice, labelled Cofrinho, because removing it would leave deleting as the only way to fix a deposit in the wrong cofrinho.
+Guardar opened from a cofrinho asks for no category (SOL-287). Editing a deposit keeps the choice, labelled Cofrinho ou categoria, because removing it would leave deleting as the only way to fix a deposit in the wrong cofrinho.
