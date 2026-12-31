@@ -1473,6 +1473,13 @@ describe("Contas a pagar", () => {
     const openRemoved = (count: number) =>
       userEvent.click(screen.getByRole("button", { name: `Fora do saldo de novembro (${count})` }));
 
+    it("never strikes a settled name: a strike means out of the balance", async () => {
+      show([{ ...SKIPPED_RENT, skipped: false, paid: true, payment_date: "2026-11-01" }]);
+      await loaded();
+
+      expect(screen.getByText(rent).className).not.toContain("line-through");
+    });
+
     it("hides a deleted month behind a closed line, which opens it with no way to tick it", async () => {
       show([SKIPPED_RENT, ADJUSTED_LUZ]);
       await loaded();

@@ -116,18 +116,18 @@ describe("causeOf", () => {
     expect(causeOf("2026-11-25", [day("2026-11-25", "-916.00", "red", "today")], [feira], [])).toBe(feira.id);
   });
 
-  it("counts an overdue bill landing today and ignores a paid one", () => {
+  it("counts a bill landing today and ignores a paid one", () => {
     const today = "2026-11-25";
     const days = [day("2026-11-24", "0.00", "yellow", "past"), day(today, "-5000.00", "red", "today")];
-    const overdue = { ...CARTAO, bill_id: "atrasada", due_date: "2026-11-20", overdue: true, lands_on: today };
+    const unpaid = { ...CARTAO, bill_id: "aberta", due_date: today, lands_on: today };
     const paid = { ...FINANCIAMENTO, bill_id: "paga", amount: "9000.00", due_date: today, paid: true, lands_on: null };
 
-    expect(causeOf(today, days, [], [overdue, paid])).toBe("atrasada@2026-11-20");
+    expect(causeOf(today, days, [], [unpaid, paid])).toBe("aberta@2026-11-25");
   });
 
   it("tells two rows of one bill apart: the carried one is the cause", () => {
     const today = day("2026-11-20", "-2400.00", "red", "today");
-    const carried = { ...CARTAO, due_date: "2026-10-23", overdue: true, lands_on: "2026-11-20", amount: "1800.00" };
+    const carried = { ...CARTAO, due_date: "2026-10-23", lands_on: "2026-11-20", amount: "1800.00" };
     const own = { ...CARTAO, lands_on: "2026-11-23" };
     expect(causeOf("2026-11-20", [today], [], [carried, own])).toBe(`${CARTAO.bill_id}@2026-10-23`);
   });
