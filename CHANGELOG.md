@@ -7,7 +7,8 @@ versions. This file covers the server and the web app together.
 
 ## 0.102.1
 
-- A conta's sheet says `Excluir só de <mês>`: that month's conta leaves the balance and the other months stay. `Desfazer` or `Colocar de volta` returns it (SOL-295).
+- A conta's sheet says `Excluir só de <mês>`: that month's conta leaves the balance and the lists, and the other months stay (SOL-295).
+- A closed line at the end of Contas a pagar, `Fora do saldo de <mês> (n)`, holds the deleted ones; `Colocar de volta` returns one to the month (SOL-295).
 - The sheet states a conta's day with no red and no late wording (SOL-295).
 
 ## 0.102.0

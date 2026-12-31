@@ -406,16 +406,17 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   );
   const [payment, setPayment] = useState<Transaction>();
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const bills = view.bills_of_month.filter((bill) => !hidden.includes(bill.bill_id));
+  const kept = view.bills_of_month.filter((bill) => !hidden.includes(bill.bill_id));
+  const bills = countedBills(kept);
+  const removed = kept.filter((bill) => bill.skipped);
   const day = chosen?.month === view.month && bills.some((bill) => bill.due_date === chosen.date) ? chosen.date : null;
   const shown = bills.filter((bill) => day === null || bill.due_date === day);
-  const counted = countedBills(bills);
-  const late = overdueOf(counted);
-  const next = nextDue(counted, todayISO());
+  const late = overdueOf(bills);
+  const next = nextDue(bills, todayISO());
   let upcoming =
     next &&
     `Próxima: dia ${next.due_date.slice(8)} · ${estimatedOf(next) ? "≈ " : ""}${formatMoney(next.amount, currency)}`;
-  if (counted.length > 0 && counted.every(isSettled)) upcoming = ALL_BILLS_PAID;
+  if (bills.length > 0 && bills.every(isSettled)) upcoming = ALL_BILLS_PAID;
   const grouped = new Set(bills.map(kindOf)).size > 1;
 
   const adjust = (bill: BillOfMonth) => {
@@ -488,7 +489,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     };
   };
 
-  if (bills.length === 0) return null;
+  if (kept.length === 0) return null;
 
   const list = (rows: BillOfMonth[], label?: string) => (
     <ul aria-label={label} className="flex flex-col gap-1">
@@ -519,7 +520,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
           <span aria-hidden className="bg-primary h-4 w-1 rounded-full lg:hidden" />
           Contas a pagar
           <span className="bg-muted text-muted-foreground inline-flex rounded-full px-2 text-xs leading-5 font-medium">
-            {paidOf(counted)}
+            {paidOf(bills)}
           </span>
         </span>
       }
@@ -590,14 +591,26 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
                               aria-hidden
                             />
                           </span>
-                          <Summary bills={counted.filter((bill) => kindOf(bill) === kind)} currency={currency} />
+                          <Summary bills={bills.filter((bill) => kindOf(bill) === kind)} currency={currency} />
                         </CollapsibleTrigger>
                       </h3>
                       <CollapsibleContent>{list(rows, name)}</CollapsibleContent>
                     </Collapsible>
                   );
                 })
-              : list(shown)}
+              : shown.length > 0 && list(shown)}
+            {removed.length > 0 && (
+              <Collapsible>
+                <CollapsibleTrigger className="group/trigger text-muted-foreground focus-visible:outline-ring flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm focus-visible:outline-2">
+                  Fora do saldo de {monthName(view.month, view.month)} ({removed.length})
+                  <ChevronDown
+                    className="size-4 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
+                    aria-hidden
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent>{list(removed)}</CollapsibleContent>
+              </Collapsible>
+            )}
             <Link
               href="/ajustes/contas"
               className="text-primary focus-visible:outline-ring inline-flex min-h-11 items-center self-start rounded-lg text-sm font-medium hover:underline focus-visible:outline-2"
