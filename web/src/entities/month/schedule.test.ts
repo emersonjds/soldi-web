@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 
-import { countedBills, dueDays, nextDue } from "./schedule";
+import { countedBills, dueDays, isScheduled, isSettled, nextDue } from "./schedule";
 
 const bill = (name: string, due_date: string, rest: Partial<Schemas["BillOfMonth"]> = {}): Schemas["BillOfMonth"] => ({
   bill_id: `id-${name}`,
@@ -18,6 +18,27 @@ const bill = (name: string, due_date: string, rest: Partial<Schemas["BillOfMonth
   adjusted: false,
   skipped: false,
   ...rest,
+});
+
+describe("a payment dated after today (D69)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 30, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is scheduled and not settled until its day", () => {
+    const paid = (payment_date?: string) => bill("Gás", "2026-12-28", { paid: true, payment_date });
+    expect(isScheduled(paid("2026-12-31"))).toBe(true);
+    expect(isSettled(paid("2026-12-31"))).toBe(false);
+    expect(isScheduled(paid("2026-12-30"))).toBe(false);
+    expect(isSettled(paid("2026-12-30"))).toBe(true);
+    expect(isSettled(paid())).toBe(true);
+    expect(isSettled(bill("Gás", "2026-12-28"))).toBe(false);
+    expect(dueDays([paid("2027-01-04")])).toEqual([{ date: "2026-12-28", unpaid: 1 }]);
+  });
 });
 
 describe("dueDays", () => {

@@ -8,10 +8,19 @@ import { BillStatus } from "./bill-status";
 
 const [POWER, RENT] = BILLS_OF_MONTH;
 
-const status = (bill = RENT, busy = false) => {
+const status = (bill = RENT, busy = false, scheduledFor?: string) => {
   const onPay = vi.fn();
   const onUnpay = vi.fn();
-  render(<BillStatus bill={bill} label={bill.name} onPay={onPay} onUnpay={onUnpay} busy={busy} />);
+  render(
+    <BillStatus
+      bill={bill}
+      label={bill.name}
+      onPay={onPay}
+      onUnpay={onUnpay}
+      busy={busy}
+      scheduledFor={scheduledFor}
+    />,
+  );
   return { onPay, onUnpay };
 };
 
@@ -55,5 +64,15 @@ describe("BillStatus", () => {
   it("disables every control while a payment is on its way", () => {
     status(RENT, true);
     expect(screen.getByRole("button", { name: "Pagar Aluguel Residencial" })).toBeDisabled();
+  });
+
+  it("reads a payment dated ahead as Marcada, with an icon, never Pago, and still undoes it", async () => {
+    const { onUnpay } = status({ ...RENT, paid: true, payment_date: "2027-01-04" }, false, "04/01");
+    expect(screen.queryByText(/Pago/)).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Marcada para 04/01, Aluguel Residencial: desmarcar" });
+    expect(toggle).toHaveTextContent("Marcada");
+    expect(toggle.querySelector("svg")).toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(onUnpay).toHaveBeenCalledOnce();
   });
 });
