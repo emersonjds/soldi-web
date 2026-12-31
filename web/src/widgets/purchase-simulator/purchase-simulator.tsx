@@ -76,9 +76,14 @@ export const PurchaseSimulator = () => {
   const drafted = amount ? draftRows({ amount, date, count: inputs.count, card }) : null;
   // A parcela at zero cents is no purchase.
   const rows = drafted?.every((row) => row.cents < 0) ? drafted : null;
-  const fatura = useMonth(card && rows ? rows[0].date.slice(0, 7) : today.slice(0, 7));
+  const faturaMonth = (card && rows ? rows[0].date : today).slice(0, 7);
+  const fatura = useMonth(faturaMonth);
   const paid = Boolean(
-    card && rows && fatura.data?.bills_of_month.some((bill) => bill.is_card && bill.bill_id === card.id && bill.paid),
+    card &&
+      rows &&
+      fatura.data?.bills_of_month.some(
+        (bill) => bill.is_card && bill.bill_id === card.id && bill.paid && bill.due_date.startsWith(faturaMonth),
+      ),
   );
   const parcela = rows ? -rows[0].cents : 0;
   const money = (value: number) => formatMoney(fromCents(value), currency);
