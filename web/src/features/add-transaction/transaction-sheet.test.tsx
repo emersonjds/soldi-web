@@ -294,6 +294,8 @@ describe("TransactionSheet", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
 
     expect(await sent("POST")).toMatchObject({ amount: "200.00", kind: "bill", category_id: RESERVA.id });
+    expect(await screen.findByText("Lançado")).toBeInTheDocument();
+    expect(localStorage.getItem("soldi:last-category:bill")).toBeNull();
   });
 
   it("names the amount of money taken back from a cofrinho, never an entrada (SOL-286)", async () => {
@@ -337,10 +339,10 @@ describe("TransactionSheet", () => {
       expect(await screen.findByLabelText("Valor guardado")).toHaveValue("50,00");
     });
 
-    it("moves it to another cofrinho through chips labelled Cofrinho", async () => {
+    it("moves it to another cofrinho through chips labelled Cofrinho ou categoria", async () => {
       const { sent } = edit();
 
-      expect(await screen.findByRole("radiogroup", { name: "Cofrinho" })).toBeInTheDocument();
+      expect(await screen.findByRole("radiogroup", { name: "Cofrinho ou categoria" })).toBeInTheDocument();
       expect(screen.queryByText("Categoria")).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("radio", { name: "Economia › Reserva" }));
       await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
@@ -350,14 +352,14 @@ describe("TransactionSheet", () => {
 
     it("asks for a cofrinho when a change of type and back dropped it", async () => {
       const { requests } = edit();
-      await screen.findByRole("radiogroup", { name: "Cofrinho" });
+      await screen.findByRole("radiogroup", { name: "Cofrinho ou categoria" });
 
       await userEvent.click(screen.getByRole("radio", { name: "Diário" }));
       expect(await screen.findByRole("radiogroup", { name: "Categoria" })).toBeInTheDocument();
       await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
       await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
 
-      expect(await screen.findByText("Escolha um cofrinho")).toBeInTheDocument();
+      expect(await screen.findByText("Escolha um cofrinho ou categoria")).toBeInTheDocument();
       expect(requests.some(({ method }) => method === "PATCH")).toBe(false);
     });
   });
@@ -391,6 +393,25 @@ describe("TransactionSheet", () => {
       await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
       return result;
     };
+
+    it("says so for Reserva Livre too, by the name the screen uses", async () => {
+      const economia = WITH_COFRINHOS.find(({ is_savings, kind }) => is_savings && kind === "bill");
+      if (!economia) throw new Error("Economia is missing");
+      const earlier = { ...EARLIER, category: economia };
+      const { requests } = setup(
+        { initialKind: "bill", initialCategory: economia, cofrinho: "Reserva Livre" },
+        {
+          "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
+          "GET /api/transactions": { status: 200, body: [earlier] },
+          "POST /api/transactions": { status: 201, body: { ...CREATED, category: economia } },
+        },
+      );
+      await waitFor(() => expect(requests.some(({ url }) => url.includes("/api/transactions"))).toBe(true));
+      await userEvent.keyboard("50,00");
+      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+
+      expect(await screen.findByText("Guardado de novo: R$ 50,00 em Reserva Livre hoje.")).toBeInTheDocument();
+    });
 
     it("says it was saved again and Desfazer deletes the new entry", async () => {
       const { requests } = await deposit([EARLIER]);

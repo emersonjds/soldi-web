@@ -383,8 +383,9 @@ const TransactionForm = ({
     // D33: asked here, before onSave closes the sheet and this dialog with it.
     if (series && draft.scope === "all" && !confirmed) return setAsking(true);
     // SOL-198: read before create, whose optimistic row would match itself.
-    const cofrinho = savings.data?.some(({ id, is_savings }) => id === valid.category.parent_id && is_savings);
-    onSave(valid, series ? draft.scope : undefined, moving, cofrinho ? thisMonth.data : undefined);
+    const { id: chosenId, parent_id: parentId } = valid.category;
+    const saving = savings.data?.some(({ id, is_savings }) => is_savings && (id === chosenId || id === parentId));
+    onSave(valid, series ? draft.scope : undefined, moving, saving ? thisMonth.data : undefined);
   };
 
   const submit = (event: FormEvent) => {
@@ -428,15 +429,14 @@ const TransactionForm = ({
       )}
     </div>
   );
-  // SOL-194: a resgate stays an Entrada in Resgate.
   const categoryField = !transaction?.cofrinho_id && !inCofrinho && (
     <CategoryChips
       kind={draft.kind}
       chosen={category}
       onChoose={(chosen) => set({ category: chosen })}
       entries={thisMonth.isError ? [] : thisMonth.data}
-      label={deposit ? "Cofrinho" : undefined}
-      error={submitted && !category ? `Escolha ${deposit ? "um cofrinho" : "uma categoria"}` : undefined}
+      label={deposit ? "Cofrinho ou categoria" : undefined}
+      error={submitted && !category ? `Escolha ${deposit ? "um cofrinho ou categoria" : "uma categoria"}` : undefined}
     />
   );
   // D25: no card, no field.
@@ -893,20 +893,23 @@ export const TransactionSheet = ({
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
 
   const savedAgain = (created: Transaction) =>
-    toast.success(`Guardado de novo: ${formatMoney(created.amount, currency)} em ${created.category.name} hoje.`, {
-      duration: 8000,
-      action: {
-        label: "Desfazer",
-        onClick: () =>
-          remove.mutate(
-            { id: created.id },
-            {
-              onSuccess: () => toast("Depósito desfeito"),
-              onError: () => toast.error("Não foi possível desfazer. Exclua pela lista."),
-            },
-          ),
+    toast.success(
+      `Guardado de novo: ${formatMoney(created.amount, currency)} em ${cofrinho ?? created.category.name} hoje.`,
+      {
+        duration: 8000,
+        action: {
+          label: "Desfazer",
+          onClick: () =>
+            remove.mutate(
+              { id: created.id },
+              {
+                onSuccess: () => toast("Depósito desfeito"),
+                onError: () => toast.error("Não foi possível desfazer. Exclua pela lista."),
+              },
+            ),
+        },
       },
-    });
+    );
 
   const save = (fields: NewTransaction, scope?: Scope, moving = false, cofrinhoMonth?: Transaction[]) => {
     onOpenChange(false);
@@ -919,7 +922,7 @@ export const TransactionSheet = ({
     if (!transaction)
       return create.mutate(fields, {
         onSuccess: (created) => {
-          rememberCategory(fields);
+          if (!cofrinho) rememberCategory(fields);
           const single = !fields.installments && !fields.repeat_months;
           if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
           done("Lançado");
@@ -981,7 +984,7 @@ export const TransactionSheet = ({
         transactionId = transaction.id;
       } else {
         transactionId = (await create.mutateAsync(source)).id;
-        rememberCategory(source);
+        if (!cofrinho) rememberCategory(source);
       }
     } catch {
       return failed();
