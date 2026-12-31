@@ -45,8 +45,8 @@ const PillButton = ({
 );
 
 /**
- * Spec 2026-11-11 §2.6: `Pagar` pays at every width; at 1024 px and up `Pago` and `Vencido` are badges (the round
- * check acts), below it they are the buttons: `✓ Pago` undoes, `Vencido` pays.
+ * Spec 2026-11-11 §2.6: `Pagar` pays at every width; at 1024 px and up `Pago` is a badge (the round check acts), below
+ * it `✓ Pago` undoes. SOL-295: with no `onUnpay` the payment is settled for good, a badge at every width.
  */
 export const BillStatus = ({
   bill,
@@ -59,13 +59,13 @@ export const BillStatus = ({
   bill: BillOfMonth;
   label: string;
   onPay: () => void;
-  onUnpay: () => void;
+  onUnpay?: () => void;
   busy: boolean;
   /** The day of a payment dated after today (D69). */
   scheduledFor?: string;
 }) => {
   if (bill.skipped) return null;
-  if (scheduledFor) {
+  if (scheduledFor && onUnpay) {
     const icon = <CalendarClock className="size-3.5 shrink-0" aria-hidden />;
     return (
       <>
@@ -89,32 +89,26 @@ export const BillStatus = ({
   if (bill.paid)
     return (
       <>
-        <span className={cn(statusPill, PAID_TONE, "hidden lg:inline-flex")}>Pago</span>
-        <PillButton
-          label={`Pago, ${label}${bill.variable || bill.is_card ? "" : ": não paguei"}`}
-          pressed
-          onClick={onUnpay}
-          busy={busy}
-          tone={PAID_TONE}
-          className="lg:hidden"
-        >
-          ✓ Pago
-        </PillButton>
-      </>
-    );
-  if (bill.overdue)
-    return (
-      <>
-        <span className={cn(statusPill, "bg-expense text-primary-foreground hidden lg:inline-flex")}>Vencido</span>
-        <PillButton
-          label={`Pagar ${label}, vencida`}
-          onClick={onPay}
-          busy={busy}
-          tone="bg-expense-soft font-bold text-expense-text"
-          className="lg:hidden"
-        >
-          Vencido
-        </PillButton>
+        <span className={cn(statusPill, PAID_TONE, onUnpay && "hidden lg:inline-flex")}>
+          {!onUnpay && (
+            <span aria-hidden className="lg:hidden">
+              ✓&nbsp;
+            </span>
+          )}
+          Pago
+        </span>
+        {onUnpay && (
+          <PillButton
+            label={`Pago, ${label}: desmarcar`}
+            pressed
+            onClick={onUnpay}
+            busy={busy}
+            tone={PAID_TONE}
+            className="lg:hidden"
+          >
+            ✓ Pago
+          </PillButton>
+        )}
       </>
     );
   return (

@@ -304,7 +304,7 @@ export const ThermometerCard = ({
             <span>Nenhuma entrada ainda este mês.</span>
           )}{" "}
           <span>
-            Com as contas em aberto{estimate ? " e o Diário previsto" : ""}, o caixa fecha o mês no{" "}
+            Com as contas que ainda vêm{estimate ? " e o Diário previsto" : ""}, o caixa fecha o mês no{" "}
             <strong className={cn("font-bold", TIER_STYLE[view.projected_tier].label)}>
               {WORD[view.projected_tier]}
             </strong>

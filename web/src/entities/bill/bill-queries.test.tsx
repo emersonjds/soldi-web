@@ -152,7 +152,7 @@ describe("usePayBill and useUnpayBill", () => {
     await waitFor(() =>
       expect(rowOf(view, BILL_ALUGUEL.id)).toMatchObject({ paid: true, amount: "2300.00", lands_on: null }),
     );
-    expect(rowOf(view, BILL_LUZ.id)?.paid).toBe(false);
+    expect(rowOf(view, BILL_LUZ.id)).toEqual(BILLS_OF_MONTH[0]);
     release();
     await waitFor(() => expect(view.result.current.pay.isSuccess).toBe(true));
     expect(new URL(requests[0].url).searchParams.get("month")).toBe("2026-11");
@@ -176,7 +176,7 @@ describe("usePayBill and useUnpayBill", () => {
     expect(isStale(view, ["month", "forecast"])).toBe(true);
   });
 
-  it("keeps the bill's amount when none is given and clears the overdue mark", async () => {
+  it("keeps the bill's amount when none is given", async () => {
     const requests = stubApi({ [`POST /api/bills/${BILL_LUZ.id}/pay`]: { status: 201, body: PAYMENT } });
     const release = gated();
     const view = seeded();
@@ -184,7 +184,7 @@ describe("usePayBill and useUnpayBill", () => {
     act(() => view.result.current.pay.mutate({ billId: BILL_LUZ.id, month: "2026-11", date: "2026-11-05" }));
 
     await waitFor(() =>
-      expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: true, overdue: false, amount: "284.10" }),
+      expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: true, payment_date: "2026-11-05", amount: "284.10" }),
     );
     release();
     await waitFor(() => expect(view.result.current.pay.isSuccess).toBe(true));
@@ -241,29 +241,29 @@ describe("usePayBill and useUnpayBill", () => {
 
     await waitFor(() => {
       const rows = view.client.getQueryData<typeof WITH_BILLS>(["month", "2026-11"])?.bills_of_month ?? [];
-      expect(rows.map((row) => [row.due_date, row.paid])).toEqual([
-        ["2026-10-10", false],
-        ["2026-11-02", false],
-        ["2026-11-10", true],
+      expect(rows.map((row) => [row.due_date, row.payment_date])).toEqual([
+        ["2026-10-10", "2026-11-20"],
+        ["2026-11-02", "2026-11-02"],
+        ["2026-11-10", "2026-11-05"],
       ]);
     });
     release();
     await waitFor(() => expect(view.result.current.pay.isSuccess).toBe(true));
   });
 
-  it("unpays at once, overdue again when the due date passed, and refreshes", async () => {
+  it("unpays at once, out of the month when its day passed, and refreshes", async () => {
     const requests = stubApi({ [`DELETE /api/bills/${BILL_LUZ.id}/pay`]: { status: 204 } });
     const release = gated();
     const view = seeded();
     view.client.setQueryData(["month", "2026-11"], {
       ...WITH_BILLS,
-      bills_of_month: BILLS_OF_MONTH.map((bill) => ({ ...bill, paid: true, overdue: false, transaction_id: "t" })),
+      bills_of_month: BILLS_OF_MONTH.map((bill) => ({ ...bill, paid: true, transaction_id: "t" })),
     });
 
     act(() => view.result.current.unpay.mutate({ billId: BILL_LUZ.id, month: "2026-11" }));
 
     await waitFor(() =>
-      expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: false, overdue: true, transaction_id: null }),
+      expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: false, skipped: true, transaction_id: null }),
     );
     expect(rowOf(view, BILL_ALUGUEL.id)?.paid).toBe(true);
     release();
@@ -297,7 +297,38 @@ describe("usePayBill and useUnpayBill", () => {
     release();
   });
 
-  it("unpays a bill not yet due without marking it overdue, and leaves an unloaded month alone", async () => {
+  it("undoes the payment of a deleted fatura without writing its month, which the API refuses on a card", async () => {
+    const fatura = { ...BILLS_OF_MONTH[1], bill_id: "card-porto", amount: "450.00", is_card: true, skipped: true };
+    const requests = stubApi({
+      "POST /api/bills/card-porto/pay": { status: 201, body: PAYMENT },
+      "DELETE /api/bills/card-porto/pay": { status: 204 },
+    });
+    const view = seeded();
+    view.client.setQueryData(["month", "2026-11"], { ...WITH_BILLS, bills_of_month: [fatura] });
+    const payment = { billId: "card-porto", month: "2026-11" };
+    await act(() => view.result.current.pay.mutateAsync({ ...payment, date: "2026-12-05", amount: "450.00" }));
+
+    await act(async () => expect(await view.result.current.unpay.mutateAsync(payment)).toBe(true));
+
+    expect(requests.map(({ method }) => method)).not.toContain("PUT");
+  });
+
+  it("takes a conta due today out of the month at once when its payment is undone", async () => {
+    stubApi({ [`DELETE /api/bills/${BILL_LUZ.id}/pay`]: { status: 204 } });
+    const release = gated();
+    const view = seeded();
+    view.client.setQueryData(["month", "2026-11"], {
+      ...WITH_BILLS,
+      bills_of_month: BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, due_date: "2026-11-05" })),
+    });
+
+    act(() => view.result.current.unpay.mutate({ billId: BILL_LUZ.id, month: "2026-11" }));
+
+    await waitFor(() => expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: false, skipped: true }));
+    release();
+  });
+
+  it("unpays a bill not yet due back into the month, and leaves an unloaded month alone", async () => {
     stubApi({
       [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
       [`DELETE /api/bills/${BILL_LUZ.id}/pay`]: { status: 404, body: problem(404, "Não encontrado.") },
@@ -311,7 +342,7 @@ describe("usePayBill and useUnpayBill", () => {
     await act(() => view.result.current.unpay.mutateAsync({ billId: BILL_ALUGUEL.id, month: "2026-11" }));
     await act(() => view.result.current.unpay.mutateAsync({ billId: BILL_ALUGUEL.id, month: "2026-12" }));
 
-    expect(rowOf(view, BILL_ALUGUEL.id)).toMatchObject({ paid: false, overdue: false });
+    expect(rowOf(view, BILL_ALUGUEL.id)).toMatchObject({ paid: false, skipped: false });
     expect(view.client.getQueryData(["month", "2026-12"])).toBeUndefined();
     await expect(view.result.current.unpay.mutateAsync({ billId: BILL_LUZ.id, month: "2026-11" })).rejects.toThrow(
       "Não encontrado.",
@@ -434,14 +465,14 @@ describe("payment_date (D69)", () => {
     act(() => view.result.current.pay.mutate({ billId: BILL_ALUGUEL.id, month: "2026-12", date: "2027-01-04" }));
     await waitFor(() =>
       expect(rows()).toEqual([
-        [false, undefined],
+        [true, "2026-11-20"],
         [true, "2027-01-04"],
       ]),
     );
     act(() => view.result.current.unpay.mutate({ billId: BILL_ALUGUEL.id, month: "2026-12" }));
     await waitFor(() =>
       expect(rows()).toEqual([
-        [false, undefined],
+        [true, "2026-11-20"],
         [false, null],
       ]),
     );
