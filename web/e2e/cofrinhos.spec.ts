@@ -40,11 +40,9 @@ test("a cofrinho fills from a Saída in Economia and empties with a resgate", as
   await expect(reserva).toContainText("Início planejado após consolidar a Reserva de Emergência.");
   await expect(reserva.getByRole("button", { name: /^Resgatar/ })).toHaveCount(0);
   await reserva.getByRole("button", { name: "Guardar primeiro valor" }).click();
-  const lancar = page.getByRole("dialog", { name: "Lançar" });
-  await expect(lancar.getByRole("radio", { name: "Conta" })).toBeChecked();
-  await expect(lancar.getByRole("radio", { name: "Economia › Reserva" })).toHaveAttribute("aria-checked", "true");
-  await lancar.getByLabel("Valor").fill("200,00");
-  await lancar.getByRole("button", { name: "Salvar" }).click();
+  const guardar = page.getByRole("dialog", { name: "Guardar em Reserva" });
+  await guardar.getByLabel("Valor").fill("200,00");
+  await guardar.getByRole("button", { name: "Salvar" }).click();
 
   await expect(reserva).toContainText("R$ 200,00 de R$ 1.000,00");
   await expect(reserva.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
@@ -75,7 +73,7 @@ test("a cofrinho fills from a Saída in Economia and empties with a resgate", as
   await sheet.getByLabel("Valor").fill("50,00");
   await sheet.getByRole("button", { name: "Confirmar resgate" }).click();
   await expect(page.getByText("Resgate feito")).toBeVisible();
-  await expect(sheet.getByRole("list", { name: "Movimentos" })).toContainText("Resgatado");
+  await expect(sheet.getByRole("list", { name: "Movimentos" })).toContainText("Tirado");
   await page.keyboard.press("Escape");
   await expect(reserva).toContainText("R$ 150,00 de R$ 1.000,00");
   await expect(hero).toContainText("R$ 150,00");
@@ -89,7 +87,7 @@ test("a cofrinho fills from a Saída in Economia and empties with a resgate", as
   await nav.getByRole("link", { name: "Mês" }).click();
   const ledger = page.getByRole("region", { name: "Lançamentos" });
   await expect(ledger.getByRole("button", { name: /^Economia › Reserva/ })).toContainText("Guardado- R$ 200,00");
-  await expect(ledger.getByRole("button", { name: /^Resgate › Reserva/ })).toContainText("Resgatado+ R$ 50,00");
+  await expect(ledger.getByRole("button", { name: /^Resgate › Reserva/ })).toContainText("Voltou pra conta+ R$ 50,00");
   await expect(page.getByRole("region", { name: "Termômetro do Mês" })).not.toContainText("Guardou");
   const glance = page.getByRole("region", { name: "Cofrinhos" });
   await expect(glance.getByRole("progressbar", { name: "Progresso de Reserva" })).toHaveAttribute(
@@ -232,20 +230,107 @@ test("Desfazer on a repeated deposit leaves one R$ 50 in the cofrinho (SOL-198)"
   await expect(page.getByText("Cofrinho criado")).toBeVisible();
 
   const reserva = page.getByRole("region", { name: "Reserva", exact: true });
-  const lancar = page.getByRole("dialog", { name: "Lançar" });
+  const guardar = page.getByRole("dialog", { name: "Guardar em Reserva" });
   await reserva.getByRole("button", { name: "Guardar primeiro valor em Reserva", exact: true }).click();
-  await lancar.getByLabel("Valor").fill("50,00");
-  await lancar.getByRole("button", { name: "Salvar" }).click();
+  await guardar.getByLabel("Valor").fill("50,00");
+  await guardar.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançado", { exact: true })).toBeVisible();
   await expect(reserva).toContainText("R$ 50,00 de R$ 1.000,00");
 
   await reserva.getByRole("button", { name: "Guardar em Reserva", exact: true }).click();
-  await lancar.getByLabel("Valor").fill("50,00");
-  await lancar.getByRole("button", { name: "Salvar" }).click();
+  await guardar.getByLabel("Valor").fill("50,00");
+  await guardar.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Guardado de novo: R$ 50,00 em Reserva hoje.")).toBeVisible();
   await expect(reserva).toContainText("R$ 100,00 de R$ 1.000,00");
 
   await page.getByRole("button", { name: "Desfazer", exact: true }).click();
   await expect(page.getByText("Depósito desfeito")).toBeVisible();
   await expect(reserva).toContainText("R$ 50,00 de R$ 1.000,00");
+});
+
+test("money saved and taken back leaves Saída at 0,00 and Entrada alone; below zero it reads voltou (SOL-286, SOL-287)", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  test.setTimeout(90_000);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/criar-conta");
+  await page.getByLabel("E-mail").fill(`e2e-taken-back-${Date.now()}@example.com`);
+  await page.getByLabel("Senha", { exact: true }).fill("uma-senha-bem-longa");
+  await page.getByLabel("Confirmar senha").fill("uma-senha-bem-longa");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Saldo de hoje").fill("1.000,00");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await page.getByRole("button", { name: "Ver meu mês" }).click();
+  await expect(page.getByRole("region", { name: "Primeiros passos" })).toBeVisible();
+
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  await nav.getByRole("link", { name: "Economia" }).click();
+  await page.getByRole("button", { name: "Começar objetivo" }).click();
+  const create = page.getByRole("dialog", { name: "Novo cofrinho" });
+  await create.getByLabel("Nome").fill("Reserva");
+  await create.getByRole("button", { name: "Criar" }).click();
+  await expect(page.getByText("Cofrinho criado")).toBeVisible();
+
+  const reserva = page.getByRole("region", { name: "Reserva", exact: true });
+  await reserva.getByRole("button", { name: "Guardar primeiro valor" }).click();
+  const guardar = page.getByRole("dialog", { name: "Guardar em Reserva" });
+  await expect(guardar.getByRole("switch", { name: "Parcelado" })).toBeVisible();
+  await expect(guardar.getByText("Categoria")).toHaveCount(0);
+  await expect(guardar.getByRole("radio", { name: /^(Entrada|Conta|Diário|Economia)/ })).toHaveCount(0);
+  await guardar.getByLabel("Valor").fill("100,00");
+  await guardar.getByRole("button", { name: "Salvar" }).click();
+  await expect(reserva).toContainText("R$ 100,00");
+
+  await reserva.getByRole("button", { name: "Resgatar de Reserva" }).click();
+  const sheet = page.getByRole("dialog", { name: "Reserva", exact: true });
+  await sheet.getByLabel("Valor").fill("100,00");
+  await sheet.getByRole("button", { name: "Confirmar resgate" }).click();
+  await expect(page.getByText("Resgate feito")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  await nav.getByRole("link", { name: "Mês" }).click();
+  const views = page.getByRole("region", { name: "Lançamentos" });
+  await views.getByRole("radio", { name: "Planilha" }).click();
+  const today = serverToday();
+  const table = page.locator(`[data-month="${today.slice(0, 7)}"]`);
+  const cells = table.locator("tr", { has: page.locator(`[data-day="${today}"]`) }).getByRole("cell");
+  await expect(cells.nth(1)).toHaveText("-sem valor");
+  await expect(cells.nth(2)).toHaveText("0,00");
+  await expect(cells.nth(4)).toContainText("1.000,00");
+  await expect(table.locator("tfoot")).toContainText("Já descontado da Saída: R$ 100,00 que voltou do cofrinho");
+
+  // The deposit moved to last month: today keeps only what came back.
+  const lastMonth = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+  const earlier = lastMonth.toISOString().slice(0, 10);
+  expect((await page.request.patch("/api/settings", { data: { opening_date: earlier } })).ok()).toBe(true);
+  const entries: { id: string; kind: string }[] = await (
+    await page.request.get(`/api/transactions?month=${today.slice(0, 7)}`)
+  ).json();
+  const deposit = entries.find(({ kind }) => kind === "bill");
+  const moved = await page.request.patch(`/api/transactions/${deposit?.id}`, { data: { date: earlier } });
+  expect(moved.ok()).toBe(true);
+  await page.reload();
+  await expect(cells.nth(2)).toHaveText("+100,00 voltou do cofrinho");
+  const day = await cells.nth(0).boundingBox();
+  expect(day?.height).toBeLessThanOrEqual(45);
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await cells.nth(2).scrollIntoViewIfNeeded();
+    await expectNoClipped(page);
+    const widerBy = await table.evaluate(
+      (element) => element.getBoundingClientRect().width - (element.parentElement?.clientWidth ?? 0),
+    );
+    if (width === 375) expect(widerBy).toBeLessThan(1);
+  }
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await cells.nth(2).click();
+  await expect(page.getByRole("dialog", { name: "Editar lançamento" })).toBeVisible();
 });

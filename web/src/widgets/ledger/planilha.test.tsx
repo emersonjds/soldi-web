@@ -60,7 +60,7 @@ describe("Planilha", () => {
     reveal("Novembro 2026");
     await screen.findByRole("button", { name: "Quinta-feira, 5 de novembro, hoje" });
     expect(ranges()).toEqual(["?from=2026-03&to=2027-10"]);
-    expect(within(november).getAllByRole("row")).toHaveLength(33);
+    expect(within(november).getAllByRole("row")).toHaveLength(34);
   });
 
   it("closes a loaded month with its total row, never while it loads (SOL-188)", async () => {
@@ -78,7 +78,7 @@ describe("Planilha", () => {
     expect(tr.parentElement?.tagName).toBe("TFOOT");
     expect(tr).toHaveClass("font-semibold");
     expect(tr).not.toHaveClass("cursor-pointer");
-    expect(cells.map((cell) => cell.textContent)).toEqual(["350,00", "2.450,00", "50,00", "-1.150,00 Crítico"]);
+    expect(cells.map((cell) => cell.textContent)).toEqual(["300,00", "2.400,00", "50,00", "-1.150,00 Crítico"]);
     expect(cells[3]).toHaveClass(...TIER_STYLE.red.pill.split(" "));
     expect(cells[3].querySelector("svg")).toBeInTheDocument();
     expect(within(tr).queryByRole("button")).not.toBeInTheDocument();
@@ -93,20 +93,69 @@ describe("Planilha", () => {
     const monday = await row("Segunda-feira, 2 de novembro");
     expect(monday.cells.map((cell) => cell.textContent)).toEqual([
       "2",
-      "350,00",
-      "-sem valor",
+      "300,00",
+      "+50,00 voltou do cofrinho",
       "-sem valor",
       "1.350,00 Confortável",
     ]);
-    const dash = within(monday.cells[2]).getByText("-");
+    const dash = within(monday.cells[3]).getByText("-");
     expect(dash).toHaveAttribute("aria-hidden", "true");
     expect(dash).toHaveClass("text-muted-foreground");
     expect(dash).not.toHaveClass("italic");
-    expect(within(monday.cells[2]).getByText("sem valor")).toHaveClass("sr-only");
+    expect(within(monday.cells[3]).getByText("sem valor")).toHaveClass("sr-only");
     const tuesday = await row("Terça-feira, 10 de novembro");
     expect(tuesday.cells[2]).toHaveTextContent("1.850,00 inclui conta a pagar");
     expect(tuesday.cells[4]).toHaveTextContent("-1.150,00 Crítico");
-    expect(within(screen.getByRole("table", { name: "Novembro 2026" })).queryByText(/R\$/)).not.toBeInTheDocument();
+    for (const cell of [...monday.cells, ...tuesday.cells]) expect(cell).not.toHaveTextContent("R$");
+  });
+
+  const withDays = (change: (day: Schemas["Day"]) => Partial<Schemas["Day"]>) => ({
+    "GET /api/months/2026-11": {
+      status: 200,
+      body: {
+        ...PLANILHA_MONTH,
+        bills_of_month: [],
+        days: PLANILHA_MONTH.days.map((day) => ({ ...day, bills: "0.00", withdrawn: "0.00", ...change(day) })),
+      },
+    },
+  });
+  const NOTE = /^Já descontado da Saída/;
+
+  it("SOL-286: prints 0,00 when the deposit came back the same day, and a dash on a day without movement", async () => {
+    show(withDays(({ date }) => (date === "2026-11-05" ? { bills: "100.00", withdrawn: "100.00" } : {}))).reveal(
+      "Novembro 2026",
+    );
+
+    const { cells } = await row("Quinta-feira, 5 de novembro, hoje");
+    expect(cells[1]).toHaveTextContent("-sem valor");
+    expect(cells[2].textContent).toBe("0,00");
+    expect((await row("Quarta-feira, 4 de novembro")).cells[2]).toHaveTextContent("-sem valor");
+    const total = within(screen.getByRole("table", { name: "Novembro 2026" })).getByRole("rowheader");
+    expect(total.closest("tr")?.cells[2].textContent).toBe("0,00");
+  });
+
+  it("SOL-286: a Saída below zero reads as money back, never with a minus sign, in a day and in the total", async () => {
+    show(withDays(({ date }) => (date === "2026-11-05" ? { withdrawn: "100.00" } : {}))).reveal("Novembro 2026");
+
+    const { cells } = await row("Quinta-feira, 5 de novembro, hoje");
+    const total = within(screen.getByRole("table", { name: "Novembro 2026" })).getByRole("rowheader");
+    for (const cell of [cells[2], total.closest("tr")?.cells[2]]) {
+      expect(cell?.textContent).toBe("+100,00 voltou do cofrinho");
+      expect(cell?.querySelector(".sr-only")).toHaveTextContent("do cofrinho");
+    }
+  });
+
+  it("SOL-286: notes under the total what came back from the cofrinho, and nothing in a month without it", async () => {
+    show().reveal("Novembro 2026");
+    await row("Quinta-feira, 5 de novembro, hoje");
+    const note = screen.getByText(NOTE);
+    expect(note.textContent?.replace(/\s/g, " ")).toBe("Já descontado da Saída: R$ 50,00 que voltou do cofrinho");
+    expect(note.closest("td")).toHaveAttribute("colspan", "5");
+    cleanup();
+
+    show(withDays(() => ({}))).reveal("Novembro 2026");
+    await row("Quinta-feira, 5 de novembro, hoje");
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 
   it("colors Saldo by tier, marks the red tiers with a glyph and names every tier for screen readers", async () => {

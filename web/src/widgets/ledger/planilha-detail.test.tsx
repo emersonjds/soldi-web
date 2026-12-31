@@ -13,6 +13,7 @@ import {
   BILL_ALUGUEL,
   COMIDA,
   ESTIMATE_MONTH,
+  EXTRA,
   LUZ,
   MERCADO,
   PLANILHA_MONTH,
@@ -74,6 +75,13 @@ const CARD_SPENDS: Schemas["Transaction"][] = [
     note: "Padaria",
     card_id: CARD.id,
   },
+];
+
+/** ENTRIES with the 2nd's 300,00 of Entrada in two entries. */
+const TWO_INCOMES: Schemas["Transaction"][] = [
+  { ...ENTRIES[0], amount: "200.00" },
+  { ...ENTRIES[0], id: "p1b", amount: "100.00", category: EXTRA },
+  ...ENTRIES.slice(1),
 ];
 
 const REPLIES: Record<string, Reply> = {
@@ -146,7 +154,8 @@ describe("Planilha day detail", () => {
     expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
     expect(within(detail).getByText("Saldo ao final:")).toBeInTheDocument();
     expect(groups(detail)).toEqual([
-      ["Entrada", "Entrada R$ 350,00", "Salário | + R$ 300,00 | Entrada", "Resgate › Reserva | + R$ 50,00 | Resgatado"],
+      ["Entrada", "Entrada R$ 300,00", "Salário | + R$ 300,00 | Entrada"],
+      ["Saída", "Saída + R$ 50,00", "Resgate › Reserva | + R$ 50,00 | Voltou pra conta"],
     ]);
     expect(text(within(detail).getByRole("heading", { name: /Entrada/ }))).toContain(cells[1].textContent);
     expect(within(detail).getByRole("button", { name: "Close" })).toBeInTheDocument();
@@ -217,7 +226,7 @@ describe("Planilha day detail", () => {
 
   it("keeps the cells and the day's entries when a reload fails, with a retry", async () => {
     await reloadFails(show());
-    expect((await row("Segunda-feira, 2 de novembro")).cells[1]).toHaveTextContent("350,00");
+    expect((await row("Segunda-feira, 2 de novembro")).cells[1]).toHaveTextContent("300,00");
 
     const detail = await tap("Quinta-feira, 5 de novembro, hoje");
 
@@ -316,9 +325,109 @@ describe("Planilha cell actions (SOL-171)", () => {
     expect(await screen.findByRole("dialog", { name: /^Editar lançamento/i })).toBeInTheDocument();
   });
 
+  describe("money taken back from a cofrinho (SOL-286)", () => {
+    const MONDAY = "Segunda-feira, 2 de novembro";
+    const BACK = ENTRIES[1];
+    const DEPOSIT: Schemas["Transaction"] = {
+      id: "d1",
+      date: BACK.date,
+      amount: "50.00",
+      kind: "bill",
+      category: RESERVA,
+    };
+    const SKIPPED: Schemas["BillOfMonth"] = {
+      ...VIEW.bills_of_month[1],
+      bill_id: "b-clube",
+      name: "Clube",
+      amount: "40.00",
+      due_date: BACK.date,
+      lands_on: null,
+      skipped: true,
+    };
+    const showMonday = async (
+      transactions: Schemas["Transaction"][],
+      monday: Partial<Schemas["Day"]>,
+      extraBills: Schemas["BillOfMonth"][] = [],
+    ) => {
+      const { client } = show({
+        "GET /api/transactions": { status: 200, body: transactions },
+        "GET /api/months/2026-11": {
+          status: 200,
+          body: {
+            ...VIEW,
+            days: VIEW.days.map((day) => (day.date === BACK.date ? { ...day, income: "0.00", ...monday } : day)),
+            bills_of_month: [...VIEW.bills_of_month, ...extraBills],
+          },
+        },
+      });
+      await ready(client);
+    };
+
+    it("a Saída cell of one resgate opens that entry, a skipped conta on the day aside", async () => {
+      await showMonday([BACK], {}, [SKIPPED]);
+
+      await userEvent.click((await row(MONDAY)).cells[2]);
+
+      expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Valor/)).toHaveValue("50,00");
+    });
+
+    it("the Entrada cell of that day creates an Entrada", async () => {
+      await showMonday([BACK], {});
+
+      await userEvent.click((await row(MONDAY)).cells[1]);
+
+      const sheet = await screen.findByRole("dialog", { name: "Lançar" });
+      expect(within(sheet).getByRole("radio", { name: "Entrada" })).toBeChecked();
+    });
+
+    it("a deposit and its resgate open the detail, both listed, under a total equal to the cell", async () => {
+      await showMonday([DEPOSIT, BACK], { bills: "50.00" });
+      const { cells } = await row(MONDAY);
+
+      await userEvent.click(cells[2]);
+
+      expect(cells[2]).toHaveTextContent(/^0,00$/);
+      expect(groups(await screen.findByRole("dialog", { name: "2 nov" }))).toEqual([
+        [
+          "Saída",
+          "Saída R$ 0,00",
+          "Economia › Reserva | - R$ 50,00 | Guardado",
+          "Resgate › Reserva | + R$ 50,00 | Voltou pra conta",
+        ],
+      ]);
+    });
+
+    it("shows a resgate and a total below zero in income color", async () => {
+      await showMonday([BACK], {}, [SKIPPED]);
+
+      const detail = await tap(MONDAY);
+
+      expect(within(detail).getAllByText(/^\+ R\$\s50,00$/)).toHaveLength(2);
+      for (const money of within(detail).getAllByText(/^\+ R\$\s50,00$/)) expect(money).toHaveClass("text-income-text");
+      expect(within(detail).getByText(/^- R\$\s40,00$/)).toHaveClass("line-through");
+    });
+
+    it("a resgate still saving stays text", async () => {
+      await showMonday([{ ...BACK, id: "optimistic-1" }], {});
+
+      await userEvent.click((await row(MONDAY)).cells[2]);
+
+      const detail = await screen.findByRole("dialog", { name: "2 nov" });
+      expect(within(detail).getByText("Resgate › Reserva")).toBeInTheDocument();
+      expect(within(detail).queryByRole("button", { name: /Resgate › Reserva/ })).not.toBeInTheDocument();
+    });
+
+    it("an Entrada in Resgate without a cofrinho stays in Entrada", async () => {
+      await showMonday([{ ...BACK, cofrinho_id: null }], { income: "50.00", withdrawn: "0.00" });
+
+      expect(groups(await tap(MONDAY))).toEqual([["Entrada", "Entrada R$ 50,00", "Resgate | + R$ 50,00 | Entrada"]]);
+    });
+  });
+
   it("A6/A8/A9: opens the detail on a cell summing several entries, an unpaid conta or a card spend under a '-'", async () => {
     const { client } = show({
-      "GET /api/transactions": { status: 200, body: [...ENTRIES, ...CARD_SPENDS] },
+      "GET /api/transactions": { status: 200, body: [...TWO_INCOMES, ...CARD_SPENDS] },
       "GET /api/bills": { status: 200, body: [CARD] },
     });
     await ready(client);
@@ -334,7 +443,7 @@ describe("Planilha cell actions (SOL-171)", () => {
   it("A6/A8/A11: the detail's items open Lista's sheet or Editar conta, and Lançar neste dia creates on that day", async () => {
     const internet = VIEW.bills_of_month.find(({ name }) => name === "Internet");
     const { client } = show({
-      "GET /api/transactions": { status: 200, body: [...ENTRIES, ...CARD_SPENDS] },
+      "GET /api/transactions": { status: 200, body: [...TWO_INCOMES, ...CARD_SPENDS] },
       "GET /api/bills": {
         status: 200,
         body: [CARD, { ...BILL_ALUGUEL, id: internet?.bill_id ?? "", name: "Internet" }],
