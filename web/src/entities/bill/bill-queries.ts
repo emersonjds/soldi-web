@@ -106,20 +106,22 @@ const patchRow = async (
   };
 };
 
-// The API sends a paid fatura's payment, not its total; the total seen when paying puts it back on Desfazer, and after a reload the paid amount shows until the refetch.
-const faturas = new Map<string, string>();
-const faturaKey = ({ billId, month }: Payment) => `${billId}:${month}`;
+// The API sends a paid row's payment, not its fatura's total nor that its month was deleted; what was seen when paying puts them back on Desfazer, until a reload.
+const beforePaying = new Map<string, BillOfMonth>();
+const paymentKey = ({ billId, month }: Payment) => `${billId}:${month}`;
 
 export const usePayBill = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ billId, month, ...body }: Payment & Schemas["PayBill"]) =>
+    /** `undo`: books a removed payment again, so what was seen before it still holds. */
+    mutationFn: async ({ billId, month, undo: _undo, ...body }: Payment & Schemas["PayBill"] & { undo?: boolean }) =>
       dataOrThrow(await api.POST("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } }, body })),
     onMutate: (payment) =>
       patchRow(client, payment, (row) => {
-        if (row.is_card) faturas.set(faturaKey(payment), row.amount);
+        if (!payment.undo || row.is_card) beforePaying.set(paymentKey(payment), row);
         return {
           paid: true,
+          skipped: false,
           payment_date: payment.date,
           overdue: false,
           lands_on: null,
@@ -134,16 +136,32 @@ export const usePayBill = () => {
 export const useUnpayBill = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ billId, month }: Payment) =>
-      okOrThrow(await api.DELETE("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } } })),
+    /** False when the payment is undone but its month, deleted before it, did not leave again. */
+    mutationFn: async ({ billId, month }: Payment) => {
+      okOrThrow(await api.DELETE("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } } }));
+      const before = beforePaying.get(paymentKey({ billId, month }));
+      if (!before?.skipped) return true;
+      return api
+        .PUT("/api/bills/{id}/months/{month}", { params: { path: { id: billId, month } }, body: monthStateOf(before) })
+        .then(
+          ({ response }) => response.ok,
+          () => false,
+        );
+    },
     onMutate: (payment) =>
-      patchRow(client, payment, (row) => ({
-        paid: false,
-        payment_date: null,
-        transaction_id: null,
-        overdue: row.due_date < todayISO(),
-        amount: (row.is_card && faturas.get(faturaKey(payment))) || row.amount,
-      })),
+      patchRow(client, payment, (row) => {
+        const before = beforePaying.get(paymentKey(payment));
+        const skipped = before?.skipped ?? false;
+        return {
+          paid: false,
+          payment_date: null,
+          transaction_id: null,
+          skipped,
+          adjusted: skipped && before?.adjusted,
+          overdue: !skipped && row.due_date < todayISO(),
+          amount: before && (row.is_card || skipped) ? before.amount : row.amount,
+        };
+      }),
     onError: (_error, _payment, rollback) => rollback?.(),
     onSettled: () => refresh(client),
   });
@@ -168,13 +186,15 @@ export const useSetBillMonth = () => {
       if (amount === null && !skipped) return okOrThrow(await api.DELETE("/api/bills/{id}/months/{month}", { params }));
       return okOrThrow(await api.PUT("/api/bills/{id}/months/{month}", { params, body: { amount, skipped } }));
     },
-    onMutate: (change) =>
-      patchRow(client, change, (row) => ({
+    onMutate: (change) => {
+      beforePaying.delete(paymentKey(change));
+      return patchRow(client, change, (row) => ({
         amount: change.amount ?? change.normal ?? row.amount,
         adjusted: change.amount !== null,
         skipped: change.skipped,
         ...(change.skipped && { lands_on: null, overdue: false }),
-      })),
+      }));
+    },
     onError: (_error, _change, rollback) => rollback?.(),
     onSettled: () => refresh(client),
   });

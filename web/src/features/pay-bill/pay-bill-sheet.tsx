@@ -40,11 +40,12 @@ type Actions = {
   busy: boolean;
   onSave: (amount: string) => void;
   onNormal: () => void;
-  onSkip: () => void;
+  /** Takes the month out of the balance or puts it back; absent on a deleted month whose day passed. */
+  monthAction: { label: string; run: () => void } | undefined;
   onEditBill: (() => void) | undefined;
 };
 
-const Tertiary = ({ left, onEditBill, busy }: { left?: ReactNode; onEditBill?: () => void; busy: boolean }) => (
+const Tertiary = ({ left, onEditBill, busy }: { left: ReactNode; onEditBill?: () => void; busy: boolean }) => (
   <div className="flex gap-2">
     {left}
     <Button type="button" variant="ghost" className={textButton} disabled={busy || !onEditBill} onClick={onEditBill}>
@@ -68,15 +69,17 @@ const PayForm = ({
   actions?: Actions;
 }) => {
   const [typed, setTyped] = useState<string | null>(null);
-  const [date, setDate] = useState(payDateFor(month, bill.due_date));
+  const [date, setDate] = useState(bill.skipped ? todayISO() : payDateFor(month, bill.due_date));
   const [chosen, setChosen] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
   const dated = date.slice(0, 7);
-  const other = useQuery({ ...monthQuery(dated), enabled: dated > month });
-  const waiting = dated > month && other.isPending;
-  const otherBill = other.data?.bills_of_month.find(
-    (row) => row.bill_id === bill.bill_id && row.due_date.startsWith(dated),
-  );
+  // A deleted month is paid as itself, whatever the date.
+  const asks = dated > month && !bill.skipped;
+  const other = useQuery({ ...monthQuery(dated), enabled: asks });
+  const waiting = asks && other.isPending;
+  const otherBill = asks
+    ? other.data?.bills_of_month.find((row) => row.bill_id === bill.bill_id && row.due_date.startsWith(dated))
+    : undefined;
   const question = askMonth({ mode: "pay", dueDate: bill.due_date, date, other: otherBill, chosen });
   const target = question?.month ?? month;
   const own = target === month;
@@ -86,7 +89,8 @@ const PayForm = ({
   const ahead = date > todayISO();
   const busy = actions?.busy ?? false;
   const normal = actions?.normal;
-  const changed = actions !== undefined && own && amount !== null && cents(amount) !== cents(bill.amount);
+  const adjustable = own && !bill.skipped;
+  const changed = actions !== undefined && adjustable && amount !== null && cents(amount) !== cents(bill.amount);
   const currency = useCurrency();
 
   const submit = (event: FormEvent) => {
@@ -108,7 +112,7 @@ const PayForm = ({
       {bill.is_card && (
         <p className="text-muted-foreground -mt-3 text-center text-sm">Confira com a fatura do banco.</p>
       )}
-      {actions && normal && own && (changed || bill.adjusted) && (
+      {actions && normal && adjustable && (changed || bill.adjusted) && (
         <div className="text-muted-foreground -mt-3 flex flex-col items-center text-center text-sm">
           {changed && (
             <p>
@@ -160,9 +164,17 @@ const PayForm = ({
             busy={busy}
             onEditBill={actions.onEditBill}
             left={
-              <Button type="button" variant="ghost" className={textButton} disabled={busy} onClick={actions.onSkip}>
-                Excluir só de {actions.mes}
-              </Button>
+              actions.monthAction && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className={textButton}
+                  disabled={busy}
+                  onClick={actions.monthAction.run}
+                >
+                  {actions.monthAction.label}
+                </Button>
+              )
             }
           />
         )}
@@ -199,6 +211,8 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
   const confirm = (paid: BillOfMonth, payment: Payment) => {
     const paidMonth = nearMonth(payment.month, month);
     const kind = paid.is_card ? "fatura" : "conta";
+    // The closing sheet still takes a second tap.
+    if (!open) return;
     onOpenChange(false);
     pay.mutate(
       { billId: paid.bill_id, ...payment },
@@ -260,6 +274,27 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
     );
   };
   const own = bill.adjusted ? bill.amount : null;
+  const takeOut = {
+    label: `Excluir só de ${mes}`,
+    run: () =>
+      change(
+        { amount: own, skipped: true },
+        `${bill.installment ? `Parcela ${bill.installment}` : bill.name} saiu de ${mes}`,
+        "Não foi possível excluir deste mês. Tente de novo.",
+      ),
+  };
+  const putBack =
+    bill.due_date >= todayISO()
+      ? {
+          label: "Colocar de volta",
+          run: () =>
+            change(
+              { amount: own, skipped: false },
+              `${bill.name} voltou para ${mes}`,
+              "Não foi possível colocar de volta. Tente de novo.",
+            ),
+        }
+      : undefined;
   const editBill =
     onEditBill &&
     (() => {
@@ -279,56 +314,32 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
       <p aria-hidden className="text-muted-foreground -mt-4 text-sm">
         {description}
       </p>
-      {bill.skipped ? (
-        <ResponsiveSheetFooter>
-          <BrandButton
-            type="button"
-            disabled={setMonth.isPending}
-            onClick={() =>
-              change(
-                { amount: own, skipped: false },
-                `${bill.name} voltou para ${mes}`,
-                "Não foi possível colocar de volta. Tente de novo.",
-              )
-            }
-          >
-            Colocar de volta
-          </BrandButton>
-          <Tertiary busy={setMonth.isPending} onEditBill={editBill} />
-        </ResponsiveSheetFooter>
-      ) : (
-        <PayForm
-          key={billKey(bill)}
-          bill={bill}
-          month={month}
-          openingDate={openingDate}
-          onPay={(payment) => confirm(bill, payment)}
-          actions={{
-            mes,
-            normal,
-            busy: setMonth.isPending,
-            onSave: (amount) =>
-              change(
-                { amount, skipped: false },
-                `Valor de ${mes} ajustado`,
-                "Não foi possível ajustar o valor. Tente de novo.",
-              ),
-            onNormal: () =>
-              change(
-                { amount: null, skipped: false },
-                "Valor normal de volta",
-                "Não foi possível voltar ao valor normal. Tente de novo.",
-              ),
-            onSkip: () =>
-              change(
-                { amount: own, skipped: true },
-                `${bill.name} saiu de ${mes}`,
-                "Não foi possível excluir deste mês. Tente de novo.",
-              ),
-            onEditBill: editBill,
-          }}
-        />
-      )}
+      <PayForm
+        key={billKey(bill)}
+        bill={bill}
+        month={month}
+        openingDate={openingDate}
+        onPay={(payment) => confirm(bill, payment)}
+        actions={{
+          mes,
+          normal,
+          busy: setMonth.isPending,
+          onSave: (amount) =>
+            change(
+              { amount, skipped: false },
+              `Valor de ${mes} ajustado`,
+              "Não foi possível ajustar o valor. Tente de novo.",
+            ),
+          onNormal: () =>
+            change(
+              { amount: null, skipped: false },
+              "Valor normal de volta",
+              "Não foi possível voltar ao valor normal. Tente de novo.",
+            ),
+          monthAction: bill.skipped ? putBack : takeOut,
+          onEditBill: editBill,
+        }}
+      />
     </ResponsiveSheet>
   );
 };
