@@ -118,6 +118,82 @@ value: soldi
   --shadow-2xl: 0 24px 56px rgb(31 35 40 / 0.2);
 }
 
+/* Only what changes from the light block; palette.test.ts names the tokens that stay. */
+:root[data-theme-preset="soldi"].dark {
+  color-scheme: dark;
+
+  --background: #14191a;
+  --foreground: #e8ebea;
+  --card: #1b2223;
+  --card-foreground: #e8ebea;
+  --popover: #232b2c;
+  --popover-foreground: #e8ebea;
+  --primary: #7cc4b3;
+  --primary-foreground: #10201c;
+  --secondary: #273031;
+  --secondary-foreground: #e8ebea;
+  --muted: #273031;
+  --muted-foreground: #a3adad;
+  --accent: #2f393a;
+  --accent-foreground: #e8ebea;
+  --destructive: #ff8a80;
+  --border: #323d3e;
+  --input: #465354;
+  --ring: #7cc4b3;
+  --chart-1: #7cc4b3;
+  --chart-2: #4ade80;
+  --chart-4: #f87171;
+  --sidebar: #1b2223;
+  --sidebar-foreground: #e8ebea;
+  --sidebar-primary: #7cc4b3;
+  --sidebar-primary-foreground: #10201c;
+  --sidebar-accent: #1f3a35;
+  --sidebar-accent-foreground: #93d3c4;
+  --sidebar-border: #323d3e;
+  --sidebar-ring: #7cc4b3;
+
+  --brand: #7cc4b3;
+  --brand-hover: #93d3c4;
+  --brand-foreground: #10201c;
+  --brand-soft: #1f3a35;
+  --wordmark: #cfe7de;
+  --hero: #1b2223;
+  --hero-foreground: #e8ebea;
+  --hero-chip: #273031;
+  --income: #4ade80;
+  --income-soft: #173524;
+  --income-text: #6ee7a0;
+  --expense: #f87171;
+  --expense-soft: #43201f;
+  --expense-text: #fca5a5;
+  --split-daily: #38bdd8;
+
+  --tier-red: #e06a6a;
+  --tier-red-soft: #432224;
+  --tier-red-foreground: #f5a9a9;
+  --tier-light-red: #e58a5c;
+  --tier-light-red-soft: #42291c;
+  --tier-light-red-foreground: #f3b391;
+  --tier-yellow: #e0b64f;
+  --tier-yellow-soft: #3b3118;
+  --tier-yellow-foreground: #ecce82;
+  --tier-light-green: #8fd08f;
+  --tier-light-green-soft: #26361f;
+  --tier-light-green-foreground: #b5d58a;
+  --tier-green: #57a592;
+  --tier-green-soft: #1f3a35;
+  --tier-green-foreground: #a5dccd;
+
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 4px 16px rgb(0 0 0 / 0.3);
+  --shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+  --shadow-xl: 0 16px 40px rgb(0 0 0 / 0.45);
+  --shadow-2xl: 0 24px 56px rgb(0 0 0 / 0.5);
+}
+
 @media (width >= 64rem) {
   :root[data-theme-preset="soldi"] {
     --toast-bottom: 24px;

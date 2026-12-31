@@ -11,6 +11,7 @@ import {
   type LucideIcon,
   PiggyBank,
   ReceiptText,
+  SunMoon,
   Tags,
   Thermometer,
   Trash2,
@@ -21,6 +22,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import { useCachedSettings } from "@/entities/settings/settings-query";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/shared/lib/currency";
+import { THEME_LABEL, type Theme, useTheme } from "@/shared/lib/theme";
 import { MonthLink } from "@/shared/ui/month-link";
 
 type Item = { href: string; label: string; hint: string; icon: LucideIcon; danger?: boolean };
@@ -60,7 +62,7 @@ const CURRENCY_NAME: Record<Currency, string> = {
   GBP: "Libra (£)",
 };
 
-const groups = (currency: Currency | undefined): [string, Item[]][] => [
+const groups = (currency: Currency | undefined, theme: Theme): [string, Item[]][] => [
   [
     "Organização",
     [
@@ -82,7 +84,10 @@ const groups = (currency: Currency | undefined): [string, Item[]][] => [
   ],
   [
     "Preferências",
-    [{ href: "/ajustes/moeda", label: "Moeda", hint: currency ? CURRENCY_NAME[currency] : "", icon: Coins }],
+    [
+      { href: "/ajustes/moeda", label: "Moeda", hint: currency ? CURRENCY_NAME[currency] : "", icon: Coins },
+      { href: "/ajustes/aparencia", label: "Aparência", hint: THEME_LABEL[theme], icon: SunMoon },
+    ],
   ],
   ["Conta", [{ href: "/ajustes/conta", label: "Minha conta", hint: "E-mail, senha e sair", icon: UserRoundCog }]],
   [
@@ -119,6 +124,7 @@ const OLD_ANCHORS = new Map([
 const AjustesPage = () => {
   const router = useRouter();
   const currency = useCachedSettings().data?.currency;
+  const theme = useTheme();
 
   useEffect(() => {
     const target = OLD_ANCHORS.get(window.location.hash.slice(1));
@@ -130,7 +136,7 @@ const AjustesPage = () => {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 className="text-[22px] leading-7 font-bold lg:text-[28px] lg:leading-9">Ajustes</h1>
-      {groups(currency).map(([title, items]) => (
+      {groups(currency, theme).map(([title, items]) => (
         <section key={title} aria-label={title} className="flex flex-col gap-2">
           <h2 className="text-muted-foreground px-1 text-sm font-medium">{title}</h2>
           <Rows items={items} />

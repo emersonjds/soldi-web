@@ -15,6 +15,7 @@ const ROWS = [
   ["Termômetro", "Faixas de cor e diário previsto", "/ajustes/termometro"],
   ["Saldo inicial", "Quanto havia quando você começou", "/ajustes/saldo-inicial"],
   ["Moeda", "Real (R$)", "/ajustes/moeda"],
+  ["Aparência", "Claro", "/ajustes/aparencia"],
   ["Minha conta", "E-mail, senha e sair", "/ajustes/conta"],
   ["Como funciona", "Entradas, saídas, projeção e economia", "/tour?replay=1"],
   ["Apagar lançamentos", "Não dá para desfazer", "/ajustes/apagar"],
@@ -38,6 +39,14 @@ describe("Ajustes", () => {
     expect(within(lastList).getByText("Apagar lançamentos")).toHaveClass("text-destructive");
     expect(document.querySelector("form")).toBeNull();
     expect(screen.getByText(/^Versão \d+\.\d+\.\d+$/)).toBeInTheDocument();
+  });
+
+  it("names the stored theme on Aparência", () => {
+    localStorage.setItem("soldi:theme", "auto");
+    signedIn();
+    renderWithQuery(<AjustesPage />);
+
+    expect(screen.getByRole("link", { name: /^Aparência\s*Automático$/ })).toBeInTheDocument();
   });
 
   it("keeps the viewed month on every row", () => {
