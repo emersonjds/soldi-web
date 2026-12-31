@@ -1067,6 +1067,23 @@ describe("Contas a pagar", () => {
         expect(rows()).toEqual(["Luz (Enel)", "Aluguel Residencial"]);
       });
 
+      it("is there from a paid conta's payment, and closes both sheets (SOL-300)", async () => {
+        const payment = { ...PAYMENT, recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
+        show([BILLS_OF_MONTH[0], PAID_RENT], {
+          ...EDITING,
+          "GET /api/transactions": { status: 200, body: [payment] },
+        });
+        await loaded();
+        await waitFor(() => expect(openerOf("Aluguel Residencial")).toBeEnabled());
+
+        await remove("Aluguel Residencial");
+
+        expect(await screen.findByText("Conta fixa excluída")).toBeInTheDocument();
+        expect(rows()).toEqual(["Luz (Enel)"]);
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await waitFor(() => expect(within(card()).getByRole("heading", { level: 2 }).firstElementChild).toHaveFocus());
+      });
+
       it("puts the focus on the card's title once the row is gone", async () => {
         show(BILLS_OF_MONTH, EDITING);
         await loaded();
