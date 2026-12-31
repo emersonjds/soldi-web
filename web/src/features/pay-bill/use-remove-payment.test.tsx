@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
@@ -18,30 +20,40 @@ const PAYMENT: Transaction = {
   bill_month: "2026-11-01",
 };
 const PAID_AGAIN: Transaction = { ...PAYMENT, id: "t-again", note: null };
+const MOVED: Transaction = { ...PAYMENT, category: { ...PAYMENT.category, id: "c-moved" } };
 const CARD = { ...BILL_ALUGUEL, amount: null, closing_day: 3 };
 
 const DELETE = `DELETE /api/transactions/${PAYMENT.id}`;
 const PAY = `POST /api/bills/${BILL_ALUGUEL.id}/pay`;
 const NOTE = "PATCH /api/transactions/t-again";
+const ENTRY = "POST /api/transactions";
+const NOT_FOUND = { status: 404, body: problem(404, "Not found.") };
 const FAILED = { status: 500, body: problem(500, "Falhou.") };
 
-const Harness = ({ payment }: { payment: Transaction }) => {
+const RemoveButton = ({ payment }: { payment: Transaction }) => {
   const removal = useRemovePayment(payment);
+  if (!removal) return <p>sem conta</p>;
+  return (
+    <button type="button" onClick={removal.remove}>
+      {removal.label}
+    </button>
+  );
+};
+
+const Harness = ({ payment, next }: { payment: Transaction; next?: Transaction }) => {
+  const [shown, setShown] = useState<Transaction | undefined>(payment);
   return (
     <>
-      {removal ? (
-        <button type="button" onClick={removal.remove}>
-          {removal.label}
-        </button>
-      ) : (
-        <p>sem conta</p>
-      )}
+      {shown && <RemoveButton payment={shown} />}
+      <button type="button" onClick={() => setShown(next)}>
+        Seguir
+      </button>
       <Toaster />
     </>
   );
 };
 
-const show = (payment: Transaction, replies: Parameters<typeof stubApi>[0] = {}) => {
+const show = (payment: Transaction, replies: Parameters<typeof stubApi>[0] = {}, next?: Transaction) => {
   const requests = stubApi({
     "GET /api/bills": { status: 200, body: BILLS },
     [DELETE]: { status: 204 },
@@ -49,7 +61,7 @@ const show = (payment: Transaction, replies: Parameters<typeof stubApi>[0] = {})
     [NOTE]: { status: 200, body: { ...PAID_AGAIN, note: PAYMENT.note } },
     ...replies,
   });
-  renderWithQuery(<Harness payment={payment} />);
+  renderWithQuery(<Harness payment={payment} next={next} />);
   return requests;
 };
 
@@ -74,6 +86,82 @@ describe("useRemovePayment (SOL-300)", () => {
     const [noted] = sent(requests, "PATCH");
     expect(new URL(noted.url).pathname).toBe("/api/transactions/t-again");
     expect(await noted.json()).toEqual({ note: "Com multa" });
+  });
+
+  it.each([
+    ["with its note", MOVED, { note: "Com multa", category_id: "c-moved" }],
+    ["alone", { ...MOVED, note: null }, { category_id: "c-moved" }],
+  ])("brings back the category the person had chosen, %s, in one change", async (_name, payment, body) => {
+    const requests = show(payment);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+    await undo();
+
+    await waitFor(() => expect(sent(requests, "PATCH")).toHaveLength(1));
+    expect(await sent(requests, "PATCH")[0].json()).toEqual(body);
+  });
+
+  it("gives each delete its own toast and Desfazer when a second one starts before the first ends", async () => {
+    const december = { ...PAYMENT, id: "t-december", bill_month: "2026-12-01" };
+    const requests = show(PAYMENT, { "DELETE /api/transactions/t-december": { status: 204 } }, december);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir só de dezembro" }));
+
+    expect(await screen.findByText("Aluguel Residencial saiu de novembro")).toBeInTheDocument();
+    expect(await screen.findByText("Aluguel Residencial saiu de dezembro")).toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", { name: "Desfazer" })) fireEvent.click(button);
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(2));
+    const months = sent(requests, "POST").map(({ url }) => new URL(url).searchParams.get("month"));
+    expect(months.sort()).toEqual(["2026-11", "2026-12"]);
+  });
+
+  it("still tells and undoes once the screen is gone", async () => {
+    const requests = show(PAYMENT);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+
+    expect(await screen.findByText("Aluguel Residencial saiu de novembro")).toBeInTheDocument();
+    await undo();
+    await waitFor(() => expect(sent(requests, "PATCH")).toHaveLength(1));
+  });
+
+  describe("a conta that turns out archived, the contas not loaded", () => {
+    const ARCHIVED = { "GET /api/bills": FAILED, [PAY]: NOT_FOUND };
+    const removeAndUndo = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+      await undo();
+    };
+
+    it("brings the entry back on its own on Desfazer", async () => {
+      const requests = show(MOVED, { ...ARCHIVED, [ENTRY]: { status: 201, body: MOVED } });
+
+      await removeAndUndo();
+
+      await waitFor(() => expect(sent(requests, "POST")).toHaveLength(2));
+      const created = sent(requests, "POST")[1];
+      expect(new URL(created.url).pathname).toBe("/api/transactions");
+      expect(await created.json()).toEqual({
+        date: "2026-12-02",
+        amount: "2300.00",
+        kind: "bill",
+        category_id: "c-moved",
+        note: "Com multa",
+      });
+      expect(sent(requests, "PATCH")).toHaveLength(0);
+      expect(screen.queryByText(/^Não foi possível desfazer/)).not.toBeInTheDocument();
+    });
+
+    it("says so when the entry cannot come back either", async () => {
+      show(PAYMENT, { ...ARCHIVED, [ENTRY]: FAILED });
+
+      await removeAndUndo();
+
+      expect(await screen.findByText("Não foi possível desfazer. Lance de novo.")).toBeInTheDocument();
+      expect(screen.queryByText("Não foi possível desfazer. Tente de novo.")).not.toBeInTheDocument();
+    });
   });
 
   it("reads the month from the date when the payment has no month of its own, and sends no empty note", async () => {
@@ -174,15 +262,20 @@ describe("useRemovePayment (SOL-300)", () => {
 
     expect(await screen.findByText("Não foi possível desfazer. Tente de novo.")).toBeInTheDocument();
     expect(sent(requests, "PATCH")).toHaveLength(0);
+    expect(sent(requests, "POST")).toHaveLength(1);
   });
 
-  it("says only the note is missing when the payment came back without it", async () => {
-    show(PAYMENT, { [NOTE]: FAILED });
+  it.each([
+    ["the note", PAYMENT, "O pagamento voltou, mas sem a observação."],
+    ["the category", { ...MOVED, note: null }, "O pagamento voltou, mas sem a categoria que tinha."],
+    ["the note and the category", MOVED, "O pagamento voltou, mas sem a observação e a categoria que tinha."],
+  ])("says only %s is missing when the payment came back without it", async (_name, payment, message) => {
+    show(payment, { [NOTE]: FAILED });
 
     await userEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
     await undo();
 
-    expect(await screen.findByText("O pagamento voltou, mas sem a observação.")).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText("Não foi possível desfazer. Tente de novo.")).not.toBeInTheDocument();
   });
 });
