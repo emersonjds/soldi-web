@@ -54,7 +54,7 @@ export const useFaturaChange = () => {
     const same = from?.card.id === to?.card.id && from?.due === to?.due;
     if (same && before.amount === after?.amount) return [];
     const touched = [from, same ? undefined : to].filter((target) => target !== undefined);
-    const reads = await Promise.all(touched.filter(({ due }) => due <= todayISO()).map(read));
+    const reads = await Promise.all(touched.map(read));
     return reads.flatMap(({ settled }) => settled ?? []);
   };
 

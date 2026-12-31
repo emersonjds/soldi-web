@@ -119,13 +119,31 @@ describe("useEntryActions", () => {
     it.each([
       ["part paid", "2026-11-20", settled("520.00", "300.00"), 1],
       ["unread", "2026-11-20", {}, 1],
-      ["still ahead", "2026-11-09", settled("520.00", "0.00"), 0],
+      ["still ahead", "2026-11-09", settled("520.00", "0.00"), 1],
     ])("keeps Lançamento excluído when the fatura is %s", async (_case, today, replies, reads) => {
       const requests = await removeOn(today, PURCHASE, replies);
       await remove();
 
       expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
       expect(requests.filter(({ url }) => url.includes("/faturas/"))).toHaveLength(reads);
+    });
+
+    it("says it for a fatura paid in full before its day", async () => {
+      await removeOn("2026-11-09", PURCHASE, settled("480.00"));
+      await remove();
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
+    });
+
+    it("offers no Desfazer on a purchase of an archived card, which takes no new entry", async () => {
+      const requests = await openEntry({ ...PURCHASE, card_id: "card-archived" }, undefined, {
+        "GET /api/bills": { status: 200, body: [CARD] },
+      });
+      await waitFor(() => expect(requests.some(({ url }) => url.includes("/api/bills"))).toBe(true));
+      await remove();
+
+      expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
     });
 
     it("says it for one member of a series, with no Desfazer", async () => {

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useCards } from "@/entities/bill/bill-queries";
 import { useWithdraw } from "@/entities/cofrinho/cofrinho-queries";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
@@ -42,6 +43,7 @@ export const useEntryActions = (
   const withdraw = useWithdraw();
   const remove = useDeleteTransaction();
   const fatura = useFaturaChange();
+  const cards = useCards({ includeInactive: true });
   const transaction = selected?.transaction;
   const payment = useRemovePayment(transaction);
 
@@ -68,7 +70,10 @@ export const useEntryActions = (
         onSuccess: async () => {
           if (transaction.series && scope !== "this") return toast("Série excluída");
           const [message = "Lançamento excluído"] = await fatura.changed(transaction);
-          if (transaction.series) return toast(message);
+          // The API takes no new entry on an archived card, and never lists one.
+          const archivedCard =
+            transaction.card_id && cards.data && !cards.data.some(({ id }) => id === transaction.card_id);
+          if (transaction.series || archivedCard) return toast(message);
           toast(message, {
             duration: 5000,
             action: {
