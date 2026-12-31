@@ -252,7 +252,7 @@ describe("Mês", () => {
     for (const segment of segments) expect(segment).toHaveClass("min-h-11", "text-base");
   });
 
-  it("shows saving into a cofrinho as Guardado and a resgate as Resgatado, in income color", async () => {
+  it("shows saving into a cofrinho as Guardado and a resgate as Voltou pra conta, in income color", async () => {
     const loose = { ...MOVEMENTS[1], id: "t2000000-0000-4000-8000-000000000009", amount: "10.00", category: ECONOMIA };
     open({
       "GET /api/transactions": { status: 200, body: [...MOVEMENTS.map((each) => ({ ...each, note: null })), loose] },
@@ -266,7 +266,7 @@ describe("Mês", () => {
     const resgate = await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("button", {
       name: /^Resgate › Reserva/,
     });
-    expect(resgate).toHaveTextContent("Resgate › ReservaResgatado+ R$ 50,00");
+    expect(resgate).toHaveTextContent("Resgate › ReservaVoltou pra conta+ R$ 50,00");
     expect(within(resgate).getByText("+ R$ 50,00")).toHaveClass("text-income-text");
     expect(within(ledger()).getByRole("button", { name: /^Economia › Reserva.*R\$\s100,00/ })).toHaveTextContent(
       "Economia › ReservaGuardado- R$ 100,00",
