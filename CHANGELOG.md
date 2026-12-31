@@ -7,6 +7,13 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.100.0
+
+- Planilha: money taken back from a cofrinho lowers the Saída of its day and is no longer an Entrada; the total says what was discounted (SOL-286)
+- Lista and the cofrinho history name it Voltou pra conta and Tirado (SOL-286)
+- Desfazer brings a deleted resgate back, and says so when it cannot (SOL-286)
+- Guardar opened from a cofrinho asks for no category and no type (SOL-287)
+
 ## 0.99.0
 
 - Ajustes > Aparência: Claro, Escuro or Automático, kept on the device; the landing and the sign-in pages stay light (SOL-289)
