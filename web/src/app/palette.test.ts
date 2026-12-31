@@ -3,11 +3,20 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 const preset = readFileSync("src/styles/presets/soldi.css", "utf8");
-const palette = new Map([...preset.matchAll(/--(cat-\d+): (#[0-9a-f]{6});/g)].map(([, name, hex]) => [name, hex]));
-const token = (name: string) => preset.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1] ?? "";
+const blockOf = (selector: string) => {
+  const [, body = ""] = preset.split(`\n${selector} {\n`);
+  return new Map([...body.split("\n}")[0].matchAll(/--([\w-]+): ([^;]+);/g)].map(([, name, value]) => [name, value]));
+};
+const light = blockOf(':root[data-theme-preset="soldi"]');
+const darkOnly = blockOf(':root[data-theme-preset="soldi"].dark');
+const THEMES = [
+  { theme: "light", tokens: light },
+  { theme: "dark", tokens: new Map([...light, ...darkOnly]) },
+];
+const palette = new Map([...light].filter(([name]) => name.startsWith("cat-")));
+const token = (name: string, tokens = light) => tokens.get(name) ?? "";
 const card = token("card");
 const glyph = "#ffffff";
-const wordmark = token("wordmark");
 
 type Rgb = [number, number, number];
 type Matrix = [Rgb, Rgb, Rgb];
@@ -133,46 +142,85 @@ describe("category palette", () => {
   });
 });
 
-describe("brand and text contrast", () => {
+const UNCHANGED_IN_DARK = [
+  "chart-3",
+  "chart-5",
+  ...["1", "2", "3", "4", "5"].map((dot) => `logo-${dot}`),
+  ...range(1, 24),
+];
+
+describe("dark block", () => {
+  it("repaints every color and shadow of the light block but the named ones", () => {
+    const painted = [...light].filter(([, value]) => /#|rgb\(/.test(value)).map(([name]) => name);
+
+    expect([...darkOnly.keys()].sort()).toEqual(painted.filter((name) => !UNCHANGED_IN_DARK.includes(name)).sort());
+  });
+
+  it("tells the browser to draw its own controls dark", () => {
+    expect(preset).toMatch(/\.dark \{\n {2}color-scheme: dark;/);
+  });
+});
+
+const SURFACES = ["background", "card", "popover", "secondary", "accent"];
+
+describe.each(THEMES)("brand and text contrast, $theme", ({ tokens }) => {
   it.each([
-    ["foreground", "background"],
-    ["foreground", "secondary"],
+    ...SURFACES.flatMap((surface) => [
+      ["foreground", surface],
+      ["muted-foreground", surface],
+      ["destructive", surface],
+    ]),
+    ["card-foreground", "card"],
+    ["popover-foreground", "popover"],
+    ["secondary-foreground", "secondary"],
+    ["accent-foreground", "accent"],
+    ["sidebar-foreground", "sidebar"],
     ["foreground", "brand-soft"],
-    ["muted-foreground", "background"],
-    ["muted-foreground", "secondary"],
     ["muted-foreground", "brand-soft"],
+    ["primary", "card"],
     ["brand-foreground", "brand"],
     ["brand-foreground", "brand-hover"],
     ["primary-foreground", "primary"],
+    ["sidebar-primary-foreground", "sidebar-primary"],
     ["brand-hover", "brand-soft"],
     ["hero-foreground", "hero"],
+    ["hero-foreground", "hero-chip"],
     ["sidebar-accent-foreground", "sidebar-accent"],
     ["income-text", "card"],
     ["expense-text", "card"],
+    ["wordmark", "card"],
   ])("%s on %s reaches 4.5:1", (text, surface) => {
-    expect(contrast(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token(text, tokens), token(surface, tokens))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("paints the wordmark at 4.5:1 on the card", () => {
-    expect(wordmark).toBe("#24443d");
-    expect(contrast(wordmark, card)).toBeGreaterThanOrEqual(4.5);
+  it.each(["primary", "ring", "income", "expense", "split-daily"])("%s reaches 3:1 on the card", (graphic) => {
+    expect(contrast(token(graphic, tokens), token("card", tokens))).toBeGreaterThanOrEqual(3);
   });
 });
 
 const TIERS = ["tier-red", "tier-light-red", "tier-yellow", "tier-light-green", "tier-green"];
 
-describe("termômetro tiers", () => {
-  it.each(TIERS)("%s foreground on its soft reaches 4.5:1", (tier) => {
-    expect(contrast(token(`${tier}-foreground`), token(`${tier}-soft`))).toBeGreaterThanOrEqual(4.5);
+describe.each(THEMES)("termômetro tiers, $theme", ({ tokens }) => {
+  it.each(TIERS)("%s foreground on its soft and on the card reaches 4.5:1", (tier) => {
+    for (const surface of [`${tier}-soft`, "card"]) {
+      expect(contrast(token(`${tier}-foreground`, tokens), token(surface, tokens))).toBeGreaterThanOrEqual(4.5);
+    }
   });
+});
 
-  it("carries white text on the solid Folga pill at 4.5:1", () => {
-    expect(contrast(glyph, token("tier-green"))).toBeGreaterThanOrEqual(4.5);
-  });
+it.each(TIERS)("%s reaches 3:1 on the dark card", (tier) => {
+  const dark = THEMES[1].tokens;
+  expect(contrast(token(tier, dark), token("card", dark))).toBeGreaterThanOrEqual(3);
+});
 
+describe("termômetro tiers, light only", () => {
   it.each(Object.keys(VISION))("keeps the five solids at least 0.05 apart under %s vision", (vision) => {
     for (const [one, other] of pairs(TIERS)) {
       expect(distance(token(one), token(other), vision), `${one} ${other}`).toBeGreaterThanOrEqual(0.05);
     }
+  });
+
+  it("carries white text on the solid Folga pill at 4.5:1", () => {
+    expect(contrast(glyph, token("tier-green"))).toBeGreaterThanOrEqual(4.5);
   });
 });
