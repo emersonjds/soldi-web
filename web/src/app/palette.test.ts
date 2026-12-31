@@ -38,6 +38,17 @@ const contrast = (one: string, other: string) => {
   return (high + 0.05) / (low + 0.05);
 };
 
+/** The color a translucent `tint` gives over a solid `surface`. */
+const over = (tint: string, surface: string, alpha: number) =>
+  `#${[1, 3, 5]
+    .map((start) => {
+      const [front, back] = [tint, surface].map((hex) => Number.parseInt(hex.slice(start, start + 2), 16));
+      return Math.round(front * alpha + back * (1 - alpha))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+
 const multiply = (matrix: Matrix, [r, g, b]: Rgb): Rgb => {
   const [x, y, z] = matrix.map((row) => row[0] * r + row[1] * g + row[2] * b);
   return [x, y, z];
@@ -190,6 +201,19 @@ describe.each(THEMES)("brand and text contrast, $theme", ({ tokens }) => {
     ["wordmark", "card"],
   ])("%s on %s reaches 4.5:1", (text, surface) => {
     expect(contrast(token(text, tokens), token(surface, tokens))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["card", "popover"])("destructive on its own button and menu tint over the %s reaches 4.5:1", (surface) => {
+    const source = ["button", "dropdown-menu"]
+      .map((component) => readFileSync(`src/components/ui/${component}.tsx`, "utf8"))
+      .join();
+    const alphas = [...source.matchAll(/bg-destructive\/(\d+)/g)].map(([, percent]) => Number(percent) / 100);
+    expect(alphas.length).toBeGreaterThanOrEqual(3);
+    const destructive = token("destructive", tokens);
+    for (const alpha of alphas) {
+      const tint = over(destructive, token(surface, tokens), alpha);
+      expect(contrast(destructive, tint), `${alpha}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each(["primary", "ring", "income", "expense", "split-daily"])("%s reaches 3:1 on the card", (graphic) => {
