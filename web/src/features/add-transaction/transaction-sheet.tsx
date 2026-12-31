@@ -248,7 +248,7 @@ const usePaidMonth = (transaction: Transaction | undefined, date: string) => {
   const elsewhere = stored !== undefined && dated !== stored && dated !== transaction?.date.slice(0, 7);
   const bills = useQuery({ ...billsQuery(true), enabled: stored !== undefined });
   const other = useQuery({ ...monthQuery(dated), enabled: elsewhere });
-  const loading = bills.isPending || (elsewhere && other.isPending);
+  const waiting = elsewhere && (bills.status === "pending" || other.isPending);
   const bill = bills.data?.find(({ id }) => id === transaction?.recurring_bill_id);
   const question =
     elsewhere && bill
@@ -266,8 +266,8 @@ const usePaidMonth = (transaction: Transaction | undefined, date: string) => {
     kind,
     question,
     month,
-    waiting: elsewhere && loading,
-    offMonth: !loading && month !== dated ? month : undefined,
+    waiting,
+    offMonth: bills.status === "pending" || waiting || month === dated ? undefined : month,
     choose: setChosen,
   };
 };
