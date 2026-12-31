@@ -330,6 +330,8 @@ const TransactionForm = ({
   const money = (value: number) => formatMoney(fromCents(value), currency);
 
   let amountLabel = draft.kind === "income" ? "Valor da entrada" : "Valor do gasto";
+  if (inCofrinho || deposit) amountLabel = "Valor guardado";
+  if (transaction?.cofrinho_id) amountLabel = "Valor resgatado";
   if (parcelado && counting) amountLabel = "Valor da parcela";
   if (series) amountLabel = "Valor por parcela";
   let dateLegendClass = isLg ? "sr-only" : undefined;
