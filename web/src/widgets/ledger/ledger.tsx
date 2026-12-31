@@ -19,7 +19,7 @@ import { PayBillSheet } from "@/features/pay-bill/pay-bill-sheet";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { type Currency, useCurrency } from "@/shared/lib/currency";
-import { dayMonth, monthName, nearMonth, shortDay, todayISO, yesterdayISO } from "@/shared/lib/date";
+import { dayMonth, nearMonth, shortDay, todayISO, yesterdayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, TIER_STYLE } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -124,28 +124,22 @@ const Cause = ({ id }: { id?: string }) => (
   </span>
 );
 
-const dueStatus = (bill: Due, month: string) => {
-  if (!bill.due_date.startsWith(month)) return `venceu em ${monthName(bill.due_date, month)}`;
-  return bill.overdue ? `venceu dia ${dayMonth(bill.due_date)}` : "a pagar";
-};
-
 const amountNote = (bill: Due) => {
   if (bill.adjusted) return " · valor ajustado";
   return bill.variable ? " · valor variável" : "";
 };
 
-export const dueCaption = (bill: Due, month: string) =>
-  `${billKind(bill)} · ${dueStatus(bill, month)}${amountNote(bill)}`;
+export const dueCaption = (bill: Due) => `${billKind(bill)} · a pagar${amountNote(bill)}`;
 
 /** SOL-173 §8: the action read before the row's own content, so the accessible name keeps both. */
 export const OpenPrefix = ({ bill }: { bill: Due }) => (
   <span className="sr-only">{bill.is_card ? "Ver fatura " : "Abrir "}</span>
 );
 
-type DueRowProps = { bill: Due; month: string; cause: boolean; onOpen: () => void };
+type DueRowProps = { bill: Due; cause: boolean; onOpen: () => void };
 
-const DueRow = ({ bill, month, cause, onOpen }: DueRowProps) => (
-  <li aria-label={bill.due_date.startsWith(month) ? bill.name : `${bill.name} de ${monthName(bill.due_date, month)}`}>
+const DueRow = ({ bill, cause, onOpen }: DueRowProps) => (
+  <li aria-label={bill.name}>
     <button
       type="button"
       onClick={onOpen}
@@ -155,9 +149,7 @@ const DueRow = ({ bill, month, cause, onOpen }: DueRowProps) => (
       <CategoryIcon icon={bill.icon} color={bill.color} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-base font-medium break-words">{bill.name}</span>
-        <span className={cn("text-xs", bill.overdue ? "text-expense" : "text-muted-foreground")}>
-          {dueCaption(bill, month)}
-        </span>
+        <span className="text-muted-foreground text-xs">{dueCaption(bill)}</span>
       </span>
       <span className="flex flex-col items-end gap-0.5">
         <Money amount={bill.amount} outflow className="text-base font-bold" />
@@ -454,7 +446,6 @@ export const Ledger = ({
                   <DueRow
                     key={billKey(bill)}
                     bill={bill}
-                    month={view.month}
                     cause={causes.has(billKey(bill))}
                     onOpen={() => openDue(bill)}
                   />

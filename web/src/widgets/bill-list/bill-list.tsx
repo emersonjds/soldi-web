@@ -30,7 +30,7 @@ import { type Bill, useBills, useUpdateBill } from "@/entities/bill/bill-queries
 import { statusPill } from "@/entities/bill/bill-status";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
 import { useMonth } from "@/entities/month/month-query";
-import { ALL_BILLS_PAID, isSettled } from "@/entities/month/schedule";
+import { ALL_BILLS_PAID, isSettled, nextDue } from "@/entities/month/schedule";
 import { BillFormPanel, EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
 import { useIsXl } from "@/hooks/use-xl";
 import { cn } from "@/lib/utils";
@@ -204,7 +204,6 @@ const Row = ({
 
 const dueIn = (date: string, today: string) => {
   const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
-  if (days < 0) return "Vencida";
   if (days === 0) return "Hoje";
   if (days === 1) return "Amanhã";
   return `Em ${days} dias`;
@@ -212,9 +211,7 @@ const dueIn = (date: string, today: string) => {
 
 const NextDue = ({ rows: month, today }: { rows: Schemas["BillOfMonth"][]; today: string }) => {
   const rows = month.filter((row) => !row.is_card);
-  // D17: a bill registered after its day this month is not owed until next month.
-  const owed = rows.filter((row) => !row.paid && !row.skipped && (row.overdue || row.due_date >= today));
-  const next = owed.sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
+  const next = nextDue(rows, today);
   const when = next && dueIn(next.due_date, today);
   return (
     <DashCard
@@ -222,17 +219,7 @@ const NextDue = ({ rows: month, today }: { rows: Schemas["BillOfMonth"][]; today
       title={
         <>
           Próximo Vencimento
-          {when && (
-            <span
-              className={cn(
-                pill,
-                "ml-auto",
-                when === "Vencida" ? "bg-expense-soft text-expense-text" : "bg-secondary text-primary",
-              )}
-            >
-              {when}
-            </span>
-          )}
+          {when && <span className={cn(pill, "bg-secondary text-primary ml-auto")}>{when}</span>}
         </>
       }
     >
@@ -336,7 +323,7 @@ export const BillList = ({ month }: { month: string }) => {
       .then(onSaved, (error) => toast.error(problemMessage(error) ?? "Não foi possível salvar."))
       .finally(() => settle(bill.id));
 
-  // D17: resuming sets active_since to today and drops the bill's overdue occurrences, so the pause waits for the toast like useArchiveLater and Desfazer sends nothing.
+  // D17: resuming sets active_since to today, so the pause waits for the toast like useArchiveLater and Desfazer sends nothing.
   const pauseLater = (bill: Bill) => {
     let done = false;
     const commit = () => {

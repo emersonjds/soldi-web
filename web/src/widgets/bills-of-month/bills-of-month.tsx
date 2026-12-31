@@ -32,7 +32,7 @@ import { useRemovePayment } from "@/features/pay-bill/use-remove-payment";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { type Currency, useCurrency } from "@/shared/lib/currency";
-import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, shortDay, todayISO } from "@/shared/lib/date";
+import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useStoredOpen } from "@/shared/lib/use-stored-open";
@@ -46,17 +46,6 @@ const chipDay = (date: string, month: string) => (date.startsWith(month) ? date.
 
 const paidOf = (bills: BillOfMonth[]) =>
   `${bills.filter(isSettled).length} de ${bills.length} ${bills.length === 1 ? "paga" : "pagas"}`;
-
-const overdueOf = (bills: BillOfMonth[]) => bills.filter((bill) => bill.overdue && !bill.paid).length;
-
-/** Never color alone. */
-const Overdue = ({ count, lead = "" }: { count: number; lead?: string }) => (
-  <span className="text-expense inline-flex items-center gap-1 whitespace-nowrap">
-    {lead}
-    <Clock className="size-3.5 shrink-0" aria-hidden />
-    {count === 1 ? "1 vencida" : `${count} vencidas`}
-  </span>
-);
 
 type Kind = "fixed" | "variable" | "card";
 
@@ -86,7 +75,6 @@ const Summary = ({ bills, currency }: { bills: BillOfMonth[]; currency: Currency
       </span>
     );
   const left = fromCents(unpaid.reduce((sum, bill) => sum + cents(bill.amount), 0));
-  const late = overdueOf(bills);
   return (
     <span className="text-muted-foreground flex flex-wrap items-center gap-x-1">
       <span className="whitespace-nowrap">{paidOf(bills)}</span>{" "}
@@ -94,12 +82,6 @@ const Summary = ({ bills, currency }: { bills: BillOfMonth[]; currency: Currency
         · falta {unpaid.some(estimatedOf) && "≈ "}
         {formatMoney(left, currency)}
       </span>
-      {late > 0 && (
-        <>
-          {" "}
-          <Overdue count={late} lead="· " />
-        </>
-      )}
     </span>
   );
 };
@@ -109,78 +91,42 @@ const unpaidLabel = (count: number) => {
   return count === 1 ? "1 conta a pagar" : `${count} contas a pagar`;
 };
 
-/** The earlier month a carried row is still unpaid in (D17), or null for the viewed month's own row. */
+/** The earlier month a carried row is scheduled from (SOL-290), or null for the viewed month's own row. */
 const carriedFrom = (bill: BillOfMonth, month: string) =>
   bill.due_date.startsWith(month) ? null : monthName(bill.due_date, month);
 
-/** Spec 2026-11-11: desktop says since when a bill is late or whether it was paid on time; mobile keeps the date. A payment outside its month says its day at every width (D69). */
+/** SOL-295: every conta enters the balance on its due day by itself, so a row says when it does or when it did. */
+const captionText = (bill: BillOfMonth, month: string) => {
+  if (bill.skipped) return bill.installments ? null : `Fora do saldo de ${monthName(bill.due_date, bill.due_date)}`;
+  if (!bill.paid) return `Dia ${Number(bill.due_date.slice(8))} · entra sozinha`;
+  const paidOn = bill.payment_date ?? bill.due_date;
+  if (!paidOn.startsWith(bill.due_date.slice(0, 7))) return `Paga em ${dayMonthSeen(paidOn, month)}`;
+  return `Pago dia ${Number(paidOn.slice(8))}`;
+};
+
 const Caption = ({ bill, month }: { bill: BillOfMonth; month: string }) => {
-  if (bill.skipped && !bill.installments) {
-    const skipped = `fora do saldo de ${monthName(bill.due_date, bill.due_date)}`;
-    return (
-      <>
-        <span className="text-muted-foreground hidden text-xs lg:flex">{skipped}</span>
-        <span className="text-muted-foreground flex text-xs whitespace-nowrap lg:hidden">{skipped}</span>
-      </>
-    );
-  }
-  const paidOn = bill.payment_date;
-  if (paidOn && isScheduled(bill)) {
+  if (bill.payment_date && isScheduled(bill)) {
     const carried = carriedFrom(bill, month);
     return (
       <span className="text-primary flex items-center gap-1 text-xs">
         <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-        {carried && `${bill.is_card ? "Fatura" : "Conta"} de ${carried} · `}Marcada para {dayMonthSeen(paidOn, month)}
+        {carried && `${bill.is_card ? "Fatura" : "Conta"} de ${carried} · `}Marcada para{" "}
+        {dayMonthSeen(bill.payment_date, month)}
       </span>
     );
   }
-  const paidOutside =
-    bill.paid && paidOn && !bill.due_date.startsWith(paidOn.slice(0, 7)) && `Paga em ${dayMonthSeen(paidOn, month)}`;
-  const day = bill.due_date.slice(8);
-  const late = bill.overdue && !bill.paid;
-  let desktop = `Vence dia ${day}`;
-  if (bill.paid) {
-    let timing = "";
-    if (paidOutside) timing = ` · ${paidOutside}`;
-    else if (paidOn) timing = paidOn <= bill.due_date ? " · Pago no prazo" : " · Pago com atraso";
-    desktop = `${bill.due_date <= todayISO() ? "Venceu" : "Vence"} dia ${day}${timing}`;
-  } else if (kindOf(bill) === "fixed" && bill.due_date > todayISO()) desktop += " · paga sozinha";
-  return (
-    <>
-      <span
-        className={cn("hidden items-center gap-1 text-xs lg:flex", late ? "text-expense" : "text-muted-foreground")}
-      >
-        {late ? (
-          <>
-            <Clock className="size-3.5 shrink-0" aria-hidden />
-            Atrasada desde {shortDay(bill.due_date)}
-          </>
-        ) : (
-          desktop
-        )}
-      </span>
-      <span
-        className={cn(
-          "flex items-center gap-1 text-xs lg:hidden",
-          !paidOutside && "whitespace-nowrap",
-          late ? "text-expense" : "text-muted-foreground",
-        )}
-      >
-        {late && <Clock className="size-3.5 shrink-0" aria-hidden />}
-        {paidOutside || `${late ? "Venceu" : "Vence"} dia ${dayMonth(bill.due_date)}`}
-      </span>
-    </>
-  );
+  const text = captionText(bill, month);
+  return text && <span className="text-muted-foreground text-xs">{text}</span>;
 };
+
+/** SOL-295: once its due day comes a payment stays; a scheduled one can still be taken back. */
+const canUndo = (bill: BillOfMonth) => isScheduled(bill) || bill.due_date > todayISO();
 
 /** A card or a variable bill opens Pagar instead of booking its amount (D44). */
 const payLabel = (bill: BillOfMonth, label: string) =>
   bill.is_card || bill.variable ? `Pagar ${label}` : `Marcar ${label} como paga`;
 
-/** SOL-186: a fixa pays itself on its due day, so undoing it reads Não paguei. */
-const unpayWord = (bill: BillOfMonth) => (kindOf(bill) === "fixed" && !isScheduled(bill) ? "Não paguei" : "Desmarcar");
-
-/** Spec §4.7. */
+/** Spec §4.7; with no `onToggle` it only shows the ✓. */
 const RoundCheck = ({
   bill,
   label,
@@ -189,35 +135,21 @@ const RoundCheck = ({
 }: {
   bill: BillOfMonth;
   label: string;
-  onToggle: () => void;
+  onToggle?: () => void;
   busy: boolean;
-}) => (
-  <button
-    type="button"
-    aria-pressed={bill.paid}
-    aria-label={bill.paid ? `${unpayWord(bill)} ${label}` : payLabel(bill, label)}
-    title={bill.paid && unpayWord(bill) === "Não paguei" ? "Não paguei" : undefined}
-    onClick={onToggle}
-    disabled={busy}
-    className="group/check focus-visible:outline-ring -ml-2 hidden size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 disabled:opacity-60 lg:flex"
-  >
+}) => {
+  const circle = (
     <span
       className={cn(
         "flex size-6 items-center justify-center rounded-full border-2 motion-safe:transition-[background-color,border-color,scale] motion-safe:duration-150",
         isSettled(bill) && "border-income bg-income text-primary-foreground",
         isScheduled(bill) && "border-primary text-primary",
-        !bill.paid && "group-hover/check:border-income scale-90",
-        !bill.paid &&
-          (bill.overdue ? "border-expense bg-expense text-primary-foreground" : "border-muted-foreground/50"),
+        !bill.paid && "group-hover/check:border-income border-muted-foreground/50 scale-90",
       )}
     >
-      {isScheduled(bill) && <Clock className="size-3.5" strokeWidth={3} aria-hidden />}
-      {!isScheduled(bill) && bill.overdue && !bill.paid && (
-        <span aria-hidden className="text-sm leading-none font-bold">
-          !
-        </span>
-      )}
-      {!isScheduled(bill) && (bill.paid || !bill.overdue) && (
+      {isScheduled(bill) ? (
+        <Clock className="size-3.5" strokeWidth={3} aria-hidden />
+      ) : (
         <Check
           className={cn("size-4 motion-safe:transition-[scale] motion-safe:duration-150", !bill.paid && "scale-0")}
           strokeWidth={3}
@@ -225,8 +157,22 @@ const RoundCheck = ({
         />
       )}
     </span>
-  </button>
-);
+  );
+  if (!onToggle)
+    return <span className="-ml-2 hidden size-11 shrink-0 items-center justify-center lg:flex">{circle}</span>;
+  return (
+    <button
+      type="button"
+      aria-pressed={bill.paid}
+      aria-label={bill.paid ? `Desmarcar ${label}` : payLabel(bill, label)}
+      onClick={onToggle}
+      disabled={busy}
+      className="group/check focus-visible:outline-ring -ml-2 hidden size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 disabled:opacity-60 lg:flex"
+    >
+      {circle}
+    </button>
+  );
+};
 
 const Row = ({
   bill,
@@ -241,9 +187,10 @@ const Row = ({
   bill: BillOfMonth;
   month: string;
   onPay: () => void;
-  onUnpay: () => void;
+  /** Unset once the payment can no longer be undone. */
+  onUnpay?: () => void;
   onAdjust: () => void;
-  /** SOL-186: a paid conta's amount opens its payment; unset until the payment loads. */
+  /** SOL-186: a paid row's amount opens its payment; unset until the payment loads. */
   onFixPayment?: () => void;
   /** SOL-119: a card's name area opens its fatura; SOL-300: any other bill's opens what its amount does, disabled while unset. */
   onOpenName?: () => void;
@@ -251,9 +198,9 @@ const Row = ({
 }) => {
   const currency = useCurrency();
   const captionId = useId();
-  const late = carriedFrom(bill, month);
+  const carried = carriedFrom(bill, month);
   const title = billTitle(bill);
-  const label = late ? `${title} de ${late}` : title;
+  const label = carried ? `${title} de ${carried}` : title;
   const estimated = estimatedOf(bill);
   const settled = isSettled(bill);
   let parcel =
@@ -270,12 +217,14 @@ const Row = ({
         className={cn(
           "text-sm sm:text-base lg:text-lg",
           settled || bill.skipped ? "text-muted-foreground" : "font-bold",
-          bill.overdue && "text-expense",
           bill.skipped && "line-through",
         )}
       />
     </span>
   );
+  let amountLabel = `${estimated ? "valor estimado " : ""}${formatMoney(bill.amount, currency)}: ajustar pagamento de ${label}`;
+  if (bill.paid) amountLabel = `${formatMoney(bill.amount, currency)}: ajustar valor pago de ${label}`;
+  if (bill.skipped) amountLabel = `Abrir ${label} de ${monthName(bill.due_date, bill.due_date)}`;
   const name = (
     <>
       <CategoryIcon icon={bill.icon} color={bill.color} tintedOnDesktop />
@@ -295,12 +244,11 @@ const Row = ({
             <>
               {" "}
               <span className="text-muted-foreground basis-full text-sm lg:basis-auto">
-                <span className="hidden lg:inline">·</span>{" "}
-                {[parcel, late && `venceu em ${late}`].filter(Boolean).join(" · ")}
+                <span className="hidden lg:inline">·</span> {parcel}
               </span>
             </>
           )}
-          {estimated && (
+          {bill.variable && (bill.paid || estimated) && (
             <span className="text-muted-foreground basis-full text-sm whitespace-nowrap lg:basis-auto">
               <span className="hidden lg:inline"> ·</span> valor variável
             </span>
@@ -316,13 +264,7 @@ const Row = ({
     </>
   );
   return (
-    <li
-      aria-label={label}
-      className={cn(
-        "-mx-2 flex min-h-16 items-center gap-2 rounded-xl px-2 py-2 sm:gap-3",
-        bill.overdue && "bg-expense/10",
-      )}
-    >
+    <li aria-label={label} className="-mx-2 flex min-h-16 items-center gap-2 rounded-xl px-2 py-2 sm:gap-3">
       {bill.skipped ? (
         <span aria-hidden className="-ml-2 hidden size-11 shrink-0 lg:block" />
       ) : (
@@ -339,32 +281,15 @@ const Row = ({
         {name}
         {onOpenName && <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />}
       </button>
-      {bill.paid && !bill.is_card && (
-        <button
-          type="button"
-          aria-label={`${formatMoney(bill.amount, currency)}: ajustar valor pago de ${label}`}
-          onClick={onFixPayment}
-          disabled={!onFixPayment || busy}
-          className="hover:bg-muted focus-visible:outline-ring min-h-11 shrink-0 rounded-lg px-1 transition-colors focus-visible:outline-2"
-        >
-          {amount}
-        </button>
-      )}
-      {bill.paid && bill.is_card && amount}
-      {!bill.paid && (
-        <button
-          type="button"
-          aria-label={
-            bill.skipped
-              ? `Abrir ${label} de ${monthName(bill.due_date, bill.due_date)}`
-              : `${estimated ? "valor estimado " : ""}${formatMoney(bill.amount, currency)}: ajustar pagamento de ${label}`
-          }
-          onClick={onAdjust}
-          className="hover:bg-muted focus-visible:outline-ring min-h-11 shrink-0 rounded-lg px-1 transition-colors focus-visible:outline-2"
-        >
-          {amount}
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label={amountLabel}
+        onClick={bill.paid ? onFixPayment : onAdjust}
+        disabled={bill.paid && (!onFixPayment || busy)}
+        className="hover:bg-muted focus-visible:outline-ring min-h-11 shrink-0 rounded-lg px-1 transition-colors focus-visible:outline-2"
+      >
+        {amount}
+      </button>
       <BillStatus
         bill={bill}
         label={label}
@@ -414,12 +339,11 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   const removed = kept.filter((bill) => bill.skipped);
   const day = chosen?.month === view.month && bills.some((bill) => bill.due_date === chosen.date) ? chosen.date : null;
   const shown = bills.filter((bill) => day === null || bill.due_date === day);
-  const late = overdueOf(bills);
   const next = nextDue(bills, todayISO());
   let upcoming =
     next &&
     `Próxima: dia ${next.due_date.slice(8)} · ${estimatedOf(next) ? "≈ " : ""}${formatMoney(next.amount, currency)}`;
-  if (bills.length > 0 && bills.every(isSettled)) upcoming = ALL_BILLS_PAID;
+  if (bills.every(isSettled)) upcoming = bills.length > 0 ? ALL_BILLS_PAID : "Nada a pagar neste mês";
   const grouped = new Set(bills.map(kindOf)).size > 1;
   /** The row whose sheet was opened last went into the closed line, out of it or away. */
   const rowLeft =
@@ -526,7 +450,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
           bill={bill}
           month={view.month}
           onPay={() => payNow(bill)}
-          onUnpay={() => undo(bill)}
+          onUnpay={canUndo(bill) ? () => undo(bill) : undefined}
           onAdjust={() => adjust(bill)}
           onFixPayment={fixPayment(bill)}
           onOpenName={openName(bill)}
@@ -546,9 +470,11 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         >
           <span aria-hidden className="bg-primary h-4 w-1 rounded-full lg:hidden" />
           Contas a pagar
-          <span className="bg-muted text-muted-foreground inline-flex rounded-full px-2 text-xs leading-5 font-medium">
-            {paidOf(bills)}
-          </span>
+          {bills.length > 0 && (
+            <span className="bg-muted text-muted-foreground inline-flex rounded-full px-2 text-xs leading-5 font-medium">
+              {paidOf(bills)}
+            </span>
+          )}
         </span>
       }
       label="Contas a pagar"
@@ -557,11 +483,6 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     >
       <div className="flex flex-col gap-4">
         <p className="text-muted-foreground -mt-2 flex flex-wrap gap-x-2 text-sm">
-          {late > 0 && (
-            <>
-              <Overdue count={late} />{" "}
-            </>
-          )}
           {upcoming && <span className="whitespace-nowrap">{upcoming}</span>}
         </p>
         {expanded.open && (
