@@ -324,11 +324,11 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
       ],
     });
 
-    expect(item("Aluguel")).toHaveTextContent("pulada em novembro");
+    expect(item("Aluguel")).toHaveTextContent("fora do saldo de novembro");
     expect(within(item("Aluguel")).getByText("Aluguel")).toHaveClass("line-through");
-    expect(item("Carro")).toHaveTextContent("Parcela 3/12 · pulada");
+    expect(item("Carro")).toHaveTextContent("Parcela 3/12 · fora do saldo");
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("10 nov");
-    await userEvent.click(screen.getByRole("button", { name: /^Abrir\s*Aluguel.*pulada em novembro/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Abrir\s*Aluguel.*fora do saldo de novembro/ }));
     expect(await screen.findByRole("dialog", { name: "Aluguel · novembro" })).toBeInTheDocument();
   });
 

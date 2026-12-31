@@ -1217,7 +1217,7 @@ describe("Contas a pagar", () => {
       await loaded();
 
       const row = rowOf(rent);
-      expect(within(row).getAllByText("pulada em novembro")).toHaveLength(2);
+      expect(within(row).getAllByText("fora do saldo de novembro")).toHaveLength(2);
       expect(within(row).getByText(rent)).toHaveClass("line-through", "text-muted-foreground");
       expect(within(row).getByText("R$ 2.259,56")).toHaveClass("line-through");
       expect(within(row).queryByRole("button", { name: `Marcar ${rent} como paga` })).not.toBeInTheDocument();
@@ -1249,7 +1249,7 @@ describe("Contas a pagar", () => {
 
       for (const name of ["Luz", "Gás"]) {
         const row = rowOf(name);
-        expect(row).toHaveTextContent("pulada em novembro");
+        expect(row).toHaveTextContent("fora do saldo de novembro");
         expect(row).not.toHaveTextContent("valor ajustado");
         expect(row).not.toHaveTextContent("valor variável");
         expect(row).not.toHaveTextContent("≈");
@@ -1260,7 +1260,7 @@ describe("Contas a pagar", () => {
       show([{ ...SKIPPED_RENT, installment: 3, installments: 10 }]);
       await loaded();
 
-      expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · pulada");
+      expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · fora do saldo");
     });
   });
 });
