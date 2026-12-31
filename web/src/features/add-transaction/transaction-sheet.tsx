@@ -2,7 +2,7 @@
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   CalendarDays,
@@ -31,8 +31,6 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { dueDateIn, monthsBetween } from "@/entities/bill/bill-plan";
 import { type Bill, type BillPrefill, billsQuery, useBills, useCreateBill } from "@/entities/bill/bill-queries";
-import { faturaDue } from "@/entities/bill/fatura-due";
-import { faturaQuery } from "@/entities/bill/fatura-query";
 import {
   askMonth,
   MonthQuestion,
@@ -66,7 +64,6 @@ import {
   isoWeekStart,
   lastDay,
   monthAbbrev,
-  nearDay,
   nearMonth,
   slashDate,
   todayISO,
@@ -82,6 +79,7 @@ import { HeroAmount } from "@/shared/ui/hero-amount";
 import { ResponsiveSheet, ResponsiveSheetFooter } from "@/shared/ui/responsive-sheet";
 
 import { PayWith } from "./pay-with";
+import { useFaturaChange } from "./use-fatura-change";
 
 type Kind = Schemas["CategoryKind"];
 
@@ -953,7 +951,7 @@ export const TransactionSheet = ({
   deleteLabel,
   onCloseAutoFocus,
 }: TransactionSheetProps) => {
-  const client = useQueryClient();
+  const fatura = useFaturaChange();
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
@@ -986,16 +984,6 @@ export const TransactionSheet = ({
       },
     );
 
-  const savedOnCard = async (date: string, card: Bill, closingDay: number) => {
-    const due = faturaDue(date, closingDay, card.due_day);
-    const today = todayISO();
-    const total = await client.fetchQuery({ ...faturaQuery(due.slice(0, 7), card.id), retry: false }).then(
-      (fatura) => ` Fatura de ${nearMonth(due, today)}: ${formatMoney(fatura.total, currency)}.`,
-      () => "",
-    );
-    toast.success(`Anotado no ${card.name}.${total} Sai do saldo dia ${nearDay(due, today)}.`);
-  };
-
   const save = (
     fields: Fields,
     scope?: Scope,
@@ -1012,13 +1000,12 @@ export const TransactionSheet = ({
     };
     if (!transaction)
       return create.mutate(fields, {
-        onSuccess: (created) => {
+        onSuccess: async (created) => {
           if (!cofrinho) rememberCategory(fields);
           const single = !fields.installments && !fields.repeat_months;
           if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
-          const card = client.getQueryData(billsQuery().queryKey)?.find(({ id }) => id === fields.card_id);
-          if (single && !fields.open_ended && card?.closing_day != null)
-            return void savedOnCard(fields.date, card, card.closing_day);
+          const onCard = single && !fields.open_ended && (await fatura.joined(fields));
+          if (onCard) return toast.success(onCard);
           done("Lançado");
         },
         onError: failed,
@@ -1027,7 +1014,7 @@ export const TransactionSheet = ({
     update.mutate(
       { id: transaction.id, scope, ...patch },
       {
-        onSuccess: () => {
+        onSuccess: async (saved) => {
           if (transaction.series && fields.repeat_months)
             return toast.success(
               `Série ajustada com sucesso para ${fields.repeat_months} ${UNITS[every].many} ${UNITS[every].future}.`,
@@ -1038,7 +1025,10 @@ export const TransactionSheet = ({
             else if (every === "day") target = slashDate(fields.date);
             return toast.success(`Série movida para ${target}`);
           }
-          done(scope && scope !== "this" ? "Série atualizada" : "Lançamento atualizado");
+          if (scope && scope !== "this") return done("Série atualizada");
+          const totals = await fatura.changed(transaction, saved);
+          for (const total of totals) toast.success(total);
+          if (totals.length === 0) done("Lançamento atualizado");
         },
         onError: (error) =>
           toast.error(
