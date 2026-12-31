@@ -30,7 +30,7 @@ import { type Bill, useBills, useUpdateBill } from "@/entities/bill/bill-queries
 import { statusPill } from "@/entities/bill/bill-status";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
 import { useMonth } from "@/entities/month/month-query";
-import { ALL_BILLS_PAID } from "@/entities/month/schedule";
+import { ALL_BILLS_PAID, isSettled } from "@/entities/month/schedule";
 import { BillFormPanel, EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
 import { useIsXl } from "@/hooks/use-xl";
 import { cn } from "@/lib/utils";
@@ -249,7 +249,7 @@ const NextDue = ({ rows: month, today }: { rows: Schemas["BillOfMonth"][]; today
         </p>
       ) : (
         <p className="text-muted-foreground">
-          {rows.length > 0 && rows.every((row) => row.paid) ? ALL_BILLS_PAID : "Nada a vencer este mês"}
+          {rows.length > 0 && rows.every(isSettled) ? ALL_BILLS_PAID : "Nada a vencer este mês"}
         </p>
       )}
     </DashCard>

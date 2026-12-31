@@ -19,7 +19,7 @@ import { PayBillSheet } from "@/features/pay-bill/pay-bill-sheet";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { type Currency, useCurrency } from "@/shared/lib/currency";
-import { dayMonth, monthName, shortDay, todayISO, yesterdayISO } from "@/shared/lib/date";
+import { dayMonth, monthName, nearMonth, shortDay, todayISO, yesterdayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, TIER_STYLE } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -55,13 +55,17 @@ const billKind = ({ is_card, installment, installments }: Due) => {
   return installment === installments ? "Última parcela" : `Parcela ${installment}/${installments}`;
 };
 
-/** Without the month's row, the payment date cannot tell which parcela was paid (D35). */
+/** Without the month's row, the payment cannot tell which parcela was paid (D35); outside its own month it names that month (D69). */
 const paidCaption = (transaction: Transaction, billsOfMonth: Due[], bills: Schemas["Bill"][] = []) => {
   const row = billsOfMonth.find(({ transaction_id }) => transaction_id === transaction.id);
-  if (row) return `${billKind(row)} · paga`;
   const bill = bills.find(({ id }) => id === transaction.recurring_bill_id);
-  if (bill?.closing_day != null) return "Fatura · paga";
-  return bill?.installments ? "Conta parcelada · paga" : "Conta fixa · paga";
+  const isCard = row?.is_card ?? bill?.closing_day != null;
+  const state = transaction.date > todayISO() ? `marcada para ${dayMonth(transaction.date)}` : "paga";
+  if (transaction.bill_month && !transaction.date.startsWith(transaction.bill_month.slice(0, 7)))
+    return `${isCard ? "Fatura" : "Conta"} de ${nearMonth(transaction.bill_month, transaction.date)} · ${state}`;
+  if (row) return `${billKind(row)} · ${state}`;
+  if (isCard) return `Fatura · ${state}`;
+  return `${bill?.installments ? "Conta parcelada" : "Conta fixa"} · ${state}`;
 };
 
 /** `Economia › Reserva` with `Guardado` for money put away, `Resgate › Reserva` with `Voltou pra conta` for money taken back. */

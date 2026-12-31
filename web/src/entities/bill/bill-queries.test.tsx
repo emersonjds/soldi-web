@@ -394,3 +394,33 @@ describe("useSetBillMonth", () => {
     expect(monthStateOf(BILLS_OF_MONTH[1])).toEqual({ amount: null, skipped: false });
   });
 });
+
+describe("payment_date (D69)", () => {
+  it("patches only the paid month's row with the payment's date, and drops it on undo", async () => {
+    stubApi({});
+    const release = gated();
+    const view = seeded();
+    const december = { ...BILLS_OF_MONTH[1], due_date: "2026-12-10" };
+    view.client.setQueryData(["month", "2026-12"], { ...MONTH, bills_of_month: [CARRIED_ALUGUEL, december] });
+    const rows = () =>
+      view.client
+        .getQueryData<typeof WITH_BILLS>(["month", "2026-12"])
+        ?.bills_of_month.map(({ paid, payment_date }) => [paid, payment_date]);
+
+    act(() => view.result.current.pay.mutate({ billId: BILL_ALUGUEL.id, month: "2026-12", date: "2027-01-04" }));
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        [false, undefined],
+        [true, "2027-01-04"],
+      ]),
+    );
+    act(() => view.result.current.unpay.mutate({ billId: BILL_ALUGUEL.id, month: "2026-12" }));
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        [false, undefined],
+        [false, null],
+      ]),
+    );
+    release();
+  });
+});

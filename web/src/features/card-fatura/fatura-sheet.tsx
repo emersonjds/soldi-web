@@ -9,11 +9,12 @@ import { ArrowRight } from "lucide-react";
 
 import { type BillOfMonth, billTitle } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
+import { isScheduled } from "@/entities/month/schedule";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { addMonths, dayMonth, monthAbbrev, monthName } from "@/shared/lib/date";
+import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -31,9 +32,11 @@ type EntrySheet = (props: {
 const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amount: string) => string) => {
   const paid = cents(fatura.paid);
   const total = cents(fatura.total);
-  if (paid > 0 && paid >= total) return "Paga";
+  const marked =
+    bill.payment_date && isScheduled(bill) && `Marcada para ${dayMonthSeen(bill.payment_date, fatura.month)}`;
+  if (paid > 0 && paid >= total) return marked || "Paga";
   if (paid > 0)
-    return `Pagou ${money(fatura.paid)} · ${money(fromCents(total - paid))} vão para a fatura de ${monthName(addMonths(fatura.month, 1), fatura.month)}`;
+    return `${marked ? `${marked}:` : "Pagou"} ${money(fatura.paid)} · ${money(fromCents(total - paid))} vão para a fatura de ${monthName(addMonths(fatura.month, 1), fatura.month)}`;
   return `${bill.overdue ? "Venceu" : "Vence"} dia ${dayMonth(bill.due_date)}`;
 };
 

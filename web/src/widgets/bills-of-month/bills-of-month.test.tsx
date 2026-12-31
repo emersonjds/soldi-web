@@ -306,6 +306,7 @@ describe("Contas a pagar", () => {
 
   describe("a conta fixa pays itself on its due day (SOL-186)", () => {
     const PAID_ON = { ...PAYMENT, date: "2026-11-03" };
+    const PAID_ON_THE_3RD = { ...PAID_RENT, payment_date: PAID_ON.date };
     const ON_THE_3RD = { "GET /api/transactions": { status: 200, body: [PAID_ON] } };
     const LUZ: Schemas["BillOfMonth"] = {
       ...BILLS_OF_MONTH[1],
@@ -329,7 +330,7 @@ describe("Contas a pagar", () => {
     });
 
     it("names a paid fixa's check and pill Não paguei; one tap undoes, and Desfazer pays it again on its date and amount", async () => {
-      const { requests, serverHas } = show([PAID_RENT], {
+      const { requests, serverHas } = show([PAID_ON_THE_3RD], {
         ...ON_THE_3RD,
         [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
         [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAID_ON },
@@ -391,8 +392,7 @@ describe("Contas a pagar", () => {
     });
 
     it("keeps Desmarcar on a paid variable bill, with no amount button, and its toast's Desfazer re-pays the paid amount", async () => {
-      const { requests } = show([{ ...LUZ, paid: true, transaction_id: "t-paid" }], {
-        ...ON_THE_3RD,
+      const { requests } = show([{ ...LUZ, paid: true, payment_date: PAID_ON.date }], {
         "DELETE /api/bills/b-luz/pay": { status: 204 },
         "POST /api/bills/b-luz/pay": { status: 201, body: PAID_ON },
       });
@@ -516,7 +516,7 @@ describe("Contas a pagar", () => {
       within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /ajustar pagamento/ }),
     );
     const sheet = await screen.findByRole("dialog", { name: "Aluguel Residencial · outubro" });
-    expect(sheet).toHaveTextContent("Conta de outubro: a data do pagamento fica em outubro.");
+    expect(within(sheet).getByRole("button", { name: "Outra data, 10/10/2026" })).toBeInTheDocument();
   });
 
   it("ticks October's rent at once in November and ignores a second tap while paying", async () => {
@@ -541,7 +541,7 @@ describe("Contas a pagar", () => {
     expect(sent.map((request) => `${request.method} ${new URL(request.url).search}`)).toEqual(["POST ?month=2026-10"]);
   });
 
-  it("keeps an October payment inside October: no Hoje or Ontem, dated on its due day", async () => {
+  it("dates October's payment on its due day until another date is picked", async () => {
     const { requests } = show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH], {
       [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
     });
@@ -551,15 +551,8 @@ describe("Contas a pagar", () => {
       within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /ajustar pagamento/ }),
     );
     const sheet = await screen.findByRole("dialog", { name: "Aluguel Residencial · outubro" });
-    expect(within(sheet).queryByRole("button", { name: "Hoje" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("button", { name: "Ontem" })).not.toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Outra data, 10/10/2026" }));
-    expect(await screen.findByRole("button", { name: "quinta-feira, 1 de outubro de 2026" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Ir para o mês anterior" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("button", { name: "sábado, 31 de outubro de 2026" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Ir para o próximo mês" })).toHaveAttribute("aria-disabled", "true");
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("grid")).not.toBeInTheDocument());
+    expect(within(sheet).getByRole("button", { name: "Hoje" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(sheet).getByRole("button", { name: "Outra data, 10/10/2026" })).toBeInTheDocument();
     expect(
       within(sheet).getByRole("button", { name: "Pagar" }).closest('[data-slot="responsive-sheet-footer"]'),
     ).not.toBeNull();
@@ -628,21 +621,14 @@ describe("Contas a pagar", () => {
       bill_id: "early",
       name: "Internet",
       due_date: "2026-11-02",
-      transaction_id: "t-early",
+      payment_date: "2026-11-02",
     };
+    const tardy = { ...early, bill_id: "tardy", name: "Condomínio", payment_date: "2026-11-04" };
     const unknown = { ...PAID_RENT, bill_id: "unknown", name: "Água", transaction_id: "t-missing" };
-    show([early, PAID_RENT, unknown], {
-      "GET /api/transactions": {
-        status: 200,
-        body: [
-          { ...PAYMENT, date: "2026-11-12" },
-          { ...PAYMENT, id: "t-early", date: "2026-11-02" },
-        ],
-      },
-    });
+    show([early, tardy, unknown]);
     await loaded();
 
-    await waitFor(() => expect(rowOf("Aluguel Residencial")).toHaveTextContent("Vence dia 10 · Pago com atraso"));
+    expect(rowOf("Condomínio")).toHaveTextContent("Venceu dia 02 · Pago com atraso");
     expect(rowOf("Internet")).toHaveTextContent("Venceu dia 02 · Pago no prazo");
     expect(rowOf("Água")).not.toHaveTextContent("Pago no prazo");
     expect(rowOf("Água")).not.toHaveTextContent("Pago com atraso");
@@ -1276,6 +1262,102 @@ describe("Contas a pagar", () => {
 
       expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · pulada");
     });
+  });
+});
+
+describe("Contas a pagar with a payment outside its month (SOL-290)", () => {
+  const RENT = { ...BILLS_OF_MONTH[1], paid: true, transaction_id: "t-paid" };
+  const SCHEDULED = { ...RENT, payment_date: "2026-11-20" };
+  const OCTOBER = { ...CARRIED_ALUGUEL, ...SCHEDULED, due_date: "2026-10-10", overdue: false, lands_on: null };
+
+  beforeEach(() => {
+    window.innerWidth = 375;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 5, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads Marcada para with an icon, never paid, and keeps the amount in what is left", async () => {
+    show([SCHEDULED, { ...FATURA, paid: true, payment_date: "2026-11-04" }]);
+    await loaded();
+    const rent = rowOf("Aluguel Residencial");
+    const caption = within(rent).getByText("Marcada para 20/11");
+    expect(caption.querySelector("svg")).toBeInTheDocument();
+    expect(rent).not.toHaveTextContent(/Pag[oa]/);
+    expect(within(rent).getByRole("button", { name: "Desmarcar Aluguel Residencial" })).toBeInTheDocument();
+    expect(card()).toHaveTextContent("1 de 2 pagas");
+    expect(card()).not.toHaveTextContent("Todas as contas do mês pagas");
+    expect(within(card()).getByRole("button", { name: /^Valor fixo/ })).toHaveTextContent(
+      "0 de 1 paga · falta R$ 2.259,56",
+    );
+  });
+
+  it("writes the year of a payment outside the viewed month's year", async () => {
+    show([{ ...RENT, payment_date: "2027-01-04" }]);
+    await loaded();
+    expect(within(rowOf("Aluguel Residencial")).getByText("Marcada para 04/01/2027")).toBeInTheDocument();
+  });
+
+  it("reads Paga em when the money left in another month", async () => {
+    show([{ ...RENT, payment_date: "2026-10-30" }]);
+    await loaded();
+    const rent = rowOf("Aluguel Residencial");
+    expect(within(rent).getByText("Vence dia 10 · Paga em 30/10")).toBeInTheDocument();
+    expect(within(rent).getByText("Paga em 30/10")).toHaveClass("lg:hidden");
+    expect(rent).not.toHaveTextContent("Pago no prazo");
+  });
+
+  it("lists the same conta twice and undoes October's scheduled payment in October, rebooking it on its own date", async () => {
+    const { requests, serverHas } = show([OCTOBER, BILLS_OF_MONTH[1]], {
+      [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
+    });
+    await loaded();
+    expect(rows()).toEqual(["Aluguel Residencial de outubro", "Aluguel Residencial"]);
+    expect(rowOf("Aluguel Residencial de outubro")).toHaveTextContent("Conta de outubro · Marcada para 20/11");
+    serverHas([CARRIED_ALUGUEL, BILLS_OF_MONTH[1]]);
+    await userEvent.click(within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /^Desmarcar/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
+    const month = (method: string) =>
+      new URL(requests.find((request) => request.method === method)?.url ?? "").searchParams.get("month");
+    expect([month("DELETE"), month("POST")]).toEqual(["2026-10", "2026-10"]);
+    expect(await requests.find((request) => request.method === "POST")?.json()).toEqual({
+      date: "2026-11-20",
+      amount: "2259.56",
+    });
+  });
+
+  it("opens the payment of a conta paid in another month from its amount", async () => {
+    show([{ ...RENT, payment_date: "2026-10-30" }], {
+      "GET /api/transactions?month=2026-10": { status: 200, body: [{ ...PAYMENT, date: "2026-10-30" }] },
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+    });
+    await loaded();
+    const amount = within(rowOf("Aluguel Residencial")).getByRole("button", { name: /ajustar valor pago/ });
+    await waitFor(() => expect(amount).toBeEnabled());
+    await userEvent.click(amount);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("names the month of an earlier fatura scheduled for later", async () => {
+    show([{ ...FATURA, due_date: "2026-10-10", paid: true, payment_date: "2026-11-20" }]);
+    await loaded();
+    expect(card()).toHaveTextContent("Fatura de outubro · Marcada para 20/11");
+  });
+
+  it("says why when the month was already paid elsewhere", async () => {
+    show(BILLS_OF_MONTH, {
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: {
+        status: 409,
+        body: { ...problem(409, "Texto do servidor."), type: "urn:soldi:error:bill-already-paid" },
+      },
+    });
+    await loaded();
+    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Marcar/ }));
+    expect(await screen.findByText("A conta de novembro já está paga.")).toBeInTheDocument();
   });
 });
 

@@ -101,6 +101,25 @@ const row = (name: RegExp) => screen.getByRole("button", { name });
 const item = (name: string) => screen.getByRole("listitem", { name });
 
 describe("Ledger captions (SOL-159)", () => {
+  it("names the month a payment outside its own month settles (D69)", async () => {
+    const early = { ...PAYMENT, id: "early", note: "Gás", bill_month: "2026-10-01" };
+    const card = { ...early, id: "card", note: "Fatura Porto", recurring_bill_id: CARD.id, bill_month: "2025-10-01" };
+    const same = { ...PAYMENT, id: "same", note: "Luz", bill_month: "2026-11-01" };
+    show({ transactions: [early, card, same], bills: [CARRO, CARD] });
+
+    expect(row(/Gás/)).toHaveTextContent("Conta de outubro · paga");
+    await waitFor(() => expect(row(/Fatura Porto/)).toHaveTextContent("Fatura de outubro de 2025 · paga"));
+    expect(row(/Luz/)).toHaveTextContent("Conta fixa · paga");
+  });
+
+  it("reads a payment dated after today as marcada para, never paga (D69)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 1, 12));
+    show({ transactions: [PAYMENT], billsOfMonth: [paidRow()], bills: [CARRO] });
+    expect(row(/Parcela Carro/)).toHaveTextContent(/Conta fixa · marcada para \d{2}\/11/);
+    vi.useRealTimers();
+  });
+
   it("A1: reads a paid fixa as Conta fixa · paga, never Saída", () => {
     show({ transactions: [PAYMENT], billsOfMonth: [paidRow()], bills: [CARRO] });
 

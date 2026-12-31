@@ -11,11 +11,14 @@ export const installmentOf = (month: string, lastMonth: string, installments: nu
   return installment >= 1 && installment <= installments ? installment : null;
 };
 
+/** `dueDay` in `month`, clamped to its last day. */
+export const dueDateIn = (month: string, dueDay: number) =>
+  `${month}-${String(Math.min(dueDay, lastDay(month))).padStart(2, "0")}`;
+
 /** `YYYY-MM` of the next parcela: this month while its due date is ahead, else the next (D17 `active_since`). */
 export const firstMonth = (today: string, dueDay: number) => {
   const month = today.slice(0, 7);
-  const due = `${month}-${String(Math.min(dueDay, lastDay(month))).padStart(2, "0")}`;
-  return due >= today ? month : addMonths(month, 1);
+  return dueDateIn(month, dueDay) >= today ? month : addMonths(month, 1);
 };
 
 /** The `last_month` of a parcelado bill with `paid` parcelas behind. */

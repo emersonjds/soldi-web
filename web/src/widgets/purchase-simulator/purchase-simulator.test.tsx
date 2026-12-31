@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -493,6 +493,23 @@ describe("Histórico", () => {
     await pickDate("Primeiro vencimento", "2026-12-20");
     await restore(1);
     expect(screen.getByRole("button", { name: today })).toBeInTheDocument();
+  });
+
+  it("takes a spend when only an earlier month's fatura, listed here until its date, is paid (D69)", async () => {
+    const fatura = { ...outflow("Nubank", "600.00", "2026-12-15"), bill_id: NUBANK.id, is_card: true };
+    const november = { ...fatura, due_date: "2026-11-15", paid: true, payment_date: "2026-12-20", lands_on: null };
+    setup({
+      "GET /api/bills": { status: 200, body: [NUBANK] },
+      "GET /api/months/2026-12": {
+        status: 200,
+        body: { ...MONTH, month: "2026-12", bills_of_month: [november, fatura] },
+      },
+    });
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Cartão" }), "Nubank");
+    await typeAmount("600,00");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Calcular Projeção" })).toBeEnabled());
+    expect(screen.queryByText("Essa fatura já foi paga.")).not.toBeInTheDocument();
   });
 
   it("restores a spend into a fatura already paid without the results", async () => {

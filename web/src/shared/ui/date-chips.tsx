@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { shortDay, todayISO, yesterdayISO } from "@/shared/lib/date";
 import { DateField } from "@/shared/ui/date-field";
 
-const chip =
+export const chip =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-4 font-medium text-base transition-colors aria-pressed:bg-secondary aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring";
 
 export const DateChips = ({
