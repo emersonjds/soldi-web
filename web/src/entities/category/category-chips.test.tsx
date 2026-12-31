@@ -500,14 +500,13 @@ describe("CategoryChips", () => {
     expect(container.querySelectorAll('[data-slot="skeleton"].rounded-full')).toHaveLength(8);
   });
 
-  it("creates a category with the next free color, selects it and says so", async () => {
+  it("creates a category without a color, selects it and says so", async () => {
     setup();
 
     const sheet = await openCreate();
     expect(within(sheet).getByLabelText("Nome")).toHaveAttribute("maxlength", "40");
     expect(within(sheet).getByRole("radio", { name: "Ícone circle-dashed" })).toBeChecked();
     expect(within(sheet).getAllByRole("radio", { name: /^Ícone / })).toHaveLength(24);
-    expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "  Carro ");
     await userEvent.click(within(sheet).getByRole("radio", { name: "Ícone car" }));
     const requests = stubApi({
@@ -521,7 +520,6 @@ describe("CategoryChips", () => {
       name: "Carro",
       kind: "daily",
       icon: "car",
-      color: "cat-3",
     });
     expect(await screen.findByText("Categoria criada")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -530,7 +528,7 @@ describe("CategoryChips", () => {
     await waitFor(() => expect(carro).toHaveFocus());
   });
 
-  it("asks for a name and, with all 24 colors taken, still creates a subcategory in the parent's icon and color", async () => {
+  it("asks for a name and, with 24 categories in use, creates a subcategory in the parent's icon and color", async () => {
     const full = Array.from({ length: 24 }, (_, index) => ({
       ...MERCADO,
       id: `c2000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
@@ -540,9 +538,6 @@ describe("CategoryChips", () => {
     const { requests, posted } = setup({}, full);
 
     const sheet = await openCreate("Gasto 1");
-    expect(
-      within(sheet).queryByText("Todas as 24 cores estão em uso. Crie como subcategoria ou exclua uma categoria."),
-    ).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Criar" }));
     expect(within(sheet).getByText("Informe o nome.")).toBeInTheDocument();
     expect(requests.some((request) => request.method === "POST")).toBe(false);
@@ -558,7 +553,6 @@ describe("CategoryChips", () => {
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Pet shop");
     await userEvent.type(within(sheet).getByLabelText("Buscar ícone"), "dog");
     await userEvent.click(await within(sheet).findByRole("radio", { name: "Ícone dog" }));
-    expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
     expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
     const created = {
       ...RACAO,

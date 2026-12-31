@@ -10,7 +10,6 @@ import { MONTH, problem, signedIn } from "@/test/stub-api";
 
 import ApagarPage from "./apagar/page";
 import ContaPage from "./conta/page";
-import CoresPage from "./cores/page";
 import MoedaPage from "./moeda/page";
 import SaldoInicialPage from "./saldo-inicial/page";
 import TermometroPage from "./termometro/page";
@@ -29,7 +28,6 @@ const SUBPAGES: [string, ComponentType, () => Promise<HTMLElement>][] = [
   ["Termômetro", TermometroPage, () => screen.findByLabelText("Crítico / Atenção")],
   ["Saldo inicial", SaldoInicialPage, () => screen.findByLabelText("Saldo Inicial da Conta Corrente")],
   ["Moeda", MoedaPage, () => screen.findByRole("group", { name: "Moeda Base do App" })],
-  ["Cores do app", CoresPage, () => screen.findByRole("radiogroup", { name: "Paleta" })],
   ["Minha conta", ContaPage, () => screen.findByText("NOME COMPLETO")],
   ["Apagar lançamentos", ApagarPage, () => screen.findByRole("button", { name: "Excluir Lançamentos" })],
 ];

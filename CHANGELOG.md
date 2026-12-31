@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.98.0
+
+- Settings: the Cores page is gone; Soldi has one palette, Mel e menta (SOL-288).
+- Categories: the form no longer asks for a color, Soldi picks it; existing categories keep theirs (SOL-288).
+- Categories: the message for the limit of 24 main categories says what to do instead of mentioning colors (SOL-288).
+
 ## 0.97.3
 
 - Landing: the opening texts and the month label slide in without fading, so they are readable from the first frame (SOL-284).
