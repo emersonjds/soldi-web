@@ -120,6 +120,7 @@ export const usePayBill = () => {
         if (row.is_card) faturas.set(faturaKey(payment), row.amount);
         return {
           paid: true,
+          skipped: false,
           payment_date: payment.date,
           overdue: false,
           lands_on: null,

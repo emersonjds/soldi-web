@@ -25,6 +25,14 @@ const centsIn = async (cell: Locator) => {
   return /^[-−]/.test(figure) ? -value : value;
 };
 
+/** `YYYY-MM`, `offset` months from the server's today. */
+const monthFrom = (offset: number) => {
+  const today = serverToday();
+  return new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1))
+    .toISOString()
+    .slice(0, 7);
+};
+
 const widths = async (page: Page) => {
   for (const width of [375, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -40,9 +48,6 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await requireServer(request);
   test.setTimeout(120_000);
   // Two months ahead nothing is paid or owed yet.
-  const today = serverToday();
-  const monthFrom = (offset: number) =>
-    new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1)).toISOString().slice(0, 7);
   const month = monthFrom(2);
   const mes = MONTHS[Number(month.slice(5)) - 1];
 
@@ -183,4 +188,92 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await page.goto(`/mes?m=${monthFrom(3)}`);
   await expect(caixa).toContainText("R$ 1.045,26");
   await expect(caixa).not.toContainText("valor ajustado");
+});
+
+test("a deleted month is paid from the closed line as one entry; a paid one leaves for good, or comes back linked on Desfazer (SOL-300)", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  test.setTimeout(120_000);
+  // A month ahead, no conta settles by itself during the flow.
+  const month = monthFrom(1);
+  const mes = MONTHS[Number(month.slice(5)) - 1];
+
+  const api = page.request;
+  await api.post("/api/auth/sign-up", {
+    data: { email: `e2e-one-month-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
+  });
+  await api.post("/api/onboarding", { data: { opening_balance: "3000.00", opening_date: `${monthFrom(0)}-01` } });
+  await api.post("/api/me/tour-seen");
+  const categories: { id: string; kind: string; is_savings: boolean }[] = await (
+    await api.get("/api/categories")
+  ).json();
+  const category = categories.find((each) => each.kind === "bill" && !each.is_savings);
+  const created = await api.post("/api/bills", {
+    data: { name: "Aluguel", amount: "1200.00", due_day: 28, category_id: category?.id },
+  });
+  expect(created.ok()).toBe(true);
+  const { id: billId }: { id: string } = await created.json();
+  const payments = async () => {
+    const entries: { date: string; amount: string; recurring_bill_id?: string | null; bill_month?: string | null }[] =
+      await (await api.get(`/api/transactions?month=${monthFrom(0)}`)).json();
+    return entries
+      .filter((entry) => entry.recurring_bill_id === billId || entry.amount === "1200.00")
+      .map((entry) => [entry.recurring_bill_id, entry.bill_month?.slice(0, 7), entry.date, entry.amount]);
+  };
+  const linked = [[billId, month, serverToday(), "1200.00"]];
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/mes?m=${month}`);
+  const bills = page.getByRole("region", { name: "Contas a pagar" });
+  const row = bills.getByRole("listitem", { name: "Aluguel" });
+  const open = row.getByRole("button", { name: "Abrir Aluguel", exact: true });
+  const closedLine = bills.getByRole("button", { name: `Fora do saldo de ${mes} (1)` });
+  const sheet = page.getByRole("dialog", { name: `Aluguel · ${mes}` });
+  const entry = page.getByRole("dialog", { name: "Editar lançamento" });
+  const takeOut = { name: `Excluir só de ${mes}` };
+  const undo = page.getByRole("button", { name: "Desfazer" });
+
+  // Deleted before its day: only the closed line holds it.
+  await open.click();
+  await sheet.getByRole("button", takeOut).click();
+  await expect(sheet).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await closedLine.click();
+  await open.click();
+  await expect(sheet).toContainText(`Fora do saldo de ${mes}.`);
+  await expect(sheet.getByRole("group", { name: "Quando pagou?" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Colocar de volta" })).toBeVisible();
+  await expect(sheet.getByRole("button", takeOut)).toHaveCount(0);
+  await widths(page);
+  // The sheet turns into a dialog from 1024: paying starts from a sheet opened at 375.
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // Paid from the closed line: one entry, dated today, of the deleted month.
+  await open.click();
+  await sheet.getByRole("button", { name: "Pagar", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect(closedLine).toHaveCount(0);
+  await expect.poll(payments).toEqual(linked);
+
+  // Deleted once paid, then Desfazer: the payment is the conta's again.
+  await expect(undo).toHaveCount(0, { timeout: 15_000 });
+  await open.click();
+  await entry.getByRole("button", takeOut).click();
+  await expect(page.getByText(`Aluguel saiu de ${mes}`)).toBeVisible();
+  await expect.poll(payments).toEqual([]);
+  await undo.click();
+  await expect.poll(payments).toEqual(linked);
+  await expect(closedLine).toHaveCount(0);
+
+  // Deleted for good: a reload does not bring it back.
+  await open.click();
+  await entry.getByRole("button", takeOut).click();
+  await expect(closedLine).toBeVisible();
+  await page.reload();
+  await expect(closedLine).toBeVisible();
+  await expect(row).toHaveCount(0);
+  expect(await payments()).toEqual([]);
 });
