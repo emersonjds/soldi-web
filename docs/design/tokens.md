@@ -2,7 +2,7 @@
 
 Source: `docs/design/stitch/*.png` (approved by the owner) and the `tailwind.config` embedded in `docs/design/stitch/*.html`. Stitch project `projects/3056615737483773672` ("Soldi Finance App UI"). Screens: `mes-mobile-home`, `mes-dashboard`, `lancar-bottom-sheet-mobile`, `lancar-modal-desktop`, `para-onde-vai-mobile-analytics`, `para-onde-vai-analytics`, `economia-mobile-anual`, `economia-anual`.
 
-The `designer` agent maps these onto the template's shadcn semantic tokens in `web/src/styles/presets/soldi.css` (light only). Raw hex lives only there; components use the semantic names.
+The `designer` agent maps these onto the template's shadcn semantic tokens in `web/src/styles/presets/soldi.css` (a light block and a dark one). Raw hex lives only there; components use the semantic names.
 
 ## Color
 
@@ -40,7 +40,9 @@ The `designer` agent maps these onto the template's shadcn semantic tokens in `w
 
 OKLab ΔE ×100 (Machado 2009, severity 1.0): Contas–Diário normal 10.8, protan 11.4, deutan 10.5, tritan 9.8. Guardado (`cat-11`) is ≥ 9.3 from both `primary` and `split-daily` under all four visions (SOL-183; was ≥ 9.8). On white: Contas 5.05, Guardado 3.07, Diário 3.68:1. Amber is out: it reads as the tier `Apertado`. The bar is 12px tall with 4px rounded ends and 2px `card` gaps; widths follow the cents with a 200ms `motion-safe` transition. Text never wears a segment color: the legend is `foreground` beside a 12px swatch, and the bar is `role="img"` with a one-sentence summary.
 
-Soldi ships light only.
+## Dark mode
+
+A device choice under Ajustes > Aparência, for the signed-in pages only; light is the default (D67, SOL-289). `AppTheme` sets the `dark` class on `<html>`, which wakes the `.dark` block of the preset and the `dark:` classes. The dark values are the table in `docs/specs/cards/SOL-289.md`. Unchanged in dark: `logo-1..5`, `chart-3`, `chart-5` and `cat-1..24`. A new color token goes in both blocks or in the unchanged list of `palette.test.ts`.
 
 ## Thermometer tiers (balance pills, strip, labels)
 

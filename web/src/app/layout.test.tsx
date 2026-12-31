@@ -1,14 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import AppLayout from "./(site)/(app)/layout";
 import SiteLayout from "./(site)/layout";
 import RootLayout, { viewport } from "./layout";
+import RootPage from "./page";
 import { readFileSync } from "node:fs";
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "font-inter" }),
   Nunito: () => ({ variable: "font-nunito" }),
 }));
+vi.mock("next/navigation", () => import("@/test/next-navigation"));
 vi.mock("@/components/ui/sonner", () => ({
   Toaster: (props: object) => <output data-props={JSON.stringify(props)} />,
 }));
@@ -43,13 +46,12 @@ describe("phones with a home indicator", () => {
   });
 });
 
-describe("light theme only", () => {
-  it("renders <html> on the Soldi light preset with no theme mode or color-scheme detection", () => {
+describe("theme", () => {
+  it("renders <html> on the Soldi preset with no theme class of its own", () => {
     const markup = renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>);
 
     expect(markup).toContain('data-theme-preset="soldi"');
-    expect(markup).not.toContain("data-theme-mode");
-    expect(markup).not.toContain("prefers-color-scheme");
+    expect(markup).toMatch(/<html(?![^>]*class=)[^>]*>/);
   });
 
   it("loads Inter for text and Nunito for the wordmark on <body>", () => {
@@ -59,13 +61,25 @@ describe("light theme only", () => {
     expect(stylesheet("./globals.css")).toContain("--font-wordmark: var(--font-nunito);");
   });
 
-  it("ships no inline script (SOL-288)", () => {
-    expect(renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>)).not.toContain("<script");
+  it("ships the theme script before the pages of the app (SOL-289)", () => {
+    const markup = renderToStaticMarkup(
+      <SiteLayout>
+        <AppLayout>conteúdo</AppLayout>
+      </SiteLayout>,
+    );
+
+    expect(markup).toMatch(/^<script>[^<]*soldi:theme/);
   });
 
-  it("ships no dark token block in the stylesheets", () => {
-    for (const path of ["./globals.css", "../styles/presets/soldi.css"]) {
-      expect(stylesheet(path)).not.toMatch(/^\s*\.dark\b/m);
-    }
+  it("ships no theme script on the landing (SOL-289)", () => {
+    const markup = renderToStaticMarkup(
+      <RootLayout>
+        <RootPage />
+      </RootLayout>,
+    );
+
+    expect(markup).toContain("<h1");
+    expect(markup).not.toContain("soldi:theme");
+    expect(markup).not.toContain("prefers-color-scheme");
   });
 });
