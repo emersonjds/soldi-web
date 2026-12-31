@@ -316,20 +316,11 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
     expect(await screen.findByRole("dialog", { name: "Fatura Porto" })).toBeInTheDocument();
   });
 
-  it("lists a skipped month on its due day, struck through, and it still opens", async () => {
-    show({
-      billsOfMonth: [
-        due("Aluguel", { skipped: true, lands_on: null }),
-        due("Carro", { skipped: true, lands_on: null, installment: 3, installments: 12 }),
-      ],
-    });
+  it("never lists a deleted month", () => {
+    show({ billsOfMonth: [due("Aluguel", { skipped: true, lands_on: null }), due("Luz")] });
 
-    expect(item("Aluguel")).toHaveTextContent("fora do saldo de novembro");
-    expect(within(item("Aluguel")).getByText("Aluguel")).toHaveClass("line-through");
-    expect(item("Carro")).toHaveTextContent("Parcela 3/12 · fora do saldo");
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("10 nov");
-    await userEvent.click(screen.getByRole("button", { name: /^Abrir\s*Aluguel.*fora do saldo de novembro/ }));
-    expect(await screen.findByRole("dialog", { name: "Aluguel · novembro" })).toBeInTheDocument();
+    expect(item("Luz")).toBeInTheDocument();
+    expect(screen.queryByText("Aluguel")).not.toBeInTheDocument();
   });
 
   it("says an adjusted month's amount is valor ajustado, never valor variável", () => {
