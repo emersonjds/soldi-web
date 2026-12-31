@@ -643,16 +643,17 @@ type EditBillSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
   /** SOL-177: the short form for a new card. */
   card?: boolean;
+  onCardCreated?: (card: Bill) => void;
 };
 
-const useCreateCard = (onCreated: () => void) => {
+const useCreateCard = (onCreated: (card: Bill) => void) => {
   const create = useCreateBill();
   const [failure, setFailure] = useState<string>();
   const save = (fields: Schemas["CreateBill"]) => {
     setFailure(undefined);
     create.mutateAsync(fields).then(
-      () => {
-        onCreated();
+      (created) => {
+        onCreated(created);
         toast.success("Cartão criado");
       },
       (error: Error) => {
@@ -676,9 +677,13 @@ export const EditBillSheet = ({
   hint,
   onCloseAutoFocus,
   card = false,
+  onCardCreated,
 }: EditBillSheetProps) => {
   const save = useSaveBill(bill, onCreate);
-  const newCard = useCreateCard(() => onOpenChange(false));
+  const newCard = useCreateCard((created) => {
+    onCardCreated?.(created);
+    onOpenChange(false);
+  });
 
   if (card)
     return (
