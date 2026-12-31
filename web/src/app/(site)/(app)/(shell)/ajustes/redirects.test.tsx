@@ -14,7 +14,6 @@ const OLD_ANCHORS = [
   ["termometro", "/ajustes/termometro"],
   ["diario-previsto", "/ajustes/termometro#diario-previsto"],
   ["conta", "/ajustes/conta"],
-  ["cores", "/ajustes/cores"],
   ["organizacao", "/ajustes/contas"],
 ];
 
@@ -47,6 +46,7 @@ describe("Old Ajustes anchors", () => {
 
   it("stays on the list without an anchor or with an unknown one", () => {
     visit("/ajustes#constructor");
+    visit("/ajustes#cores");
     visit("/ajustes");
 
     expect(router.replace).not.toHaveBeenCalled();
