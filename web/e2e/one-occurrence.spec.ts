@@ -322,7 +322,7 @@ for (const { settled, past } of [
     await page.goto(`/mes?m=${month}`);
     await page.reload();
     const row = page.getByRole("region", { name: "Contas a pagar" }).getByRole("listitem", { name: "Aluguel" });
-    await expect(row.getByRole("button", { name: "Não paguei Aluguel" })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Pago, Aluguel: não paguei" })).toBeVisible();
     expect(await payments()).toEqual([`${month}-${day}`]);
     const ledger = page.getByRole("region", { name: "Lançamentos" });
     await ledger.getByRole("radio", { name: "Planilha" }).click();
