@@ -1,0 +1,62 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+import { type Bill, billsQuery } from "@/entities/bill/bill-queries";
+import { faturaDue } from "@/entities/bill/fatura-due";
+import { faturaQuery } from "@/entities/bill/fatura-query";
+import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { useCurrency } from "@/shared/lib/currency";
+import { nearDay, nearMonth, todayISO } from "@/shared/lib/date";
+import { formatMoney } from "@/shared/lib/money";
+import { cents } from "@/shared/lib/tier";
+
+type Purchase = Pick<Transaction, "date" | "card_id">;
+
+/** SOL-295: what a card purchase did to its fatura, read after the write; a failed read only leaves the total out. */
+export const useFaturaChange = () => {
+  const client = useQueryClient();
+  const currency = useCurrency();
+
+  const faturaOf = ({ date, card_id }: Purchase) => {
+    const card = [false, true]
+      .flatMap((includeInactive) => client.getQueryData(billsQuery(includeInactive).queryKey) ?? [])
+      .find(({ id }) => id === card_id);
+    return card?.closing_day == null ? undefined : { card, due: faturaDue(date, card.closing_day, card.due_day) };
+  };
+
+  const read = async ({ card, due }: { card: Bill; due: string }) => {
+    const today = todayISO();
+    const name = `Fatura de ${nearMonth(due, today)}`;
+    const fatura = await client
+      .fetchQuery({ ...faturaQuery(due.slice(0, 7), card.id), retry: false })
+      .catch(() => undefined);
+    if (!fatura) return {};
+    const total = formatMoney(fatura.total, currency);
+    const paid = cents(fatura.paid);
+    const inFull = paid >= cents(fatura.total) && (paid > 0 || due <= today);
+    return { total: `${name}: ${total}.`, settled: inFull ? `${name} passou para ${total}` : undefined };
+  };
+
+  /** D71; undefined off a card. */
+  const joined = async (purchase: Purchase) => {
+    const target = faturaOf(purchase);
+    if (!target) return undefined;
+    const { total, settled } = await read(target);
+    if (settled) return settled;
+    const saved = `Anotado no ${target.card.name}.`;
+    const today = todayISO();
+    if (target.due <= today) return saved;
+    return [saved, total, `Sai do saldo dia ${nearDay(target.due, today)}.`].filter(Boolean).join(" ");
+  };
+
+  /** One sentence for each fatura settled in full whose total the edit or, without `after`, the deletion moved. */
+  const changed = async (before: Transaction, after?: Transaction) => {
+    const [from, to] = [faturaOf(before), after && faturaOf(after)];
+    const same = from?.card.id === to?.card.id && from?.due === to?.due;
+    if (same && before.amount === after?.amount) return [];
+    const touched = [from, same ? undefined : to].filter((target) => target !== undefined);
+    const reads = await Promise.all(touched.filter(({ due }) => due <= todayISO()).map(read));
+    return reads.flatMap(({ settled }) => settled ?? []);
+  };
+
+  return { joined, changed };
+};
