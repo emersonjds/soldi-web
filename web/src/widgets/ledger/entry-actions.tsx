@@ -17,6 +17,7 @@ import {
 } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
+import { useRemovePayment } from "@/features/pay-bill/use-remove-payment";
 import { problemMessage } from "@/shared/api/client";
 
 /** `card`: the name of the card the entry went on (D28). */
@@ -39,6 +40,8 @@ export const useEntryActions = (
   const create = useCreateTransaction();
   const withdraw = useWithdraw();
   const remove = useDeleteTransaction();
+  const transaction = selected?.transaction;
+  const payment = useRemovePayment(transaction);
 
   const open = (transaction: Transaction, entry: Entry) => {
     setSelected({ transaction, entry });
@@ -81,7 +84,6 @@ export const useEntryActions = (
     onClosed();
   };
 
-  const transaction = selected?.transaction;
   const actions = (
     <>
       <Sheet open={confirming} onOpenChange={setConfirming}>
@@ -131,7 +133,10 @@ export const useEntryActions = (
         onOpenChange={setEditing}
         transaction={transaction}
         billSheet={(props) => <EditBillSheet open {...props} />}
-        onDelete={() => (transaction?.series ? setConfirming(true) : transaction && destroy(transaction))}
+        onDelete={
+          payment?.remove ?? (() => (transaction?.series ? setConfirming(true) : transaction && destroy(transaction)))
+        }
+        deleteLabel={payment?.label}
         onCloseAutoFocus={closed}
       />
     </>

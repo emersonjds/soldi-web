@@ -5,6 +5,17 @@ All notable changes to Soldi are listed here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0 the HTTP API may change between minor
 versions. This file covers the server and the web app together.
 
+## [Unreleased]
+
+## 0.103.0
+
+- In Contas a pagar, a conta's name and amount open the same sheet, with `Excluir só de <mês>` before and after it is paid; an entry that pays a conta offers it too, and `Desfazer` pays that month again with its date, amount and note (SOL-300).
+- Deleting a whole conta reads `Excluir conta de todos os meses` (SOL-300).
+- A conta deleted from a month can be paid from `Fora do saldo de <mês>`: `Pagar` starts at today and settles that month. `Colocar de volta` shows only until the conta's day (SOL-300).
+- `Desfazer` after deleting a conta's payment pays that conta again, category included, and no longer makes a loose entry (SOL-300).
+- Undoing the payment of a conta deleted from the month leaves it deleted (SOL-300).
+- Deleting one month of a parcelada names the parcela: `Parcela 3 saiu de novembro` (SOL-300).
+
 ## 0.102.1
 
 - A conta's sheet says `Excluir só de <mês>`: that month's conta leaves the balance and the lists, and the other months stay (SOL-295).
@@ -16,8 +27,6 @@ versions. This file covers the server and the web app together.
 - A Gasto do dia asks `Pagar com`: `Saldo` or one of the cards, in one tap. With no card yet, a link registers one without losing what was typed (SOL-296).
 - Saving a purchase on a card says which fatura it joined, how much that fatura has gathered and the day it leaves the balance (SOL-296).
 - With soldi-api 0.28.1, a deleted payment of a conta no longer comes back on another day (SOL-294).
-
-## [Unreleased]
 
 ## 0.101.0
 

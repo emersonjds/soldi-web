@@ -444,7 +444,7 @@ describe("Contas fixas", () => {
       expect(
         within(await panel()).getByText("Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos."),
       ).toBeInTheDocument();
-      await userEvent.click(within(await panel()).getByRole("button", { name: "Excluir conta fixa" }));
+      await userEvent.click(within(await panel()).getByRole("button", { name: "Excluir conta de todos os meses" }));
       expect(await screen.findByText("Conta fixa excluída")).toBeInTheDocument();
       expect(names()).toEqual(["Luz (Enel)", "Academia"]);
       expect(within(await panel()).getByLabelText("Nome da conta fixa")).toHaveValue("");
