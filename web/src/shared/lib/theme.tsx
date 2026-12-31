@@ -16,21 +16,24 @@ const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
+  window.addEventListener("storage", listener);
   return () => {
     listeners.delete(listener);
+    window.removeEventListener("storage", listener);
   };
 };
 
-/** Kept for the visit when storage throws (private mode, blocked). */
-let unstored: Theme = "light";
+/** Kept for the visit when storage throws (private mode, blocked, full). */
+let unstored: Theme | undefined;
 
 const toTheme = (value: string | null) => THEMES.find((theme) => theme === value) ?? "light";
 
 const readTheme = () => {
+  if (unstored) return unstored;
   try {
     return toTheme(localStorage.getItem("soldi:theme"));
   } catch {
-    return unstored;
+    return "light";
   }
 };
 
@@ -38,6 +41,7 @@ export const chooseTheme = (value: string) => {
   const theme = toTheme(value);
   try {
     localStorage.setItem("soldi:theme", theme);
+    unstored = undefined;
   } catch {
     unstored = theme;
   }
