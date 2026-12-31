@@ -908,6 +908,68 @@ describe("Contas a pagar", () => {
       expect(new URL(post?.url ?? "").pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
       expect(new URL(post?.url ?? "").searchParams.get("month")).toBe("2026-11");
     });
+
+    describe("the focus once the row leaves the list", () => {
+      const REMOVED = { ...BILLS_OF_MONTH[1], skipped: true, lands_on: null };
+      const title = () => within(card()).getByRole("heading", { level: 2 }).firstElementChild;
+      const takeOut = async () => {
+        const opener = within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent}` });
+        await waitFor(() => expect(opener).toBeEnabled());
+        await userEvent.click(opener);
+        await userEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+      };
+      /** The delete answers only once let go, after the sheet has closed. */
+      const takePaidOut = async () => {
+        const { serverHas } = show([BILLS_OF_MONTH[0], PAID_RENT], REPLIES);
+        const stubbed = globalThis.fetch;
+        const { promise: held, resolve: letGo } = Promise.withResolvers<void>();
+        vi.stubGlobal("fetch", async (request: Request) => {
+          if (request.method === "DELETE") await held;
+          return stubbed(request);
+        });
+        await loaded();
+        await takeOut();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        serverHas([BILLS_OF_MONTH[0], REMOVED]);
+        return letGo;
+      };
+
+      it("goes to the card's title from an unpaid conta", async () => {
+        const { serverHas } = show(BILLS_OF_MONTH, {
+          ...REPLIES,
+          [`PUT /api/bills/${BILL_ALUGUEL.id}/months/2026-11`]: { status: 204 },
+        });
+        await loaded();
+        serverHas([BILLS_OF_MONTH[0], REMOVED]);
+
+        await takeOut();
+
+        await waitFor(() => expect(rows()).toEqual(["Luz (Enel)"]));
+        await waitFor(() => expect(title()).toHaveFocus());
+      });
+
+      it("goes to the card's title from a paid conta, whose row leaves after the sheet closed", async () => {
+        const letGo = await takePaidOut();
+        expect(rows()).toContain(rent);
+
+        letGo();
+
+        await waitFor(() => expect(rows()).toEqual(["Luz (Enel)"]));
+        await waitFor(() => expect(title()).toHaveFocus());
+      });
+
+      it("stays where the person has already moved it", async () => {
+        const letGo = await takePaidOut();
+        const manage = screen.getByRole("link", { name: "Gerenciar contas fixas" });
+        manage.focus();
+
+        letGo();
+
+        await waitFor(() => expect(rows()).toEqual(["Luz (Enel)"]));
+        expect(await screen.findByText(`${rent} saiu de novembro`)).toBeInTheDocument();
+        expect(manage).toHaveFocus();
+      });
+    });
   });
 
   describe("paying a deleted month (SOL-300)", () => {
@@ -942,6 +1004,122 @@ describe("Contas a pagar", () => {
 
       expect(await screen.findByText("Não foi possível marcar como paga.")).toBeInTheDocument();
       await waitFor(() => expect(line()).toBeInTheDocument());
+    });
+
+    describe("then Não paguei", () => {
+      const PAID = { ...PAID_RENT, payment_date: "2026-11-05" };
+      const RENT_PAYMENT = { ...PAYMENT, recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
+      const MONTH_PATH = `/api/bills/${BILL_ALUGUEL.id}/months/2026-11`;
+      const REPLIES = {
+        "GET /api/bills": { status: 200, body: BILLS },
+        "GET /api/categories": { status: 200, body: CATEGORIES },
+        "GET /api/transactions": { status: 200, body: [RENT_PAYMENT] },
+        [PAY]: { status: 201, body: RENT_PAYMENT },
+        [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
+        [`DELETE /api/transactions/${PAYMENT.id}`]: { status: 204 },
+        [`PUT ${MONTH_PATH}`]: { status: 204 },
+        [`DELETE ${MONTH_PATH}`]: { status: 204 },
+      };
+      const changes = (requests: Request[]) =>
+        requests
+          .filter(({ method, url }) => method !== "GET" && url.includes("/api/bills/"))
+          .map(({ method, url }) => `${method} ${new URL(url).pathname.split("/").slice(4).join("/")}`);
+      const unpay = async () => {
+        const check = await screen.findByRole("button", { name: `Não paguei ${rent}` });
+        await waitFor(() => expect(check).toBeEnabled());
+        await userEvent.click(check);
+      };
+      const payRemoved = async (removed: Schemas["BillOfMonth"] = REMOVED, replies: Record<string, Reply> = {}) => {
+        const shown = show([removed], { ...REPLIES, ...replies });
+        const sheet = await openRemoved();
+        shown.serverHas([PAID]);
+        await userEvent.click(within(sheet).getByRole("button", { name: "Pagar" }));
+        await waitFor(() => expect(line()).not.toBeInTheDocument());
+        return shown;
+      };
+
+      it.each([
+        ["", REMOVED, null],
+        [" with its own amount", { ...REMOVED, adjusted: true, amount: "1900.00" }, "1900.00"],
+      ])("takes the month out again%s, also after Desfazer", async (_name, removed, amount) => {
+        const { requests, serverHas } = await payRemoved(removed);
+        serverHas([removed]);
+
+        await unpay();
+
+        expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
+        expect(line()).toBeInTheDocument();
+        expect(card()).toHaveTextContent("0 de 0");
+        expect(changes(requests)).toEqual(["POST pay", "DELETE pay", "PUT months/2026-11"]);
+        const put = requests.find(({ method }) => method === "PUT");
+        expect(await put?.clone().json()).toEqual({ amount, skipped: true });
+
+        serverHas([PAID]);
+        await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+        await waitFor(() => expect(line()).not.toBeInTheDocument());
+        serverHas([removed]);
+        await unpay();
+
+        await waitFor(() =>
+          expect(changes(requests).slice(3)).toEqual(["POST pay", "DELETE pay", "PUT months/2026-11"]),
+        );
+        const last = requests.filter(({ method }) => method === "PUT")[1];
+        expect(await last.json()).toEqual({ amount, skipped: true });
+      });
+
+      it("says the month did not leave when only the payment could be undone", async () => {
+        const { serverHas } = await payRemoved(REMOVED, {
+          [`PUT ${MONTH_PATH}`]: { status: 500, body: problem(500, "Falhou.") },
+        });
+        serverHas([BILLS_OF_MONTH[1]]);
+
+        await unpay();
+
+        expect(await screen.findByText("Não foi possível excluir deste mês. Tente de novo.")).toBeInTheDocument();
+        expect(screen.getByText("Pagamento desfeito")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: `Marcar ${rent} como paga` })).toBeInTheDocument();
+        expect(line()).not.toBeInTheDocument();
+      });
+
+      it("leaves the month pending when Desfazer had only brought back a payment of a month never deleted", async () => {
+        const { requests, serverHas } = show([BILLS_OF_MONTH[1]], REPLIES);
+        await loaded();
+        serverHas([PAID]);
+        await userEvent.click(within(rowOf(rent)).getByRole("button", { name: `Pagar ${rent}` }));
+        await screen.findByRole("button", { name: `Não paguei ${rent}` });
+        const opener = within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent}` });
+        await waitFor(() => expect(opener).toBeEnabled());
+        await userEvent.click(opener);
+        serverHas([REMOVED]);
+        await userEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+        await waitFor(() => expect(line()).toBeInTheDocument());
+        serverHas([PAID]);
+        await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+        await waitFor(() => expect(line()).not.toBeInTheDocument());
+        serverHas([BILLS_OF_MONTH[1]]);
+
+        await unpay();
+
+        expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
+        expect(changes(requests)).toEqual(["POST pay", "POST pay", "DELETE pay"]);
+      });
+
+      it("leaves the month pending when it had been put back before it was paid by itself", async () => {
+        const { requests, serverHas } = await payRemoved();
+        serverHas([REMOVED]);
+        await unpay();
+        await userEvent.click(await screen.findByRole("button", { name: /^Fora do saldo de novembro/ }));
+        await userEvent.click(within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent} de novembro` }));
+        serverHas([PAID]);
+        await userEvent.click(await screen.findByRole("button", { name: "Colocar de volta" }));
+        await waitFor(() => expect(line()).not.toBeInTheDocument());
+        serverHas([BILLS_OF_MONTH[1]]);
+
+        await unpay();
+
+        await waitFor(() => expect(changes(requests).slice(3)).toEqual(["DELETE months/2026-11", "DELETE pay"]));
+        expect(await screen.findByRole("button", { name: `Marcar ${rent} como paga` })).toBeInTheDocument();
+      });
     });
   });
 
