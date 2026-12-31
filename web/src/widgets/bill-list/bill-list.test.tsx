@@ -271,6 +271,12 @@ describe("Contas fixas", () => {
       expect(within(card).getByText(`Vence no dia ${date.slice(8)}`)).toBeInTheDocument();
     });
 
+    it("never says every bill is paid while a payment waits for its day (D69)", async () => {
+      withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, overdue: false, payment_date: "2026-11-30" })));
+
+      expect(within(await nextDue()).getByText("Nada a vencer este mês")).toBeInTheDocument();
+    });
+
     it("says every bill of the month is paid", async () => {
       withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, overdue: false })));
 
