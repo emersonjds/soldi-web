@@ -602,7 +602,9 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
             {removed.length > 0 && (
               <Collapsible>
                 <CollapsibleTrigger className="group/trigger text-muted-foreground focus-visible:outline-ring flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm focus-visible:outline-2">
-                  Fora do saldo de {monthName(view.month, view.month)} ({removed.length})
+                  <span>
+                    Fora do saldo de {monthName(view.month, view.month)} ({removed.length})
+                  </span>
                   <ChevronDown
                     className="size-4 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
                     aria-hidden
