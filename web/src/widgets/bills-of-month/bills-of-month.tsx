@@ -20,6 +20,7 @@ import {
   useUnpayBill,
 } from "@/entities/bill/bill-queries";
 import { BillStatus } from "@/entities/bill/bill-status";
+import { paymentRefusal } from "@/entities/bill/month-question";
 import { billKey } from "@/entities/month/forecast-alert";
 import { ALL_BILLS_PAID, countedBills, dueDays, isScheduled, isSettled, nextDue } from "@/entities/month/schedule";
 import { type Transaction, transactionsQuery, useTransactions } from "@/entities/transaction/transaction-queries";
@@ -123,13 +124,15 @@ const Caption = ({ bill, month }: { bill: BillOfMonth; month: string }) => {
     );
   }
   const paidOn = bill.payment_date;
-  if (paidOn && isScheduled(bill))
+  if (paidOn && isScheduled(bill)) {
+    const carried = carriedFrom(bill, month);
     return (
       <span className="text-primary flex items-center gap-1 text-xs">
         <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-        Marcada para {dayMonthSeen(paidOn, month)}
+        {carried && `${bill.is_card ? "Fatura" : "Conta"} de ${carried} · `}Marcada para {dayMonthSeen(paidOn, month)}
       </span>
     );
+  }
   const paidOutside =
     bill.paid && paidOn && !bill.due_date.startsWith(paidOn.slice(0, 7)) && `Paga em ${dayMonthSeen(paidOn, month)}`;
   const day = bill.due_date.slice(8);
@@ -420,13 +423,20 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     setSheetOpen(true);
   };
 
-  const payFailed = () => toast.error("Não foi possível marcar como paga.");
+  const payFailed = (bill: BillOfMonth) => (error: unknown) =>
+    toast.error(
+      paymentRefusal(error, {
+        kind: bill.is_card ? "fatura" : "conta",
+        month: monthName(bill.due_date, bill.due_date),
+        openingDate: undefined,
+      }) ?? "Não foi possível marcar como paga.",
+    );
 
   // A fatura and a variable bill are paid only through the sheet (D28, D44).
   const payNow = (bill: BillOfMonth) => {
     if (bill.is_card || bill.variable) return adjust(bill);
     const month = bill.due_date.slice(0, 7);
-    pay.mutate({ billId: bill.bill_id, month, date: payDateFor(month, bill.due_date) }, { onError: payFailed });
+    pay.mutate({ billId: bill.bill_id, month, date: payDateFor(month, bill.due_date) }, { onError: payFailed(bill) });
   };
 
   /** SOL-186: Desfazer books the payment again on its own date and amount; a fatura's has none. */
@@ -435,7 +445,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     const again = () =>
       pay.mutate(
         { billId: bill.bill_id, month, date: bill.payment_date ?? bill.due_date, amount: bill.amount },
-        { onError: payFailed },
+        { onError: payFailed(bill) },
       );
     unpay.mutate(
       { billId: bill.bill_id, month },

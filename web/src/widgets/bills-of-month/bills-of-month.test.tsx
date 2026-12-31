@@ -1316,6 +1316,7 @@ describe("Contas a pagar with a payment outside its month (SOL-290)", () => {
     });
     await loaded();
     expect(rows()).toEqual(["Aluguel Residencial de outubro", "Aluguel Residencial"]);
+    expect(rowOf("Aluguel Residencial de outubro")).toHaveTextContent("Conta de outubro · Marcada para 20/11");
     serverHas([CARRIED_ALUGUEL, BILLS_OF_MONTH[1]]);
     await userEvent.click(within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /^Desmarcar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
@@ -1337,6 +1338,26 @@ describe("Contas a pagar with a payment outside its month (SOL-290)", () => {
     await loaded();
     const amount = within(rowOf("Aluguel Residencial")).getByRole("button", { name: /ajustar valor pago/ });
     await waitFor(() => expect(amount).toBeEnabled());
+    await userEvent.click(amount);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("names the month of an earlier fatura scheduled for later", async () => {
+    show([{ ...FATURA, due_date: "2026-10-10", paid: true, payment_date: "2026-11-20" }]);
+    await loaded();
+    expect(card()).toHaveTextContent("Fatura de outubro · Marcada para 20/11");
+  });
+
+  it("says why when the month was already paid elsewhere", async () => {
+    show(BILLS_OF_MONTH, {
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: {
+        status: 409,
+        body: { ...problem(409, "Texto do servidor."), type: "urn:soldi:error:bill-already-paid" },
+      },
+    });
+    await loaded();
+    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Marcar/ }));
+    expect(await screen.findByText("A conta de novembro já está paga.")).toBeInTheDocument();
   });
 });
 

@@ -70,7 +70,9 @@ describe("BillStatus", () => {
     const { onUnpay } = status({ ...RENT, paid: true, payment_date: "2027-01-04" }, false, "04/01");
     expect(screen.queryByText(/Pago/)).not.toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Marcada para 04/01, Aluguel Residencial: desmarcar" });
-    expect(toggle).toHaveTextContent("Marcada");
+    expect(toggle).toHaveTextContent("");
+    expect(toggle).toHaveClass("min-w-11", "lg:hidden");
+    expect(screen.getByText("Marcada", { selector: "span.hidden" })).toHaveClass("lg:inline-flex");
     expect(toggle.querySelector("svg")).toBeInTheDocument();
     await userEvent.click(toggle);
     expect(onUnpay).toHaveBeenCalledOnce();
