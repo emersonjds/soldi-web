@@ -7,6 +7,13 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.104.0
+
+- No conta is shown as late: each conta and fatura enters the balance by itself on its due day and reads `Pago dia N`, and `Pagar` before that day books it early (SOL-295). Needs API 0.29.0.
+- The amount of a settled conta or fatura opens its payment, to correct what was paid or the day.
+- An open fatura from an earlier month moved to the next one; an old conta with no payment is out of the balance, and tapping its amount pays it later. The balance of today does not change; the projection may rise.
+- `Desfazer` after a card purchase is deleted puts it back on its card, and after an archived card's payment is deleted pays the same fatura again.
+
 ## 0.103.0
 
 - In Contas a pagar, a conta's name and amount open the same sheet, with `Excluir só de <mês>` before and after it is paid; an entry that pays a conta offers it too, and `Desfazer` pays that month again with its date, amount and note (SOL-300).

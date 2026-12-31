@@ -175,7 +175,7 @@ describe("Planilha day detail", () => {
     const today = await tap("Quinta-feira, 5 de novembro, hoje");
     expect(today).toHaveAccessibleName("Hoje, 5 nov");
     expect(groups(today)).toEqual([
-      ["Saída", "Saída R$ 400,00", "Internet | - R$ 400,00 | Conta fixa · venceu dia 02/11"],
+      ["Saída", "Saída R$ 400,00", "Internet | - R$ 400,00 | Conta fixa · a pagar"],
       ["Diário", "Diário R$ 19,75", "Comida fora | - R$ 19,75 | Diário"],
     ]);
     expect(text(within(today).getByRole("heading", { name: /Saída/ }))).toContain(cells[2].textContent?.slice(0, 6));
@@ -256,7 +256,7 @@ describe("Planilha day detail", () => {
 
     await within(today).findByText("Porto · na fatura");
     expect(groups(today)).toEqual([
-      ["Saída", "Saída R$ 400,00", "Internet | - R$ 400,00 | Conta fixa · venceu dia 02/11"],
+      ["Saída", "Saída R$ 400,00", "Internet | - R$ 400,00 | Conta fixa · a pagar"],
       ["Diário", "Diário R$ 19,75", "Comida fora | - R$ 19,75 | Diário", "Jantar | - R$ 80,00 | Porto · na fatura"],
     ]);
     expect(text(within(today).getByRole("heading", { name: /Diário/ }))).toContain(cells[3].textContent);

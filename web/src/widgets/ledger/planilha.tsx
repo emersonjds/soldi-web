@@ -188,7 +188,7 @@ const groupsOf = (
     ...row.landed.map((bill) => ({
       key: billKey(bill),
       title: bill.name,
-      caption: dueCaption(bill, view.month),
+      caption: dueCaption(bill),
       amount: bill.amount,
       due: bill,
     })),

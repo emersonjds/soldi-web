@@ -252,6 +252,8 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
   const change = (next: MonthState, done: string, failed: string) => {
     const previous = monthStateOf(bill);
     const base = { billId: bill.bill_id, month, normal };
+    // Put back on its due day it settles at once, and the API skips no paid month.
+    const settles = !next.skipped && bill.due_date === todayISO();
     onOpenChange(false);
     setMonth.mutate(
       { ...base, ...next },
@@ -259,7 +261,7 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
         onSuccess: () =>
           toast(done, {
             duration: 5000,
-            action: {
+            action: !settles && {
               label: "Desfazer",
               onClick: () =>
                 setMonth.mutate(

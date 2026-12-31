@@ -7,7 +7,6 @@ import { renderWithQuery } from "@/test/render";
 import {
   BILL_ALUGUEL,
   BILLS_OF_MONTH,
-  CARRIED_ALUGUEL,
   MONTH,
   MOVEMENTS,
   RESGATE,
@@ -58,13 +57,6 @@ const due = (name: string, rest: Partial<Due> = {}): Due => ({
   lands_on: "2026-11-10",
   ...rest,
 });
-
-/** The three unpaid states: a pagar on the 10th, overdue since the 2nd, carried from October. */
-const states = (name: string, rest: Partial<Due> = {}): Due[] => [
-  due(name, rest),
-  due(`${name} vencida`, { due_date: "2026-11-02", overdue: true, lands_on: "2026-11-05", ...rest }),
-  due(`${name} antiga`, { ...CARRIED_ALUGUEL, name: `${name} antiga`, bill_id: `old-${name}`, ...rest }),
-];
 
 type Setup = {
   transactions?: Schemas["Transaction"][];
@@ -187,26 +179,19 @@ describe("Ledger captions (SOL-159)", () => {
     expect(await screen.findByText("Nenhuma conta fixa neste mês.")).toBeInTheDocument();
   });
 
-  it("A5: names the kind of an unpaid fixa, parcelada and last parcela in each state, red with venceu when late", () => {
+  it("A5: names the kind of an unpaid fixa, parcelada and last parcela, a pagar and never red", () => {
     show({
       billsOfMonth: [
-        ...states("Aluguel"),
-        ...states("Carro", { installment: 3, installments: 12 }),
-        ...states("Moto", { installment: 12, installments: 12 }),
+        due("Aluguel", { overdue: true }),
+        due("Carro", { installment: 3, installments: 12 }),
+        due("Moto", { installment: 12, installments: 12 }),
       ],
     });
 
-    expect(item("Aluguel")).toHaveTextContent("Conta fixa · a pagar");
-    expect(item("Aluguel vencida")).toHaveTextContent("Conta fixa · venceu dia 02/11");
-    expect(item("Aluguel antiga de outubro")).toHaveTextContent("Conta fixa · venceu em outubro");
+    expect(within(item("Aluguel")).getByText("Conta fixa · a pagar")).toHaveClass("text-muted-foreground");
     expect(item("Carro")).toHaveTextContent("Parcela 3/12 · a pagar");
     expect(within(item("Carro")).getByText("Carro")).toHaveClass("line-clamp-2", "break-words");
-    expect(item("Carro vencida")).toHaveTextContent("Parcela 3/12 · venceu dia 02/11");
-    expect(item("Carro antiga de outubro")).toHaveTextContent("Parcela 3/12 · venceu em outubro");
     expect(item("Moto")).toHaveTextContent("Última parcela · a pagar");
-    expect(item("Moto vencida")).toHaveTextContent("Última parcela · venceu dia 02/11");
-    expect(item("Moto antiga de outubro")).toHaveTextContent("Última parcela · venceu em outubro");
-    expect(within(item("Carro vencida")).getByText("Parcela 3/12 · venceu dia 02/11")).toHaveClass("text-expense");
   });
 
   it("A5: marks an unpaid variable row with valor variável", () => {
@@ -219,14 +204,12 @@ describe("Ledger captions (SOL-159)", () => {
     const paid = { ...PAYMENT, note: "Porto pago", recurring_bill_id: CARD.id };
     show({
       transactions: [paid],
-      billsOfMonth: [paidRow({ is_card: true }), ...states("Porto", { is_card: true })],
+      billsOfMonth: [paidRow({ is_card: true }), due("Porto", { is_card: true })],
       bills: [CARD],
     });
 
     expect(row(/Porto pago/)).toHaveTextContent("Fatura · paga");
     expect(item("Porto")).toHaveTextContent("Fatura · a pagar");
-    expect(item("Porto vencida")).toHaveTextContent("Fatura · venceu dia 02/11");
-    expect(item("Porto antiga de outubro")).toHaveTextContent("Fatura · venceu em outubro");
   });
 
   it("keeps a row that is still saving out of reach until the server gives it an id (SOL-252)", async () => {
@@ -300,13 +283,6 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
     await waitFor(() => expect(edit).toBeEnabled());
     await userEvent.click(edit);
     expect(await screen.findByRole("dialog", { name: "Editar conta" })).toBeInTheDocument();
-  });
-
-  it("opens a carried row's own month", async () => {
-    show({ billsOfMonth: [{ ...CARRIED_ALUGUEL, name: "Aluguel" }] });
-
-    await userEvent.click(screen.getByRole("button", { name: /^Abrir\s*Aluguel.*venceu em outubro/ }));
-    expect(await screen.findByRole("dialog", { name: "Aluguel · outubro" })).toBeInTheDocument();
   });
 
   it("opens a card row's fatura", async () => {

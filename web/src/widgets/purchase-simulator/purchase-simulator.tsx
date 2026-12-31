@@ -76,15 +76,6 @@ export const PurchaseSimulator = () => {
   const drafted = amount ? draftRows({ amount, date, count: inputs.count, card }) : null;
   // A parcela at zero cents is no purchase.
   const rows = drafted?.every((row) => row.cents < 0) ? drafted : null;
-  const faturaMonth = (card && rows ? rows[0].date : today).slice(0, 7);
-  const fatura = useMonth(faturaMonth);
-  const paid = Boolean(
-    card &&
-      rows &&
-      fatura.data?.bills_of_month.some(
-        (bill) => bill.is_card && bill.bill_id === card.id && bill.paid && bill.due_date.startsWith(faturaMonth),
-      ),
-  );
   const parcela = rows ? -rows[0].cents : 0;
   const money = (value: number) => formatMoney(fromCents(value), currency);
 
@@ -289,7 +280,6 @@ export const PurchaseSimulator = () => {
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              {paid && <p className="text-expense-text text-sm">Essa fatura já foi paga.</p>}
             </Field>
           )}
 
@@ -321,7 +311,7 @@ export const PurchaseSimulator = () => {
             >
               <RotateCcw aria-hidden className="size-5" />
             </Button>
-            <BrandButton type="button" disabled={!rows || paid} onClick={calculate} className="min-w-0 flex-1">
+            <BrandButton type="button" disabled={!rows} onClick={calculate} className="min-w-0 flex-1">
               <Calculator aria-hidden />
               Calcular Projeção
             </BrandButton>
@@ -345,7 +335,7 @@ export const PurchaseSimulator = () => {
         </aside>
 
         <div aria-live="polite" className="empty:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {shown && rows && amount && !paid && (
+          {shown && rows && amount && (
             <Results
               rows={rows}
               count={inputs.count}

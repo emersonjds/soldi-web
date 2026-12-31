@@ -227,7 +227,7 @@ export const BILL_PAUSED: Schemas["Bill"] = {
 
 export const BILLS = [BILL_ALUGUEL, BILL_LUZ, BILL_PAUSED];
 
-/** Today is 2026-11-05: the rent is due on the 10th, the power bill went overdue on the 2nd. */
+/** Today is 2026-11-05: the rent is due on the 10th, the power bill settled by itself on the 2nd. */
 export const BILLS_OF_MONTH: Schemas["BillOfMonth"][] = [
   {
     bill_id: BILL_LUZ.id,
@@ -236,9 +236,10 @@ export const BILLS_OF_MONTH: Schemas["BillOfMonth"][] = [
     color: LUZ.color,
     amount: "284.10",
     due_date: "2026-11-02",
-    paid: false,
-    transaction_id: null,
-    overdue: true,
+    paid: true,
+    payment_date: "2026-11-02",
+    transaction_id: "t-luz",
+    overdue: false,
     is_card: false,
     variable: false,
     adjusted: false,
@@ -261,13 +262,14 @@ export const BILLS_OF_MONTH: Schemas["BillOfMonth"][] = [
   },
 ];
 
-/** October's rent still unpaid, carried into November and landed today (the 5th), D17. */
+/** October's rent, its payment dated ahead: the only row the API brings from an earlier month (SOL-290). */
 export const CARRIED_ALUGUEL: Schemas["BillOfMonth"] = {
   ...BILLS_OF_MONTH[1],
   due_date: "2026-10-10",
-  overdue: true,
-  is_card: false,
-  lands_on: "2026-11-05",
+  paid: true,
+  payment_date: "2026-11-20",
+  transaction_id: "t-october",
+  lands_on: null,
 };
 
 /** The owner's November (SOL-49/50), today the 5th: R$ 6.150,00 until the 22nd, red on the 23rd, worst on the 28th, back on the 30th. */
@@ -579,7 +581,7 @@ const planilhaDay = (index: number, projected: string, rest: Partial<Schemas["Da
 
 /**
  * November for the planilha, today the 5th: 300 in and 50 resgatado on the 2nd, a paid 200 on the 3rd, 30,25 diário on the 4th;
- * on the 5th a conta due on the 2nd lands (400) plus 19,75 diário; a 1.850 conta lands on the 10th, -1.150,00 from then on.
+ * on the 5th a conta put back that day lands (400) plus 19,75 diário; a 1.850 conta lands on the 10th, -1.150,00 from then on.
  */
 export const PLANILHA_MONTH: Schemas["MonthView"] = {
   ...MONTH,
@@ -594,7 +596,7 @@ export const PLANILHA_MONTH: Schemas["MonthView"] = {
   ],
   bills_of_month: [
     { ...forecastBill(4, "Luz", "200.00", "2026-11-03"), paid: true, transaction_id: "t4", lands_on: null },
-    { ...forecastBill(5, "Internet", "400.00", "2026-11-02"), overdue: true, lands_on: "2026-11-05" },
+    forecastBill(5, "Internet", "400.00", "2026-11-05"),
     forecastBill(6, "Financiamento", "1850.00", "2026-11-10"),
   ],
 };

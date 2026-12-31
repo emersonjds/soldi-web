@@ -154,6 +154,13 @@ describe("PayBillSheet", () => {
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: null, skipped: true });
   });
 
+  it("offers no Desfazer when the conta put back is due today, since it settles at once", async () => {
+    show({ skipped: true, lands_on: null, due_date: "2026-11-05" });
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Colocar de volta" }));
+    expect(await screen.findByText(/^Aluguel Residencial voltou para/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+  });
+
   it("brings back a skipped adjusted month with its amount", async () => {
     const requests = show({ skipped: true, adjusted: true, amount: "2300.00" });
     await userEvent.click(within(await sheet()).getByRole("button", { name: "Colocar de volta" }));
