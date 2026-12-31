@@ -108,11 +108,11 @@ describe("EditBillSheet removal (SOL-153)", () => {
     return onArchive;
   };
 
-  it("names the removal Excluir conta fixa and says the payments stay", async () => {
+  it("names the removal Excluir conta de todos os meses and says the payments stay", async () => {
     const onArchive = edit(BILL_ALUGUEL);
 
     const form = await screen.findByRole("dialog", { name: "Editar conta" });
-    const remove = within(form).getByRole("button", { name: "Excluir conta fixa" });
+    const remove = within(form).getByRole("button", { name: "Excluir conta de todos os meses" });
     expect(remove).toHaveClass("min-h-11");
     expect(
       within(form).getByText("Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos."),
@@ -127,7 +127,7 @@ describe("EditBillSheet removal (SOL-153)", () => {
 
     const form = await screen.findByRole("dialog", { name: "Editar conta" });
     expect(within(form).getByRole("button", { name: "Excluir cartão" })).toBeInTheDocument();
-    expect(within(form).queryByRole("button", { name: "Excluir conta fixa" })).not.toBeInTheDocument();
+    expect(within(form).queryByRole("button", { name: "Excluir conta de todos os meses" })).not.toBeInTheDocument();
   });
 });
 
@@ -244,7 +244,7 @@ describe("EditBillSheet switches a conta between fixa and parcelada (SOL-161)", 
   it("offers no Excluir without onArchive", async () => {
     const { form } = await edit(FIES);
 
-    expect(within(form).queryByRole("button", { name: "Excluir conta fixa" })).not.toBeInTheDocument();
+    expect(within(form).queryByRole("button", { name: "Excluir conta de todos os meses" })).not.toBeInTheDocument();
   });
 
   describe("says a fixed amount pays itself (SOL-186)", () => {

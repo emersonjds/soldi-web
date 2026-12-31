@@ -371,7 +371,7 @@ describe("Contas a pagar", () => {
       expect(await screen.findByText("Não foi possível marcar como paga.")).toBeInTheDocument();
     });
 
-    it("opens a paid fixa's payment from its amount to fix the value, with no Excluir, once the payment is loaded", async () => {
+    it("opens a paid fixa's payment from its amount to fix the value once the payment is loaded; of no known conta, with no Excluir", async () => {
       show([PAID_RENT, { ...PAID_RENT, bill_id: "b-missing", name: "Água", transaction_id: "t-missing" }], {
         ...ON_THE_3RD,
         "GET /api/categories": { status: 200, body: CATEGORIES },
@@ -391,7 +391,7 @@ describe("Contas a pagar", () => {
       expect(within(sheet).queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
     });
 
-    it("keeps Desmarcar on a paid variable bill, with no amount button, and its toast's Desfazer re-pays the paid amount", async () => {
+    it("keeps Desmarcar on a paid variable bill, its amount waiting for the payment, and its toast's Desfazer re-pays the paid amount", async () => {
       const { requests } = show([{ ...LUZ, paid: true, payment_date: PAID_ON.date }], {
         "DELETE /api/bills/b-luz/pay": { status: 204 },
         "POST /api/bills/b-luz/pay": { status: 201, body: PAID_ON },
@@ -400,7 +400,7 @@ describe("Contas a pagar", () => {
       const row = rowOf("Luz");
       await waitFor(() => expect(row).toHaveTextContent("Pago no prazo"));
       expect(within(row).getByRole("button", { name: "Pago, Luz" })).toBeInTheDocument();
-      expect(within(row).queryByRole("button", { name: /ajustar/ })).not.toBeInTheDocument();
+      expect(within(row).getByRole("button", { name: /ajustar valor pago de Luz$/ })).toBeDisabled();
 
       await userEvent.click(within(row).getByRole("button", { name: "Desmarcar Luz" }));
       await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
@@ -840,26 +840,101 @@ describe("Contas a pagar", () => {
     });
   });
 
-  describe("edit and remove from the name (SOL-153)", () => {
+  describe("name and amount open the same sheet (SOL-300)", () => {
+    const RENT_PAYMENT = { ...PAYMENT, recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
+    const REPLIES = {
+      "GET /api/bills": { status: 200, body: BILLS },
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+      "GET /api/transactions": { status: 200, body: [RENT_PAYMENT] },
+      [`DELETE /api/transactions/${PAYMENT.id}`]: { status: 204 },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: RENT_PAYMENT },
+    };
+    const rent = BILLS_OF_MONTH[1].name;
+    const FROM = [
+      ["name", `Abrir ${rent}`],
+      ["amount", /: ajustar (pagamento|valor pago) de Aluguel Residencial$/],
+    ] as const;
+
+    it.each(FROM)(
+      "opens an unpaid conta's month from its %s, with the month delete and Editar conta",
+      async (_from, name) => {
+        show([BILLS_OF_MONTH[1]], REPLIES);
+        await loaded();
+
+        await userEvent.click(within(rowOf(rent)).getByRole("button", { name }));
+
+        const sheet = await screen.findByRole("dialog", { name: `${rent} · novembro` });
+        expect(within(sheet).getByRole("button", { name: "Excluir só de novembro" })).toBeInTheDocument();
+        await waitFor(() => expect(within(sheet).getByRole("button", { name: "Editar conta" })).toBeEnabled());
+      },
+    );
+
+    it.each(
+      FROM.flatMap(([from, name]) => [
+        { from, name, kind: "fixed", variable: false },
+        { from, name, kind: "variable", variable: true },
+      ]),
+    )(
+      "opens a paid $kind conta's payment from its $from, with the month delete and Editar conta",
+      async ({ name, variable }) => {
+        show([{ ...PAID_RENT, variable }], REPLIES);
+        await loaded();
+        const opener = within(rowOf(rent)).getByRole("button", { name });
+        await waitFor(() => expect(opener).toBeEnabled());
+
+        await userEvent.click(opener);
+
+        const sheet = await screen.findByRole("dialog", { name: "Editar lançamento" });
+        expect(await within(sheet).findByRole("button", { name: "Excluir só de novembro" })).toBeInTheDocument();
+        await userEvent.click(within(sheet).getByRole("button", { name: "Editar conta" }));
+        expect(await screen.findByRole("dialog", { name: "Editar conta" })).toBeInTheDocument();
+      },
+    );
+
+    it("takes a paid conta out of the month, and Desfazer pays it again in that month", async () => {
+      const { requests } = show([PAID_RENT], REPLIES);
+      await loaded();
+      const opener = within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent}` });
+      await waitFor(() => expect(opener).toBeEnabled());
+      await userEvent.click(opener);
+
+      await userEvent.click(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+      expect(await screen.findByText(`${rent} saiu de novembro`)).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+
+      await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
+      const post = requests.find((request) => request.method === "POST");
+      expect(new URL(post?.url ?? "").pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+      expect(new URL(post?.url ?? "").searchParams.get("month")).toBe("2026-11");
+    });
+  });
+
+  describe("edit and remove from the month sheet (SOL-153)", () => {
     const EDITING = {
       "GET /api/bills": { status: 200, body: BILLS },
       "GET /api/categories": { status: 200, body: CATEGORIES },
     };
-    const editOf = (name: string) => within(rowOf(name)).getByRole("button", { name: `Editar ${name}` });
+    const openerOf = (name: string) => within(rowOf(name)).getByRole("button", { name: `Abrir ${name}` });
+    const openEdit = async (name: string, user = userEvent.setup()) => {
+      await user.click(openerOf(name));
+      const edit = await screen.findByRole("button", { name: "Editar conta" });
+      await waitFor(() => expect(edit).toBeEnabled());
+      await user.click(edit);
+      return screen.findByRole("dialog", { name: "Editar conta" });
+    };
     const sent = (requests: Request[], method: string) =>
       requests.filter((request) => request.method === method && request.url.includes("/api/bills/"));
 
-    it("keeps the name disabled until the bills load, then opens Editar conta with the bill and saves it", async () => {
+    it("opens Editar conta from the month sheet with the bill and saves it", async () => {
       const { requests } = show(BILLS_OF_MONTH, {
         ...EDITING,
         [`PATCH /api/bills/${BILL_ALUGUEL.id}`]: { status: 200, body: BILL_ALUGUEL },
       });
       await loaded();
-      expect(editOf("Aluguel Residencial")).toHaveClass("min-h-11");
-      await waitFor(() => expect(editOf("Aluguel Residencial")).toBeEnabled());
+      expect(openerOf("Aluguel Residencial")).toHaveClass("min-h-11");
 
-      await userEvent.click(editOf("Aluguel Residencial"));
-      const sheet = await screen.findByRole("dialog", { name: "Editar conta" });
+      const sheet = await openEdit("Aluguel Residencial");
       expect(within(sheet).getByLabelText("Nome da conta fixa")).toHaveValue("Aluguel Residencial");
       expect(within(sheet).getByLabelText("Valor mensal fixo estimado")).toHaveValue("2.259,56");
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Conta Fixa" }));
@@ -868,31 +943,31 @@ describe("Contas a pagar", () => {
       expect(sent(requests, "PATCH")).toHaveLength(1);
     });
 
-    it("reads the row's caption as the edit button's description", async () => {
+    it("reads the row's caption as the name button's description", async () => {
       show([{ ...BILLS_OF_MONTH[0], variable: true }], EDITING);
       await loaded();
 
-      expect(editOf("Luz (Enel)")).toHaveAccessibleDescription(/Venceu dia 02\/11/);
-      expect(editOf("Luz (Enel)")).toHaveAccessibleDescription(/valor variável/);
+      expect(openerOf("Luz (Enel)")).toHaveAccessibleDescription(/Venceu dia 02\/11/);
+      expect(openerOf("Luz (Enel)")).toHaveAccessibleDescription(/valor variável/);
     });
 
-    it("hides the chevron while the name cannot open Editar conta", async () => {
-      show(BILLS_OF_MONTH);
+    it("hides the chevron while a paid conta waits for its payment", async () => {
+      show([PAID_RENT]);
       await loaded();
 
-      expect(editOf("Luz (Enel)")).toBeDisabled();
-      expect(editOf("Luz (Enel)").querySelector(".lucide-chevron-right")).toBeNull();
+      expect(openerOf("Aluguel Residencial")).toBeDisabled();
+      expect(openerOf("Aluguel Residencial").querySelector(".lucide-chevron-right")).toBeNull();
     });
 
-    it("names a carried row's edit after its month and leaves a card on its fatura", async () => {
+    it("names a carried row after its month and leaves a card on its fatura", async () => {
       show([CARRIED_ALUGUEL, FATURA], EDITING);
       await loaded();
 
-      expect(editOf("Aluguel Residencial de outubro")).toBeInTheDocument();
-      expect(within(rowOf("Fatura Porto")).queryByRole("button", { name: /^Editar/ })).not.toBeInTheDocument();
+      expect(openerOf("Aluguel Residencial de outubro")).toBeInTheDocument();
+      expect(within(rowOf("Fatura Porto")).queryByRole("button", { name: /^Abrir/ })).not.toBeInTheDocument();
     });
 
-    describe("Excluir conta fixa", () => {
+    describe("Excluir conta de todos os meses", () => {
       beforeEach(() => {
         vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["Date", "setTimeout", "clearTimeout"] });
         vi.setSystemTime(new Date(2026, 10, 5, 12));
@@ -900,10 +975,8 @@ describe("Contas a pagar", () => {
 
       const remove = async (name: string) => {
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        await waitFor(() => expect(editOf(name)).toBeEnabled());
-        await user.click(editOf(name));
-        const sheet = await screen.findByRole("dialog", { name: "Editar conta" });
-        await user.click(within(sheet).getByRole("button", { name: "Excluir conta fixa" }));
+        const sheet = await openEdit(name, user);
+        await user.click(within(sheet).getByRole("button", { name: "Excluir conta de todos os meses" }));
         return user;
       };
 
