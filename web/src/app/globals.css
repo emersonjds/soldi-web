@@ -4,7 +4,7 @@
 
 @import "../styles/presets/soldi.css";
 
-/* Template components/ui carry dark: variants; this keeps them inert (Tailwind 4 would map them to prefers-color-scheme). */
+/* dark: follows the class AppTheme sets on <html> (SOL-289); Tailwind 4 would map it to prefers-color-scheme. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
