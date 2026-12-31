@@ -115,7 +115,7 @@ const carriedFrom = (bill: BillOfMonth, month: string) =>
 /** Spec 2026-11-11: desktop says since when a bill is late or whether it was paid on time; mobile keeps the date. A payment outside its month says its day at every width (D69). */
 const Caption = ({ bill, month }: { bill: BillOfMonth; month: string }) => {
   if (bill.skipped && !bill.installments) {
-    const skipped = `pulada em ${monthName(bill.due_date, bill.due_date)}`;
+    const skipped = `fora do saldo de ${monthName(bill.due_date, bill.due_date)}`;
     return (
       <>
         <span className="text-muted-foreground hidden text-xs lg:flex">{skipped}</span>
@@ -260,7 +260,7 @@ const Row = ({
     (bill.installment === bill.installments
       ? "Última parcela"
       : `Parcela ${bill.installment}/${bill.installments} · termina em ${monthAbbrev(addMonths(bill.due_date.slice(0, 7), bill.installments - Number(bill.installment)))}`);
-  if (parcel && bill.skipped) parcel = `Parcela ${bill.installment}/${bill.installments} · pulada`;
+  if (parcel && bill.skipped) parcel = `Parcela ${bill.installment}/${bill.installments} · fora do saldo`;
   const amount = (
     <span className="whitespace-nowrap">
       {estimated && <span aria-hidden>≈ </span>}

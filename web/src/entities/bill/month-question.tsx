@@ -11,12 +11,12 @@ import type { BillOfMonth } from "./bill-queries";
 export type PaymentKind = "conta" | "fatura";
 
 /** `settled`: why the month cannot be chosen. */
-export type MonthOption = { month: string; label: string; settled?: "já paga" | "já marcada" | "pulada" };
+export type MonthOption = { month: string; label: string; settled?: "já paga" | "já marcada" | "fora do saldo" };
 
 const settledOf = (bill: BillOfMonth): MonthOption["settled"] => {
   if (isScheduled(bill)) return "já marcada";
   if (bill.paid) return "já paga";
-  return bill.skipped ? "pulada" : undefined;
+  return bill.skipped ? "fora do saldo" : undefined;
 };
 
 const daysApart = (one: string, other: string) => Math.abs(Date.parse(one) - Date.parse(other));

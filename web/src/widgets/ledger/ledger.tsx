@@ -137,8 +137,8 @@ const amountNote = (bill: Due) => {
 export const dueCaption = (bill: Due, month: string) => {
   if (bill.skipped)
     return bill.installment
-      ? `Parcela ${bill.installment}/${bill.installments} · pulada`
-      : `pulada em ${monthName(bill.due_date, month)}`;
+      ? `Parcela ${bill.installment}/${bill.installments} · fora do saldo`
+      : `fora do saldo de ${monthName(bill.due_date, month)}`;
   return `${billKind(bill)} · ${dueStatus(bill, month)}${amountNote(bill)}`;
 };
 
