@@ -223,30 +223,27 @@ describe("Contas fixas", () => {
     const [luz, aluguel] = BILLS_OF_MONTH;
     const withRows = (rows: Schemas["BillOfMonth"][]) => open({ month: { ...NOVEMBER, bills_of_month: rows } });
 
-    it("puts an overdue bill first, as Vencida", async () => {
-      withRows(BILLS_OF_MONTH);
+    it("names the next bill still to come, never one already paid", async () => {
+      withRows([luz, { ...aluguel, name: "Gás", paid: true, due_date: "2026-11-06" }, aluguel]);
 
       const card = await nextDue();
-      expect(within(card).getByText("Luz (Enel)")).toHaveClass("line-clamp-2", "break-words");
-      expect(within(card).getByText("Vencida")).toBeInTheDocument();
-      expect(within(card).getByText("R$ 284,10")).toBeInTheDocument();
-      expect(within(card).getByText("Vence no dia 02")).toBeInTheDocument();
+      expect(within(card).getByText("Aluguel Residencial")).toHaveClass("line-clamp-2", "break-words");
+      expect(within(card).getByText("Em 5 dias")).toHaveClass("bg-secondary");
+      expect(within(card).getByText("R$ 2.259,56")).toBeInTheDocument();
+      expect(within(card).getByText("Vence no dia 10")).toBeInTheDocument();
     });
 
-    it("skips a bill registered after its day this month, which owes nothing yet (D17)", async () => {
-      withRows([
-        { ...luz, overdue: false },
-        { ...aluguel, due_date: "2026-11-07" },
-      ]);
+    it("never names a bill whose day passed, even one the API still sends as overdue", async () => {
+      withRows([{ ...luz, paid: false, overdue: true }]);
 
       const card = await nextDue();
-      expect(within(card).getByText("Aluguel Residencial")).toBeInTheDocument();
-      expect(within(card).queryByText("Vencida")).not.toBeInTheDocument();
+      expect(within(card).getByText("Nada a vencer este mês")).toBeInTheDocument();
+      expect(card).not.toHaveTextContent("Vencida");
     });
 
     it("skips a skipped month (D56)", async () => {
       withRows([
-        { ...luz, overdue: false, skipped: true, lands_on: null, due_date: "2026-11-06" },
+        { ...luz, paid: false, skipped: true, lands_on: null, due_date: "2026-11-06" },
         { ...aluguel, due_date: "2026-11-07" },
       ]);
 
@@ -272,13 +269,13 @@ describe("Contas fixas", () => {
     });
 
     it("never says every bill is paid while a payment waits for its day (D69)", async () => {
-      withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, overdue: false, payment_date: "2026-11-30" })));
+      withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, payment_date: "2026-11-30" })));
 
       expect(within(await nextDue()).getByText("Nada a vencer este mês")).toBeInTheDocument();
     });
 
     it("says every bill of the month is paid", async () => {
-      withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, overdue: false })));
+      withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true })));
 
       expect(within(await nextDue()).getByText("Todas as contas do mês pagas")).toBeInTheDocument();
     });

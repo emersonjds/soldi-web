@@ -14,7 +14,6 @@ import {
   ANA,
   BILL_ALUGUEL,
   BILLS_OF_MONTH,
-  CARRIED_ALUGUEL,
   CATEGORIES,
   COFRINHO_SEM_OBJETIVO,
   COFRINHOS,
@@ -317,7 +316,7 @@ describe("Mês", () => {
       return { ...day, projected_balance: "-1585.87", projected_tier: "red" };
     };
     const bills = [
-      { ...BILLS_OF_MONTH[0], lands_on: "2026-11-05" },
+      { ...BILLS_OF_MONTH[0], paid: false, due_date: "2026-11-05", lands_on: "2026-11-05" },
       { ...BILLS_OF_MONTH[1], lands_on: "2026-11-10" },
     ];
     open({
@@ -340,21 +339,7 @@ describe("Mês", () => {
       "Aluguel ResidencialConta fixa · a pagar- R$ 2.259,56",
     );
     expect(within(ledger()).getByRole("listitem", { name: "Luz (Enel)" })).toHaveTextContent(
-      "Luz (Enel)Conta fixa · venceu dia 02/11- R$ 284,10",
-    );
-  });
-
-  it("lands October's unpaid rent today next to November's, each named by its month", async () => {
-    const november = { ...BILLS_OF_MONTH[1], lands_on: "2026-11-05" };
-    open({
-      "GET /api/months/2026-11": { status: 200, body: { ...MONTH, bills_of_month: [CARRIED_ALUGUEL, november] } },
-    });
-    const region = await screen.findByRole("region", { name: "Lançamentos" });
-    expect(await within(region).findByRole("listitem", { name: "Aluguel Residencial de outubro" })).toHaveTextContent(
-      "Conta fixa · venceu em outubro",
-    );
-    expect(within(region).getByRole("listitem", { name: "Aluguel Residencial" })).toHaveTextContent(
-      "Conta fixa · a pagar",
+      "Luz (Enel)Conta fixa · a pagar- R$ 284,10",
     );
   });
 
@@ -534,7 +519,7 @@ describe("Mês", () => {
     expect(order.slice(3).map((card) => card.parentElement)).toEqual([rail, rail, rail, rail]);
     expect(main).not.toBe(rail);
     expect(document.querySelector('[class*="xl:row-start"], [class*="xl:col-start"]')).toBeNull();
-    expect(within(bills).getByRole("listitem", { name: "Luz (Enel)" })).toHaveTextContent("Venceu dia 02/11");
+    expect(within(bills).getByRole("listitem", { name: "Luz (Enel)" })).toHaveTextContent("Pago dia 2");
     const summary = screen.getByRole("region", { name: "Resumo do mês" });
     expect(summary).toHaveTextContent(/Projetado-R\$\s312,40Atenção/);
     expect(within(summary).getByText("-R$ 312,40")).toHaveClass("text-expense");

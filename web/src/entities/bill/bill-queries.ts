@@ -123,7 +123,6 @@ export const usePayBill = () => {
           paid: true,
           skipped: false,
           payment_date: payment.date,
-          overdue: false,
           lands_on: null,
           amount: payment.amount ?? row.amount,
         };
@@ -151,14 +150,13 @@ export const useUnpayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => {
         const before = beforePaying.get(paymentKey(payment));
-        const skipped = before?.skipped ?? false;
+        const skipped = before?.skipped || row.due_date < todayISO();
         return {
           paid: false,
           payment_date: null,
           transaction_id: null,
           skipped,
           adjusted: skipped && before?.adjusted,
-          overdue: !skipped && row.due_date < todayISO(),
           amount: before && (row.is_card || skipped) ? before.amount : row.amount,
         };
       }),
@@ -192,7 +190,7 @@ export const useSetBillMonth = () => {
         amount: change.amount ?? change.normal ?? row.amount,
         adjusted: change.amount !== null,
         skipped: change.skipped,
-        ...(change.skipped && { lands_on: null, overdue: false }),
+        ...(change.skipped && { lands_on: null }),
       }));
     },
     onError: (_error, _change, rollback) => rollback?.(),

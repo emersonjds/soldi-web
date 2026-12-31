@@ -26,6 +26,7 @@ import { BillsOfMonth } from "./bills-of-month";
 type Reply = { status: number; body?: unknown };
 
 const PAYMENT = { ...TRANSACTIONS[1], id: "t-paid" };
+const UNPAID = { paid: false, payment_date: null, transaction_id: null };
 const PAID_RENT = { ...BILLS_OF_MONTH[1], paid: true, transaction_id: "t-paid" };
 const FATURA: Schemas["BillOfMonth"] = {
   ...BILLS_OF_MONTH[1],
@@ -121,8 +122,8 @@ describe("Contas a pagar", () => {
     expect(card()).toHaveTextContent("Contas a pagar");
     expect(card()).not.toHaveTextContent("Contas do Mês");
     expect(card()).not.toHaveTextContent("obrigações");
-    expect(card()).toHaveTextContent("0 de 2 pagas");
-    expect(card()).toHaveTextContent("1 vencida Próxima: dia 10 · R$ 2.259,56");
+    expect(card()).toHaveTextContent("1 de 2 pagas");
+    expect(card()).toHaveTextContent("Próxima: dia 10 · R$ 2.259,56");
     expect(within(card()).queryByRole("link", { name: "Ver todas" })).not.toBeInTheDocument();
     const manage = within(card()).getByRole("link", { name: "Gerenciar contas fixas" });
     expect(manage).toHaveAttribute("href", "/ajustes/contas");
@@ -131,8 +132,7 @@ describe("Contas a pagar", () => {
 
     const rent = rowOf("Aluguel Residencial");
     expect(within(rent).getByText("Aluguel Residencial")).toHaveClass("line-clamp-2", "break-words");
-    expect(rent).toHaveTextContent("Vence dia 10/11");
-    expect(rent).toHaveTextContent("Vence dia 10");
+    expect(within(rent).getByText("Dia 10 · entra sozinha")).not.toHaveClass("hidden");
     expect(within(rent).getByRole("button", { name: "Pagar Aluguel Residencial" })).toHaveTextContent("Pagar");
     expect(rent).toHaveTextContent("R$ 2.259,56");
     const check = within(rent).getByRole("button", { name: "Marcar Aluguel Residencial como paga" });
@@ -141,10 +141,8 @@ describe("Contas a pagar", () => {
     expect(check.firstElementChild).toHaveClass("size-6", "motion-safe:duration-150");
 
     const power = rowOf("Luz (Enel)");
-    expect(power).toHaveTextContent("Venceu dia 02/11");
-    expect(power).toHaveTextContent("Atrasada desde 2 nov");
-    expect(within(power).getByRole("button", { name: "Marcar Luz (Enel) como paga" })).toHaveTextContent("!");
-    expect(power).toHaveClass("bg-expense/10");
+    expect(within(power).getByText("Pago dia 2")).toHaveClass("text-muted-foreground");
+    expect(card()).not.toHaveTextContent(/atrasad|venc|não paguei/i);
     expect(rows()).toEqual(["Luz (Enel)", "Aluguel Residencial"]);
   });
 
@@ -156,7 +154,7 @@ describe("Contas a pagar", () => {
     expect(ten).toHaveTextContent("dia 10");
     expect(ten).toHaveClass("h-11");
     expect(within(ten).getAllByTestId("unpaid-dot")).toHaveLength(1);
-    expect(within(chips()).getByRole("radio", { name: "dia 02, 1 conta a pagar" })).toBeInTheDocument();
+    expect(within(chips()).getByRole("radio", { name: "dia 02, nenhuma conta a pagar" })).toBeInTheDocument();
 
     await userEvent.click(ten);
     expect(ten).toHaveAttribute("aria-checked", "true");
@@ -174,23 +172,21 @@ describe("Contas a pagar", () => {
     expect(within(ten).queryByTestId("unpaid-dot")).not.toBeInTheDocument();
   });
 
-  it("gives October's unpaid rent its own chip, first, and its overdue badge (D17)", async () => {
+  it("gives October's scheduled rent its own chip, first", async () => {
     show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH]);
     await loaded();
 
     const days = within(chips()).getAllByRole("radio");
     expect(days.map((chip) => chip.getAttribute("aria-label"))).toEqual([
       "dia 10/10, 1 conta a pagar",
-      "dia 02, 1 conta a pagar",
+      "dia 02, nenhuma conta a pagar",
       "dia 10, 1 conta a pagar",
     ]);
-    expect(card()).toHaveTextContent("0 de 3 pagas");
+    expect(card()).toHaveTextContent("1 de 3 pagas");
 
     await userEvent.click(days[0]);
     expect(rows()).toEqual(["Aluguel Residencial de outubro"]);
-    expect(rowOf("Aluguel Residencial de outubro")).toHaveTextContent("Atrasada desde 10 out");
-    expect(rowOf("Aluguel Residencial de outubro")).not.toHaveTextContent("5 nov");
-    expect(rowOf("Aluguel Residencial de outubro")).toHaveClass("bg-expense/10");
+    expect(rowOf("Aluguel Residencial de outubro")).toHaveTextContent("Conta de outubro · Marcada para 20/11");
   });
 
   it("clears the day filter when the month changes", async () => {
@@ -201,7 +197,7 @@ describe("Contas a pagar", () => {
       month: "2026-12",
       bills_of_month: BILLS_OF_MONTH.map((bill) => ({
         ...bill,
-        overdue: false,
+        ...UNPAID,
         due_date: bill.due_date.replace("-11-", "-12-"),
       })),
     };
@@ -232,11 +228,11 @@ describe("Contas a pagar", () => {
     await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Marcar/ }));
 
     const check = await within(rowOf("Aluguel Residencial")).findByRole("button", {
-      name: "Não paguei Aluguel Residencial",
+      name: "Desmarcar Aluguel Residencial",
     });
     expect(check).toHaveAttribute("aria-pressed", "true");
     expect(rowOf("Aluguel Residencial")).toHaveTextContent("Pago");
-    await waitFor(() => expect(card()).toHaveTextContent("1 de 2 pagas"));
+    await waitFor(() => expect(card()).toHaveTextContent("2 de 2 pagas"));
     const post = requests.find((request) => request.method === "POST");
     expect(new URL(post?.url ?? "").searchParams.get("month")).toBe("2026-11");
     expect(await post?.json()).toEqual({ date: "2026-11-05" });
@@ -280,7 +276,7 @@ describe("Contas a pagar", () => {
     serverHas(BILLS_OF_MONTH);
 
     await userEvent.click(
-      within(rowOf("Aluguel Residencial")).getByRole("button", { name: "Não paguei Aluguel Residencial" }),
+      within(rowOf("Aluguel Residencial")).getByRole("button", { name: "Desmarcar Aluguel Residencial" }),
     );
 
     expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
@@ -295,10 +291,10 @@ describe("Contas a pagar", () => {
     });
     await loaded();
 
-    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Não paguei/ }));
+    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Desmarcar/ }));
 
     expect(await screen.findByText("Não foi possível desfazer o pagamento.")).toBeInTheDocument();
-    expect(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Não paguei/ })).toHaveAttribute(
+    expect(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Desmarcar/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -317,19 +313,64 @@ describe("Contas a pagar", () => {
       variable: true,
     };
 
-    it("tells on desktop that an open fixa pays itself, but not one due today, a variable one or a paid one", async () => {
-      const today = { ...BILLS_OF_MONTH[1], bill_id: "b-net", name: "Internet", due_date: "2026-11-05" };
-      show([BILLS_OF_MONTH[1], today, LUZ, { ...PAID_RENT, bill_id: "b-paid", name: "Água" }]);
+    it("says at every width that an open conta enters by itself, of any kind", async () => {
+      show([BILLS_OF_MONTH[1], LUZ, { ...FATURA, due_date: "2026-11-15" }]);
       await loaded();
 
-      const rent = rowOf("Aluguel Residencial");
-      expect(within(rent).getByText("Vence dia 10 · paga sozinha")).toHaveClass("hidden", "lg:flex");
-      expect(within(rent).getByText("Vence dia 10/11")).toHaveClass("lg:hidden", "whitespace-nowrap");
-      expect(within(rent).getByRole("button", { name: "Marcar Aluguel Residencial como paga" })).toBeInTheDocument();
-      for (const name of ["Internet", "Luz", "Água"]) expect(rowOf(name)).not.toHaveTextContent("paga sozinha");
+      for (const [name, caption] of [
+        ["Aluguel Residencial", "Dia 10 · entra sozinha"],
+        ["Luz", "Dia 25 · entra sozinha"],
+        ["Fatura Porto", "Dia 15 · entra sozinha"],
+      ])
+        expect(within(rowOf(name)).getByText(caption)).not.toHaveClass("hidden", "lg:hidden");
+      expect(rowOf("Luz")).toHaveTextContent("valor variável");
     });
 
-    it("names a paid fixa's check and pill Não paguei; one tap undoes, and Desfazer pays it again on its date and amount", async () => {
+    it.each([
+      ["a fixa", "Aluguel Residencial", {}],
+      ["a variable conta", "Aluguel Residencial", { variable: true }],
+      ["a fatura", "Fatura Aluguel Residencial", { is_card: true }],
+    ])("settles %s on its due day for good: Pago is no button, only its amount is", async (_kind, name, kind) => {
+      vi.setSystemTime(new Date(2026, 10, 10, 12));
+      show([{ ...PAID_RENT, ...kind, payment_date: "2026-11-10" }], {
+        "GET /api/transactions": { status: 200, body: [{ ...PAYMENT, date: "2026-11-10" }] },
+        "GET /api/categories": { status: 200, body: CATEGORIES },
+      });
+      await loaded();
+
+      const row = rowOf(name);
+      expect(within(row).getByText("Pago dia 10")).toBeInTheDocument();
+      expect(row).toHaveTextContent("✓ Pago");
+      const amount = within(row).getByRole("button", {
+        name: new RegExp(`2\\.259,56: ajustar valor pago de ${name}$`),
+      });
+      expect(within(row).getAllByRole("button")).toEqual([
+        within(row).getByRole("button", { name: /^(Abrir|Ver)/ }),
+        amount,
+      ]);
+      expect(amount).toHaveClass("min-h-11");
+      await waitFor(() => expect(amount).toBeEnabled());
+      await userEvent.click(amount);
+
+      expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
+    });
+
+    it("reads a day that settled in the past, and one still ahead in a month already seen, by the day it was paid", async () => {
+      show([
+        { ...PAID_RENT, bill_id: "b-net", name: "Internet", due_date: "2026-11-02", payment_date: "2026-11-04" },
+        { ...PAID_RENT, payment_date: "2026-11-03" },
+      ]);
+      await loaded();
+
+      expect(rowOf("Internet")).toHaveTextContent("Pago dia 4");
+      expect(within(rowOf("Internet")).queryByRole("button", { name: /^(Desmarcar|Pago)/ })).not.toBeInTheDocument();
+      expect(rowOf("Aluguel Residencial")).toHaveTextContent("Pago dia 3");
+      expect(within(rowOf("Aluguel Residencial")).getAllByRole("button", { name: /^(Desmarcar|Pago)/ })).toHaveLength(
+        2,
+      );
+    });
+
+    it("undoes a fixa paid early in one tap, and Desfazer pays it again on its date and amount", async () => {
       const { requests, serverHas } = show([PAID_ON_THE_3RD], {
         ...ON_THE_3RD,
         [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
@@ -337,11 +378,10 @@ describe("Contas a pagar", () => {
       });
       await loaded();
       const rent = rowOf("Aluguel Residencial");
-      await waitFor(() => expect(rent).toHaveTextContent("Pago no prazo"));
-      const check = within(rent).getByRole("button", { name: "Não paguei Aluguel Residencial" });
-      expect(check).toHaveAttribute("title", "Não paguei");
+      await waitFor(() => expect(rent).toHaveTextContent("Pago dia 3"));
+      const check = within(rent).getByRole("button", { name: "Desmarcar Aluguel Residencial" });
       expect(check).toHaveAttribute("aria-pressed", "true");
-      expect(within(rent).getByRole("button", { name: "Pago, Aluguel Residencial: não paguei" })).toHaveTextContent(
+      expect(within(rent).getByRole("button", { name: "Pago, Aluguel Residencial: desmarcar" })).toHaveTextContent(
         "✓ Pago",
       );
       serverHas(BILLS_OF_MONTH.slice(1));
@@ -365,7 +405,7 @@ describe("Contas a pagar", () => {
       await loaded();
       serverHas(BILLS_OF_MONTH.slice(1));
 
-      await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Não paguei/ }));
+      await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Desmarcar/ }));
       await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
 
       expect(await screen.findByText("Não foi possível marcar como paga.")).toBeInTheDocument();
@@ -398,8 +438,8 @@ describe("Contas a pagar", () => {
       });
       await loaded();
       const row = rowOf("Luz");
-      await waitFor(() => expect(row).toHaveTextContent("Pago no prazo"));
-      expect(within(row).getByRole("button", { name: "Pago, Luz" })).toBeInTheDocument();
+      await waitFor(() => expect(row).toHaveTextContent("Pago dia 3"));
+      expect(within(row).getByRole("button", { name: "Pago, Luz: desmarcar" })).toBeInTheDocument();
       expect(within(row).getByRole("button", { name: /ajustar valor pago de Luz$/ })).toBeDisabled();
 
       await userEvent.click(within(row).getByRole("button", { name: "Desmarcar Luz" }));
@@ -427,14 +467,14 @@ describe("Contas a pagar", () => {
 
   it("opens Pagar from the amount to pay another value on another day", async () => {
     const { requests } = show(BILLS_OF_MONTH, {
-      [`POST /api/bills/${BILL_LUZ.id}/pay`]: { status: 201, body: PAYMENT },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
     });
     await loaded();
 
-    await userEvent.click(within(rowOf("Luz (Enel)")).getByRole("button", { name: /ajustar pagamento de Luz / }));
-    const sheet = await screen.findByRole("dialog", { name: "Luz (Enel) · novembro" });
+    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /ajustar pagamento de / }));
+    const sheet = await screen.findByRole("dialog", { name: "Aluguel Residencial · novembro" });
     const amount = within(sheet).getByLabelText("Valor de novembro");
-    expect(amount).toHaveValue("284,10");
+    expect(amount).toHaveValue("2.259,56");
     expect(within(sheet).getByRole("button", { name: "Hoje" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.clear(amount);
@@ -454,7 +494,7 @@ describe("Contas a pagar", () => {
   it("dates a payment in a future month on its due date and names its first bill", async () => {
     const december = BILLS_OF_MONTH.map((bill) => ({
       ...bill,
-      overdue: false,
+      ...UNPAID,
       due_date: bill.due_date.replace("-11-", "-12-"),
     }));
     const { requests } = show(
@@ -471,11 +511,11 @@ describe("Contas a pagar", () => {
     expect(await requests.find((request) => request.method === "POST")?.json()).toEqual({ date: "2026-12-10" });
   });
 
-  it("names no next bill in a past month with one left unpaid", async () => {
+  it("reads a past month seen from today: what settled and what stayed out, with no next bill", async () => {
     show(
       [
-        { ...BILLS_OF_MONTH[0], due_date: "2026-10-02" },
-        { ...PAID_RENT, due_date: "2026-10-10" },
+        { ...BILLS_OF_MONTH[0], due_date: "2026-10-02", payment_date: "2026-10-02" },
+        { ...BILLS_OF_MONTH[1], due_date: "2026-10-10", skipped: true },
       ],
       {},
       "2026-10",
@@ -483,44 +523,15 @@ describe("Contas a pagar", () => {
     await loaded();
 
     expect(card()).not.toHaveTextContent("Próxima");
-    expect(card()).toHaveTextContent("1 de 2 pagas");
-    expect(rowOf("Luz (Enel)")).toHaveTextContent("Venceu dia 02/10");
+    expect(card()).toHaveTextContent("1 de 1 paga");
+    expect(rowOf("Luz (Enel)")).toHaveTextContent("Pago dia 2");
+    expect(within(rowOf("Luz (Enel)")).queryByRole("button", { name: /^(Desmarcar|Pago)/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Fora do saldo de outubro (1)" }));
+    expect(within(rowOf("Aluguel Residencial")).getByText("Fora do saldo de outubro")).toBeInTheDocument();
   });
 
-  it("pays October's unpaid rent in October on its due date", async () => {
-    const { requests } = show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH], {
-      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
-    });
-    await loaded();
-
-    await userEvent.click(
-      within(rowOf("Aluguel Residencial de outubro")).getByRole("button", {
-        name: "Marcar Aluguel Residencial de outubro como paga",
-      }),
-    );
-
-    await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
-    const post = requests.find((request) => request.method === "POST");
-    expect(new URL(post?.url ?? "").searchParams.get("month")).toBe("2026-10");
-    expect(await post?.json()).toEqual({ date: "2026-10-10" });
-    expect(
-      within(rowOf("Aluguel Residencial")).getByRole("button", { name: "Marcar Aluguel Residencial como paga" }),
-    ).toBeInTheDocument();
-  });
-
-  it("opens Pagar for October's rent in October", async () => {
-    show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH]);
-    await loaded();
-
-    await userEvent.click(
-      within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /ajustar pagamento/ }),
-    );
-    const sheet = await screen.findByRole("dialog", { name: "Aluguel Residencial · outubro" });
-    expect(within(sheet).getByRole("button", { name: "Outra data, 10/10/2026" })).toBeInTheDocument();
-  });
-
-  it("ticks October's rent at once in November and ignores a second tap while paying", async () => {
-    show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH]);
+  it("ticks the rent at once and ignores a second tap while paying", async () => {
+    show();
     await loaded();
     const sent: Request[] = [];
     const stubbed = globalThis.fetch;
@@ -530,44 +541,22 @@ describe("Contas a pagar", () => {
       return new Promise<Response>(() => undefined);
     });
 
-    await userEvent.click(within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /^Marcar/ }));
-    const paid = await within(rowOf("Aluguel Residencial de outubro")).findByRole("button", {
-      name: "Não paguei Aluguel Residencial de outubro",
+    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Marcar/ }));
+    const paid = await within(rowOf("Aluguel Residencial")).findByRole("button", {
+      name: "Desmarcar Aluguel Residencial",
     });
     expect(paid).toBeDisabled();
     await userEvent.click(paid);
-    await userEvent.click(within(rowOf("Aluguel Residencial")).getByRole("button", { name: /^Marcar/ }));
 
-    expect(sent.map((request) => `${request.method} ${new URL(request.url).search}`)).toEqual(["POST ?month=2026-10"]);
-  });
-
-  it("dates October's payment on its due day until another date is picked", async () => {
-    const { requests } = show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH], {
-      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
-    });
-    await loaded();
-
-    await userEvent.click(
-      within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /ajustar pagamento/ }),
-    );
-    const sheet = await screen.findByRole("dialog", { name: "Aluguel Residencial · outubro" });
-    expect(within(sheet).getByRole("button", { name: "Hoje" })).toHaveAttribute("aria-pressed", "false");
-    expect(within(sheet).getByRole("button", { name: "Outra data, 10/10/2026" })).toBeInTheDocument();
-    expect(
-      within(sheet).getByRole("button", { name: "Pagar" }).closest('[data-slot="responsive-sheet-footer"]'),
-    ).not.toBeNull();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Pagar" }));
-
-    await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
-    const post = requests.find((request) => request.method === "POST");
-    expect(new URL(post?.url ?? "").searchParams.get("month")).toBe("2026-10");
-    expect(await post?.json()).toMatchObject({ date: "2026-10-10" });
+    expect(sent.map((request) => `${request.method} ${new URL(request.url).search}`)).toEqual(["POST ?month=2026-11"]);
   });
 
   it("names the year of a carried month from another year", async () => {
     show([{ ...CARRIED_ALUGUEL, due_date: "2025-12-10" }, ...BILLS_OF_MONTH]);
     await loaded();
-    expect(rowOf("Aluguel Residencial de dezembro de 2025")).toHaveTextContent("Atrasada desde 10 dez");
+    expect(rowOf("Aluguel Residencial de dezembro de 2025")).toHaveTextContent(
+      "Conta de dezembro de 2025 · Marcada para 20/11",
+    );
     expect(within(chips()).getByRole("radio", { name: "dia 10/12, 1 conta a pagar" })).toBeInTheDocument();
   });
 
@@ -601,7 +590,7 @@ describe("Contas a pagar", () => {
     );
 
     const toggle = await within(rowOf("Aluguel Residencial")).findByRole("button", {
-      name: "Pago, Aluguel Residencial: não paguei",
+      name: "Pago, Aluguel Residencial: desmarcar",
     });
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     const post = requests.find((request) => request.method === "POST");
@@ -613,25 +602,6 @@ describe("Contas a pagar", () => {
 
     expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
     expect(requests.some((request) => request.method === "DELETE")).toBe(true);
-  });
-
-  it("tells a payment on time from a late one, and says nothing without its date", async () => {
-    const early = {
-      ...PAID_RENT,
-      bill_id: "early",
-      name: "Internet",
-      due_date: "2026-11-02",
-      payment_date: "2026-11-02",
-    };
-    const tardy = { ...early, bill_id: "tardy", name: "Condomínio", payment_date: "2026-11-04" };
-    const unknown = { ...PAID_RENT, bill_id: "unknown", name: "Água", transaction_id: "t-missing" };
-    show([early, tardy, unknown]);
-    await loaded();
-
-    expect(rowOf("Condomínio")).toHaveTextContent("Venceu dia 02 · Pago com atraso");
-    expect(rowOf("Internet")).toHaveTextContent("Venceu dia 02 · Pago no prazo");
-    expect(rowOf("Água")).not.toHaveTextContent("Pago no prazo");
-    expect(rowOf("Água")).not.toHaveTextContent("Pago com atraso");
   });
 
   describe("a parcelado conta fixa (SOL-118)", () => {
@@ -673,19 +643,21 @@ describe("Contas a pagar", () => {
       expect(rowOf("Fies")).not.toHaveTextContent("6/6");
     });
 
-    it("keeps a carried parcela's position and says when it was due", async () => {
-      show([{ ...FIES, installment: 4, due_date: "2026-11-10", overdue: true }], {}, "2026-12");
-      await loaded();
-      expect(nameLine("Fies de novembro")).toHaveTextContent(
-        "Fies · Parcela 4/6 · termina em jan/27 · venceu em novembro",
+    it("keeps a carried parcela's position", async () => {
+      show(
+        [{ ...FIES, installment: 4, due_date: "2026-11-10", paid: true, payment_date: "2026-12-20" }],
+        {},
+        "2026-12",
       );
+      await loaded();
+      expect(nameLine("Fies de novembro")).toHaveTextContent(/^Fies · Parcela 4\/6 · termina em jan\/27$/);
     });
 
     it("leaves a bill without parcelas as it was", async () => {
       show([{ ...FIES, name: "Inglês", installment: null, installments: null }], {}, "2026-12");
       await loaded();
       expect(within(rowOf("Inglês")).getByText("Inglês")).toHaveTextContent(/^Inglês$/);
-      expect(rowOf("Inglês")).not.toHaveTextContent(/·(?! paga sozinha)/);
+      expect(rowOf("Inglês")).not.toHaveTextContent(/·(?! entra sozinha)/);
     });
   });
 
@@ -715,7 +687,7 @@ describe("Contas a pagar", () => {
       await loaded();
 
       expect(headers().map(text)).toEqual([
-        "Valor fixo0 de 2 pagas · falta R$ 2.543,66 · 1 vencida",
+        "Valor fixo1 de 2 pagas · falta R$ 2.259,56",
         "Valor variável0 de 1 paga · falta ≈ R$ 430,00",
         "Faturas de cartão0 de 1 paga · falta R$ 450,00",
       ]);
@@ -723,7 +695,7 @@ describe("Contas a pagar", () => {
         expect(button).toHaveAttribute("aria-expanded", "true");
         expect(button).toHaveClass("min-h-11");
       }
-      expect(card()).toHaveTextContent("0 de 4 pagas");
+      expect(card()).toHaveTextContent("1 de 4 pagas");
       expect(
         within(group("Valor fixo"))
           .getAllByRole("listitem")
@@ -740,21 +712,21 @@ describe("Contas a pagar", () => {
       await userEvent.click(header("Valor fixo"));
 
       expect(header("Valor fixo")).toHaveAttribute("aria-expanded", "false");
-      expect(header("Valor fixo")).toHaveTextContent("0 de 2 pagas · falta R$ 2.543,66 · 1 vencida");
+      expect(header("Valor fixo")).toHaveTextContent("1 de 2 pagas · falta R$ 2.259,56");
       expect(within(card()).queryByRole("listitem", { name: "Aluguel Residencial" })).not.toBeInTheDocument();
       expect(rowOf("Água")).toBeInTheDocument();
     });
 
-    it("counts October's carried rent in Valor fixo and in the subtitle as overdue (D17)", async () => {
+    it("counts October's scheduled rent in Valor fixo as still to leave", async () => {
       show([CARRIED_ALUGUEL, ...BILLS_OF_MONTH, AGUA]);
       await loaded();
 
-      expect(header("Valor fixo")).toHaveTextContent("0 de 3 pagas · falta R$ 4.803,22 · 2 vencidas");
+      expect(header("Valor fixo")).toHaveTextContent("1 de 3 pagas · falta R$ 4.519,12");
       expect(
         within(group("Valor fixo")).getByRole("listitem", { name: "Aluguel Residencial de outubro" }),
       ).toBeInTheDocument();
-      expect(card()).toHaveTextContent("2 vencidas Próxima: dia 10 · R$ 2.259,56");
-      expect(card()).toHaveTextContent("0 de 4 pagas");
+      expect(card()).toHaveTextContent("Próxima: dia 10 · R$ 2.259,56");
+      expect(card()).toHaveTextContent("1 de 4 pagas");
     });
 
     it("keeps a group open with a tick once its last bill is paid, and the round check undoes it", async () => {
@@ -785,9 +757,9 @@ describe("Contas a pagar", () => {
 
       serverHas([PAID_RENT, { ...paidLuz, paid: false, transaction_id: null }, AGUA]);
       await waitFor(() =>
-        expect(within(rowOf("Luz (Enel)")).getByRole("button", { name: /^Não paguei/ })).toBeEnabled(),
+        expect(within(rowOf("Luz (Enel)")).getByRole("button", { name: /^Desmarcar/ })).toBeEnabled(),
       );
-      await userEvent.click(within(rowOf("Luz (Enel)")).getByRole("button", { name: /^Não paguei/ }));
+      await userEvent.click(within(rowOf("Luz (Enel)")).getByRole("button", { name: /^Desmarcar/ }));
 
       expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
       await waitFor(() => expect(header("Valor fixo")).toHaveTextContent("1 de 2 pagas · falta R$ 2.259,56"));
@@ -815,7 +787,7 @@ describe("Contas a pagar", () => {
       expect(headers().map(text)).toEqual(["Valor variável0 de 1 paga · falta ≈ R$ 430,00"]);
       expect(header("Valor variável")).toHaveAttribute("aria-expanded", "true");
       expect(rows()).toEqual(["Água"]);
-      expect(card()).toHaveTextContent("0 de 4 pagas");
+      expect(card()).toHaveTextContent("1 de 4 pagas");
 
       await userEvent.click(day);
       expect(headers()).toHaveLength(3);
@@ -829,7 +801,7 @@ describe("Contas a pagar", () => {
       await userEvent.click(within(chips()).getByRole("radio", { name: /^dia 10,/ }));
 
       expect(rows()).toEqual(["Aluguel Residencial"]);
-      expect(header("Valor fixo")).toHaveTextContent("0 de 2 pagas · falta R$ 2.543,66 · 1 vencida");
+      expect(header("Valor fixo")).toHaveTextContent("1 de 2 pagas · falta R$ 2.259,56");
     });
 
     it("keeps a large amount left on its own unbroken fragment", async () => {
@@ -1006,7 +978,7 @@ describe("Contas a pagar", () => {
       await waitFor(() => expect(line()).toBeInTheDocument());
     });
 
-    describe("then Não paguei", () => {
+    describe("then undoing it", () => {
       const PAID = { ...PAID_RENT, payment_date: "2026-11-05" };
       const RENT_PAYMENT = { ...PAYMENT, recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
       const MONTH_PATH = `/api/bills/${BILL_ALUGUEL.id}/months/2026-11`;
@@ -1025,7 +997,7 @@ describe("Contas a pagar", () => {
           .filter(({ method, url }) => method !== "GET" && url.includes("/api/bills/"))
           .map(({ method, url }) => `${method} ${new URL(url).pathname.split("/").slice(4).join("/")}`);
       const unpay = async () => {
-        const check = await screen.findByRole("button", { name: `Não paguei ${rent}` });
+        const check = await screen.findByRole("button", { name: `Desmarcar ${rent}` });
         await waitFor(() => expect(check).toBeEnabled());
         await userEvent.click(check);
       };
@@ -1049,7 +1021,8 @@ describe("Contas a pagar", () => {
 
         expect(await screen.findByText("Pagamento desfeito")).toBeInTheDocument();
         expect(line()).toBeInTheDocument();
-        expect(card()).toHaveTextContent("0 de 0");
+        expect(card()).toHaveTextContent("Nada a pagar neste mês");
+        expect(card()).not.toHaveTextContent("0 de 0");
         expect(changes(requests)).toEqual(["POST pay", "DELETE pay", "PUT months/2026-11"]);
         const put = requests.find(({ method }) => method === "PUT");
         expect(await put?.clone().json()).toEqual({ amount, skipped: true });
@@ -1086,7 +1059,7 @@ describe("Contas a pagar", () => {
         await loaded();
         serverHas([PAID]);
         await userEvent.click(within(rowOf(rent)).getByRole("button", { name: `Pagar ${rent}` }));
-        await screen.findByRole("button", { name: `Não paguei ${rent}` });
+        await screen.findByRole("button", { name: `Desmarcar ${rent}` });
         const opener = within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent}` });
         await waitFor(() => expect(opener).toBeEnabled());
         await userEvent.click(opener);
@@ -1160,7 +1133,7 @@ describe("Contas a pagar", () => {
       show([{ ...BILLS_OF_MONTH[0], variable: true }], EDITING);
       await loaded();
 
-      expect(openerOf("Luz (Enel)")).toHaveAccessibleDescription(/Venceu dia 02\/11/);
+      expect(openerOf("Luz (Enel)")).toHaveAccessibleDescription(/Pago dia 2/);
       expect(openerOf("Luz (Enel)")).toHaveAccessibleDescription(/valor variável/);
     });
 
@@ -1197,17 +1170,16 @@ describe("Contas a pagar", () => {
         const { requests } = show(BILLS_OF_MONTH, EDITING);
         await loaded();
 
-        const user = await remove("Luz (Enel)");
+        const user = await remove("Aluguel Residencial");
 
         expect(await screen.findByText("Conta fixa excluída")).toBeInTheDocument();
         expect(screen.queryByRole("dialog", { name: "Editar conta" })).not.toBeInTheDocument();
-        expect(rows()).toEqual(["Aluguel Residencial"]);
-        expect(card()).toHaveTextContent("0 de 1 paga");
-        expect(card()).not.toHaveTextContent("vencida");
+        expect(rows()).toEqual(["Luz (Enel)"]);
+        expect(card()).toHaveTextContent("1 de 1 paga");
         await user.click(screen.getByRole("button", { name: "Desfazer" }));
 
         expect(rows()).toEqual(["Luz (Enel)", "Aluguel Residencial"]);
-        expect(card()).toHaveTextContent("0 de 2 pagas");
+        expect(card()).toHaveTextContent("1 de 2 pagas");
         act(() => vi.advanceTimersByTime(6000));
         expect(sent(requests, "DELETE")).toHaveLength(0);
       });
@@ -1215,28 +1187,28 @@ describe("Contas a pagar", () => {
       it("deletes once the toast is gone", async () => {
         const { requests } = show(BILLS_OF_MONTH, {
           ...EDITING,
-          [`DELETE /api/bills/${BILL_LUZ.id}`]: { status: 204 },
+          [`DELETE /api/bills/${BILL_ALUGUEL.id}`]: { status: 204 },
         });
         await loaded();
 
-        await remove("Luz (Enel)");
+        await remove("Aluguel Residencial");
         await screen.findByText("Conta fixa excluída");
         expect(sent(requests, "DELETE")).toHaveLength(0);
         act(() => vi.advanceTimersByTime(6000));
 
         await waitFor(() => expect(sent(requests, "DELETE")).toHaveLength(1));
-        expect(new URL(sent(requests, "DELETE")[0].url).pathname).toBe(`/api/bills/${BILL_LUZ.id}`);
-        expect(rows()).toEqual(["Aluguel Residencial"]);
+        expect(new URL(sent(requests, "DELETE")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}`);
+        expect(rows()).toEqual(["Luz (Enel)"]);
       });
 
       it("brings the row back with its own words when deleting fails", async () => {
         show(BILLS_OF_MONTH, {
           ...EDITING,
-          [`DELETE /api/bills/${BILL_LUZ.id}`]: { status: 409, body: problem(409, "Texto do servidor.") },
+          [`DELETE /api/bills/${BILL_ALUGUEL.id}`]: { status: 409, body: problem(409, "Texto do servidor.") },
         });
         await loaded();
 
-        await remove("Luz (Enel)");
+        await remove("Aluguel Residencial");
         await screen.findByText("Conta fixa excluída");
         act(() => vi.advanceTimersByTime(6000));
 
@@ -1266,7 +1238,7 @@ describe("Contas a pagar", () => {
         show(BILLS_OF_MONTH, EDITING);
         await loaded();
 
-        await remove("Luz (Enel)");
+        await remove("Aluguel Residencial");
         await screen.findByText("Conta fixa excluída");
 
         await waitFor(() => expect(within(card()).getByRole("heading", { level: 2 }).firstElementChild).toHaveFocus());
@@ -1276,13 +1248,13 @@ describe("Contas a pagar", () => {
         show(BILLS_OF_MONTH, EDITING);
         await loaded();
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        await user.click(within(chips()).getByRole("radio", { name: /^dia 02,/ }));
-        expect(rows()).toEqual(["Luz (Enel)"]);
+        await user.click(within(chips()).getByRole("radio", { name: /^dia 10,/ }));
+        expect(rows()).toEqual(["Aluguel Residencial"]);
 
-        await remove("Luz (Enel)");
+        await remove("Aluguel Residencial");
         await screen.findByText("Conta fixa excluída");
 
-        expect(rows()).toEqual(["Aluguel Residencial"]);
+        expect(rows()).toEqual(["Luz (Enel)"]);
       });
 
       it("drops the card with its last bill and Desfazer brings it back", async () => {
@@ -1341,14 +1313,14 @@ describe("Contas a pagar", () => {
       expect(requests.some((request) => request.method === "POST")).toBe(false);
     });
 
-    it("shows a paid variable bill's amount with no mark", async () => {
+    it("keeps valor variável on a paid variable bill, its amount with no ≈", async () => {
       show([{ ...LUZ, paid: true, transaction_id: "t-paid" }]);
       await loaded();
 
       const row = rowOf("Luz");
       expect(row).toHaveTextContent("R$ 180,00");
       expect(row).not.toHaveTextContent("≈");
-      expect(row).not.toHaveTextContent("valor variável");
+      expect(row).toHaveTextContent("Luz · valor variável");
     });
 
     it("says Próxima with ≈ when the next bill is variable", async () => {
@@ -1457,8 +1429,8 @@ describe("Contas a pagar", () => {
       }
     });
 
-    it("names each panel button after its own row when October's fatura is carried (D17)", async () => {
-      show([{ ...FATURA, due_date: "2026-10-10", overdue: true }, FATURA], FATURA_REPLIES);
+    it("names each panel button after its own row when October's fatura is scheduled", async () => {
+      show([{ ...FATURA, due_date: "2026-10-10", paid: true, payment_date: "2026-11-20" }, FATURA], FATURA_REPLIES);
       await loaded();
 
       expect(
@@ -1466,35 +1438,17 @@ describe("Contas a pagar", () => {
       ).toBeInTheDocument();
       expect(within(rowOf("Fatura Porto")).getByRole("button", { name: "Ver Fatura Porto" })).toBeInTheDocument();
     });
-
-    it("shows an overdue fatura carried from October and a paid one", async () => {
-      show([
-        { ...FATURA, due_date: "2026-10-10", overdue: true },
-        { ...FATURA, bill_id: "card-nubank", name: "Nubank", amount: "120.00", paid: true, transaction_id: "t" },
-      ]);
-      await loaded();
-
-      const late = rowOf("Fatura Porto de outubro");
-      expect(late).toHaveTextContent("Venceu dia 10/10");
-      expect(within(late).getByRole("button", { name: "Pagar Fatura Porto de outubro, vencida" })).toBeInTheDocument();
-      const paid = rowOf("Fatura Nubank");
-      expect(paid).toHaveTextContent("R$ 120,00");
-      expect(within(paid).getByRole("button", { name: "Desmarcar Fatura Nubank" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-    });
   });
 
   describe("a month of its own (D56)", () => {
     const SKIPPED_RENT: Schemas["BillOfMonth"] = { ...BILLS_OF_MONTH[1], skipped: true, lands_on: null };
     const ADJUSTED_LUZ: Schemas["BillOfMonth"] = {
-      ...BILLS_OF_MONTH[0],
+      ...BILLS_OF_MONTH[1],
+      bill_id: BILL_LUZ.id,
       name: "Luz",
       amount: "180.00",
       adjusted: true,
       variable: true,
-      overdue: false,
       due_date: "2026-11-25",
     };
     const rent = BILLS_OF_MONTH[1].name;
@@ -1528,7 +1482,7 @@ describe("Contas a pagar", () => {
       await openRemoved(1);
 
       const row = rowOf(rent);
-      expect(within(row).getAllByText("fora do saldo de novembro")).toHaveLength(2);
+      expect(within(row).getByText("Fora do saldo de novembro")).toBeInTheDocument();
       expect(within(row).getByText(rent)).toHaveClass("line-through", "text-muted-foreground");
       expect(within(row).getByText("R$ 2.259,56")).toHaveClass("line-through");
       expect(within(row).queryByRole("button", { name: `Marcar ${rent} como paga` })).not.toBeInTheDocument();
@@ -1549,6 +1503,8 @@ describe("Contas a pagar", () => {
       await loaded();
 
       expect(card()).not.toHaveTextContent("Todas as contas do mês pagas");
+      expect(card()).toHaveTextContent("Nada a pagar neste mês");
+      expect(card()).not.toHaveTextContent("0 de 0");
     });
 
     it("reads a skipped adjusted variable month only as skipped", async () => {
@@ -1561,7 +1517,7 @@ describe("Contas a pagar", () => {
 
       for (const name of ["Luz", "Gás"]) {
         const row = rowOf(name);
-        expect(row).toHaveTextContent("fora do saldo de novembro");
+        expect(row).toHaveTextContent("Fora do saldo de novembro");
         expect(row).not.toHaveTextContent("valor ajustado");
         expect(row).not.toHaveTextContent("valor variável");
         expect(row).not.toHaveTextContent("≈");
@@ -1574,6 +1530,7 @@ describe("Contas a pagar", () => {
       await openRemoved(1);
 
       expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · fora do saldo");
+      expect(rowOf(rent)).not.toHaveTextContent("entra sozinha");
     });
   });
 });
@@ -1581,7 +1538,6 @@ describe("Contas a pagar", () => {
 describe("Contas a pagar with a payment outside its month (SOL-290)", () => {
   const RENT = { ...BILLS_OF_MONTH[1], paid: true, transaction_id: "t-paid" };
   const SCHEDULED = { ...RENT, payment_date: "2026-11-20" };
-  const OCTOBER = { ...CARRIED_ALUGUEL, ...SCHEDULED, due_date: "2026-10-10", overdue: false, lands_on: null };
 
   beforeEach(() => {
     window.innerWidth = 375;
@@ -1617,20 +1573,19 @@ describe("Contas a pagar with a payment outside its month (SOL-290)", () => {
     show([{ ...RENT, payment_date: "2026-10-30" }]);
     await loaded();
     const rent = rowOf("Aluguel Residencial");
-    expect(within(rent).getByText("Vence dia 10 · Paga em 30/10")).toBeInTheDocument();
-    expect(within(rent).getByText("Paga em 30/10")).toHaveClass("lg:hidden");
-    expect(rent).not.toHaveTextContent("Pago no prazo");
+    expect(within(rent).getByText("Paga em 30/10")).toBeInTheDocument();
+    expect(rent).not.toHaveTextContent("Pago dia");
   });
 
   it("lists the same conta twice and undoes October's scheduled payment in October, rebooking it on its own date", async () => {
-    const { requests, serverHas } = show([OCTOBER, BILLS_OF_MONTH[1]], {
+    const { requests, serverHas } = show([CARRIED_ALUGUEL, BILLS_OF_MONTH[1]], {
       [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },
       [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT },
     });
     await loaded();
     expect(rows()).toEqual(["Aluguel Residencial de outubro", "Aluguel Residencial"]);
     expect(rowOf("Aluguel Residencial de outubro")).toHaveTextContent("Conta de outubro · Marcada para 20/11");
-    serverHas([CARRIED_ALUGUEL, BILLS_OF_MONTH[1]]);
+    serverHas([BILLS_OF_MONTH[1]]);
     await userEvent.click(within(rowOf("Aluguel Residencial de outubro")).getByRole("button", { name: /^Desmarcar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
     await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
@@ -1695,8 +1650,8 @@ describe("Contas a pagar collapses (SOL-158)", () => {
 
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(card()).toHaveTextContent("0 de 2 pagas");
-    expect(card()).toHaveTextContent("1 vencida Próxima: dia 10 · R$ 2.259,56");
+    expect(card()).toHaveTextContent("1 de 2 pagas");
+    expect(card()).toHaveTextContent("Próxima: dia 10 · R$ 2.259,56");
     expect(within(card()).queryByRole("listitem")).not.toBeInTheDocument();
     expect(within(card()).queryByRole("radiogroup", { name: "Filtrar por dia" })).not.toBeInTheDocument();
     expect(within(card()).queryByRole("link", { name: "Gerenciar contas fixas" })).not.toBeInTheDocument();
