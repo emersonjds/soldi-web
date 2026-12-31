@@ -599,3 +599,7 @@ Excluir on a conta payment, alone or by period, skips that month instead of owin
 ## D71 — Cards get a page and a one-tap choice; the fatura rule stays (2026-12-31, owner request, panel, SOL-296; amends D25 and D37)
 
 The accumulation already worked (D28), but the person had to change a select from `Nenhum`, and the web had no place to see cards. A Gasto do dia now asks `Pagar com`: `Saldo` or a card, as in the app; saving says which fatura the purchase joined; `/cartoes` shows what each fatura has gathered. The last card is not remembered. Still no limit: Soldi reads no bank feed, so "available" is wrong once a purchase is not typed. Detail: `docs/specs/cards/SOL-296.md`.
+
+## D72 — A conta is never late (2026-12-31, owner request, panel, SOL-295; amends D30a, D55 and D56)
+
+The owner asked for an app that never tells a person they are in debt. Every conta, variable ones included, and every fatura enters the balance by itself on its due day. Someone who did not pay deletes that month, and pays it later on any date; a day that passed with no payment is out of the balance. Red rows, `Venceu`, `Atrasada desde` and `Não paguei` are gone. A fatura is the exception to "deleted is gone": its purchases happened, so the amount passes to the card's next fatura. Known cost: an entry typed by hand for a conta that already entered counts twice. Detail: `docs/specs/cards/SOL-295.md` here and in `soldi-api`.
