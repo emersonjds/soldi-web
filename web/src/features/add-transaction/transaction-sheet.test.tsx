@@ -532,7 +532,7 @@ describe("TransactionSheet", () => {
       await userEvent.type(screen.getByLabelText(/^Valor d/), amount);
       await save();
     };
-    const fatura = (total: string) => ({ status: 200, body: { month: "2026-12", total } });
+    const fatura = (total: string) => ({ status: 200, body: { month: "2026-12", total, paid: "0.00" } });
 
     it("asks Pagar com on Diário with Saldo first and chosen, and posts the card", async () => {
       const { sent } = setup({}, withCard);
@@ -736,6 +736,98 @@ describe("TransactionSheet", () => {
       expect(
         await screen.findByText(`Anotado no Porto. Fatura de ${name}: R$ 20,00. Sai do saldo dia ${day}.`),
       ).toBeInTheDocument();
+    });
+
+    describe("in a fatura that already settled (SOL-295)", () => {
+      const settled = (month: string, total: string, paid = total) => ({
+        [`GET /api/months/${month}/faturas/${PORTO.id}`]: { status: 200, body: { month, total, paid } },
+      });
+      const faturaReads = (requests: Request[]) => requests.filter(({ url }) => url.includes("/faturas/"));
+      const PURCHASE = { ...MERCADO_ROW, card_id: PORTO.id, date: "2026-11-02" };
+      const saveEdit = async (saved: Partial<typeof PURCHASE>, replies = {}) => {
+        const result = setup(
+          { transaction: PURCHASE },
+          {
+            ...withCard,
+            [`PATCH /api/transactions/${PURCHASE.id}`]: { status: 200, body: { ...PURCHASE, ...saved } },
+            ...replies,
+          },
+        );
+        await chipNamed("Porto");
+        await save();
+        return result;
+      };
+
+      it.each([
+        ["on 1 January", "2027-01-01", "2026-12-02", "2026-12", "dezembro"],
+        ["on 29 February, its due day", "2028-02-29", "2028-02-01", "2028-02", "fevereiro"],
+      ])("says the fatura's new total for a purchase dated back, %s", async (_case, today, date, month, name) => {
+        vi.setSystemTime(new Date(`${today}T12:00:00`));
+        const card = month === "2028-02" ? { ...PORTO, due_day: 30 } : PORTO;
+        setup({ initialDate: date }, { "GET /api/bills": { status: 200, body: [card] }, ...settled(month, "520.00") });
+        await spendOn("Porto");
+
+        expect(await screen.findByText(`Fatura de ${name} passou para R$ 520,00`)).toBeInTheDocument();
+        expect(screen.queryByText(/^Anotado/)).not.toBeInTheDocument();
+      });
+
+      it("says it for a fatura paid in full before its day too", async () => {
+        setup({}, { ...withCard, ...settled("2026-12", "520.00") });
+        await spendOn("Porto");
+
+        expect(await screen.findByText("Fatura de dezembro passou para R$ 520,00")).toBeInTheDocument();
+      });
+
+      it.each([
+        ["part paid", settled("2026-11", "520.00", "300.00")],
+        ["unread", {}],
+      ])("only confirms the purchase when the fatura is %s", async (_case, replies) => {
+        vi.setSystemTime(new Date(2026, 10, 20, 12));
+        setup({ initialDate: "2026-11-02" }, { ...withCard, ...replies });
+        await spendOn("Porto");
+
+        expect(await screen.findByText("Anotado no Porto.")).toBeInTheDocument();
+        expect(screen.queryByText("Não foi possível salvar o lançamento.")).not.toBeInTheDocument();
+      });
+
+      describe("edited", () => {
+        beforeEach(() => {
+          vi.setSystemTime(new Date(2026, 10, 20, 12));
+        });
+
+        it.each([
+          ["520.00", "R$ 520,00"],
+          ["0.00", "R$ 0,00"],
+        ])("says the new total, %s", async (total, shown) => {
+          await saveEdit({ amount: "10.00" }, settled("2026-11", total));
+
+          expect(await screen.findByText(`Fatura de novembro passou para ${shown}`)).toBeInTheDocument();
+          expect(screen.queryByText("Lançamento atualizado")).not.toBeInTheDocument();
+        });
+
+        it("says both totals when the purchase leaves one settled fatura for another", async () => {
+          await saveEdit({ date: "2026-10-02" }, { ...settled("2026-11", "100.00"), ...settled("2026-10", "284.31") });
+
+          expect(await screen.findByText("Fatura de novembro passou para R$ 100,00")).toBeInTheDocument();
+          expect(await screen.findByText("Fatura de outubro passou para R$ 284,31")).toBeInTheDocument();
+        });
+
+        it("reads no fatura when only the note changed", async () => {
+          const { requests } = await saveEdit({ note: "Feira" }, settled("2026-11", "520.00"));
+          expect(await screen.findByText("Lançamento atualizado")).toBeInTheDocument();
+          expect(faturaReads(requests)).toHaveLength(0);
+        });
+
+        it.each([
+          ["part paid", settled("2026-11", "520.00", "300.00")],
+          ["unread", {}],
+        ])("keeps Lançamento atualizado when the fatura is %s", async (_case, replies) => {
+          await saveEdit({ amount: "10.00" }, replies);
+
+          expect(await screen.findByText("Lançamento atualizado")).toBeInTheDocument();
+          expect(screen.queryByText("Não foi possível salvar o lançamento.")).not.toBeInTheDocument();
+        });
+      });
     });
   });
 
@@ -1705,20 +1797,22 @@ describe("TransactionSheet", () => {
       expect(await screen.findByText("Lançamento recorrente, toda semana")).toBeInTheDocument();
     });
 
-    it("shows its fixed copy when the stop would touch a paid fatura, never the server's", async () => {
+    it("shows its fixed copy when the server refuses the stop, never the server's", async () => {
       setup(
         { transaction: open },
         {
           [`PATCH /api/transactions/${MEMBER.id}`]: {
             status: 422,
-            body: { type: "urn:soldi:error:fatura-paid", title: "Paid.", status: 422, detail: "Server words." },
+            body: { type: "urn:soldi:error:rate-limited", title: "Slow.", status: 422, detail: "Server words." },
           },
         },
       );
 
       await userEvent.click(await screen.findByRole("button", { name: "Parar recorrência" }));
 
-      expect(await screen.findByText("Essa fatura já foi paga.")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Muitas alterações seguidas. Espere um pouco e tente de novo."),
+      ).toBeInTheDocument();
       expect(screen.queryByText("Server words.")).not.toBeInTheDocument();
     });
 

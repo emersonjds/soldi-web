@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { renderWithQuery } from "@/test/render";
@@ -77,6 +77,83 @@ describe("useEntryActions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
     await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
     expect(await sent(requests, "POST")[0].json()).toMatchObject({ amount: SINGLE.amount, note: SINGLE.note });
+  });
+
+  describe("a card purchase (SOL-295)", () => {
+    const CARD = { ...BILL_ALUGUEL, name: "Porto", amount: null, closing_day: 3, due_day: 10 };
+    const PURCHASE: Transaction = { ...SINGLE, card_id: CARD.id, date: "2026-11-02" };
+    const FATURA = `GET /api/months/2026-11/faturas/${CARD.id}`;
+    const settled = (total: string, paid = total) => ({
+      [FATURA]: { status: 200, body: { month: "2026-11", total, paid } },
+    });
+    const removeOn = async (today: string, transaction: Transaction, replies: Parameters<typeof stubApi>[0]) => {
+      vi.setSystemTime(new Date(`${today}T12:00:00`));
+      const requests = await openEntry(transaction, undefined, {
+        "GET /api/bills": { status: 200, body: [CARD] },
+        ...replies,
+      });
+      await screen.findByRole("button", { name: "Porto" });
+      return requests;
+    };
+    const remove = async () => userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("says what its settled fatura fell to, and Desfazer puts it back on the card", async () => {
+      const requests = await removeOn("2026-11-20", PURCHASE, settled("0.00"));
+      await remove();
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 0,00")).toBeInTheDocument();
+      expect(screen.queryByText("Lançamento excluído")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+      await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+      expect(await sent(requests, "POST")[0].json()).toMatchObject({ card_id: CARD.id, date: "2026-11-02" });
+    });
+
+    it.each([
+      ["part paid", "2026-11-20", settled("520.00", "300.00"), 1],
+      ["unread", "2026-11-20", {}, 1],
+      ["still ahead", "2026-11-09", settled("520.00", "0.00"), 1],
+    ])("keeps Lançamento excluído when the fatura is %s", async (_case, today, replies, reads) => {
+      const requests = await removeOn(today, PURCHASE, replies);
+      await remove();
+
+      expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
+      expect(requests.filter(({ url }) => url.includes("/faturas/"))).toHaveLength(reads);
+    });
+
+    it("says it for a fatura paid in full before its day", async () => {
+      await removeOn("2026-11-09", PURCHASE, settled("480.00"));
+      await remove();
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
+    });
+
+    it("offers no Desfazer on a purchase of an archived card, which takes no new entry", async () => {
+      const requests = await openEntry({ ...PURCHASE, card_id: "card-archived" }, undefined, {
+        "GET /api/bills": { status: 200, body: [CARD] },
+      });
+      await waitFor(() => expect(requests.some(({ url }) => url.includes("/api/bills"))).toBe(true));
+      await remove();
+
+      expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
+
+    it("says it for one member of a series, with no Desfazer", async () => {
+      await removeOn("2026-11-20", { ...PURCHASE, series: MEMBER.series }, settled("480.00"));
+      await userEvent.click(await screen.findByRole("button", { name: "Excluir da Série..." }));
+      await userEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
   });
 
   it("takes the money back again when Desfazer follows the deletion of a resgate (SOL-286)", async () => {

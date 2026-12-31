@@ -147,7 +147,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   const removed = bills.getByRole("listitem", { name: "Internet" });
   await expect(removed).toHaveCount(0);
   await bills.getByRole("button", { name: `Fora do saldo de ${mes} (1)` }).click();
-  await expect(removed).toContainText(`fora do saldo de ${mes}`);
+  await expect(removed).toContainText(`Fora do saldo de ${mes}`);
   await widths(page);
 
   // A Saída cell holding only the skipped month creates a conta; Colocar de volta, in Contas a pagar, brings it back.
@@ -322,7 +322,8 @@ for (const { settled, past } of [
     await page.goto(`/mes?m=${month}`);
     await page.reload();
     const row = page.getByRole("region", { name: "Contas a pagar" }).getByRole("listitem", { name: "Aluguel" });
-    await expect(row.getByRole("button", { name: "Pago, Aluguel: não paguei" })).toBeVisible();
+    await expect(row).toContainText(`Pago dia ${Number(day)}`);
+    await expect(row.getByRole("button", { name: /desmarcar/i })).toHaveCount(0);
     expect(await payments()).toEqual([`${month}-${day}`]);
     const ledger = page.getByRole("region", { name: "Lançamentos" });
     await ledger.getByRole("radio", { name: "Planilha" }).click();

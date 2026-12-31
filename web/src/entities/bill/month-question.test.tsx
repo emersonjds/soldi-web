@@ -2,9 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/shared/api/client";
 import { BILLS_OF_MONTH } from "@/test/stub-api";
 
-import { askMonth, MonthQuestion, PaidMonthNote } from "./month-question";
+import { askMonth, MonthQuestion, PaidMonthNote, paymentRefusal } from "./month-question";
 
 const DECEMBER = "2026-12-28";
 const JANUARY = { ...BILLS_OF_MONTH[1], due_date: "2027-01-28" };
@@ -124,5 +125,19 @@ describe("MonthQuestion", () => {
     expect(paid).not.toHaveFocus();
     await userEvent.click(paid);
     expect(onChoose).not.toHaveBeenCalled();
+  });
+});
+
+describe("paymentRefusal", () => {
+  const fatura = { kind: "fatura", month: "novembro", openingDate: undefined } as const;
+  const refusal = (message: string) =>
+    new ApiError(422, "Server words.", [{ field: "bill_month", message }], "urn:soldi:error:validation");
+
+  it("says a fatura with nothing to pay has nothing to pay, in its own words", () => {
+    expect(paymentRefusal(refusal("this fatura has nothing to pay"), fatura)).toBe("Essa fatura não tem nada a pagar.");
+  });
+
+  it("leaves any other field's refusal to the screen", () => {
+    expect(paymentRefusal(refusal("must be a month"), fatura)).toBeUndefined();
   });
 });

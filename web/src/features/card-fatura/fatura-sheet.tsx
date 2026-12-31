@@ -11,7 +11,6 @@ import { type BillOfMonth, billTitle } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { isScheduled } from "@/entities/month/schedule";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
-import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
 import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName } from "@/shared/lib/date";
@@ -32,12 +31,14 @@ type EntrySheet = (props: {
 const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amount: string) => string) => {
   const paid = cents(fatura.paid);
   const total = cents(fatura.total);
+  const next = `para a fatura de ${monthName(addMonths(fatura.month, 1), fatura.month)}`;
+  if (bill.skipped) return `${money(fatura.total)} foi ${next}`;
   const marked =
     bill.payment_date && isScheduled(bill) && `Marcada para ${dayMonthSeen(bill.payment_date, fatura.month)}`;
   if (paid > 0 && paid >= total) return marked || "Paga";
   if (paid > 0)
-    return `${marked ? `${marked}:` : "Pagou"} ${money(fatura.paid)} · ${money(fromCents(total - paid))} vão para a fatura de ${monthName(addMonths(fatura.month, 1), fatura.month)}`;
-  return `${bill.overdue ? "Venceu" : "Vence"} dia ${dayMonth(bill.due_date)}`;
+    return `${marked ? `${marked}:` : "Pagou"} ${money(fatura.paid)} · ${money(fromCents(total - paid))} vai ${next}`;
+  return `Entra dia ${dayMonth(bill.due_date)}`;
 };
 
 const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: Transaction) => void }) => {
@@ -59,13 +60,12 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
     );
   if (!fatura.data) return null;
   const data = fatura.data;
-  const late = bill.overdue && cents(data.paid) === 0;
   const ahead = data.ahead.some(({ total }) => cents(total) > 0);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-1">
         <Money amount={data.total} className="text-3xl font-bold" />
-        <p className={cn("text-sm", late ? "text-expense" : "text-muted-foreground")}>{stateOf(data, bill, money)}</p>
+        <p className="text-muted-foreground text-sm">{stateOf(data, bill, money)}</p>
       </div>
       {cents(data.carried) > 0 && (
         <p className="flex items-center justify-between gap-2 text-sm">

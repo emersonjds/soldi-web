@@ -79,7 +79,7 @@ describe("FaturaSheet", () => {
     await total();
     const dialog = await sheet();
 
-    expect(dialog).toHaveTextContent("Vence dia 10/11");
+    expect(dialog).toHaveTextContent("Entra dia 10/11");
     expect(
       within(dialog)
         .getAllByRole("heading", { level: 3 })
@@ -92,10 +92,10 @@ describe("FaturaSheet", () => {
     expect(within(spotify).getByText("Spotify")).toHaveClass("line-clamp-2", "break-words", "text-base");
   });
 
-  it("reads Venceu in red for an overdue fatura (D17)", async () => {
-    show({}, { overdue: true });
+  it("says a deleted fatura went to the next one", async () => {
+    show({}, { skipped: true });
     await total();
-    expect(within(await sheet()).getByText("Venceu dia 10/11")).toHaveClass("text-expense");
+    expect(await sheet()).toHaveTextContent("R$ 399,90 foi para a fatura de dezembro");
   });
 
   it("reads Paga once the payment covers the total", async () => {
@@ -107,7 +107,7 @@ describe("FaturaSheet", () => {
   it("says where a partial payment's rest goes", async () => {
     show({ total: "450.00", paid: "300.00" });
     expect(
-      await within(await sheet()).findByText("Pagou R$ 300,00 · R$ 150,00 vão para a fatura de dezembro"),
+      await within(await sheet()).findByText("Pagou R$ 300,00 · R$ 150,00 vai para a fatura de dezembro"),
     ).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe("FaturaSheet", () => {
     [{ paid: "399.90" }, "Marcada para 04/01/2099"],
     [
       { total: "450.00", paid: "300.00" },
-      "Marcada para 04/01/2099: R$ 300,00 · R$ 150,00 vão para a fatura de dezembro",
+      "Marcada para 04/01/2099: R$ 300,00 · R$ 150,00 vai para a fatura de dezembro",
     ],
   ])("reads a payment dated ahead as Marcada para, never Paga (D69)", async (fatura, state) => {
     show(fatura, { payment_date: "2099-01-04", paid: true });

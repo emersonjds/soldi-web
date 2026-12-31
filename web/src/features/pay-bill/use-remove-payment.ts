@@ -2,6 +2,7 @@ import { useRef } from "react";
 
 import { toast } from "sonner";
 
+import { dueDateIn } from "@/entities/bill/bill-plan";
 import { useBills, usePayBill } from "@/entities/bill/bill-queries";
 import {
   type Transaction,
@@ -10,23 +11,33 @@ import {
   useUpdateTransaction,
 } from "@/entities/transaction/transaction-queries";
 import { hasStatus, problemMessage } from "@/shared/api/client";
-import { monthName } from "@/shared/lib/date";
+import { useCurrency } from "@/shared/lib/currency";
+import { addMonths, monthName, todayISO } from "@/shared/lib/date";
+import { formatMoney } from "@/shared/lib/money";
 
-/** SOL-300: takes a conta's payment out of the one month it settles; undefined for an entry of no conta, of an archived one or of a series. While the contas are not loaded it reads as a plain entry, still linked on Desfazer. */
+/** SOL-300: takes a conta's payment out of the one month it settles; undefined for an entry of no conta or of a series. An archived conta, or contas not loaded, read as a plain entry, still linked on Desfazer. */
 export const useRemovePayment = (payment: Transaction | undefined) => {
   const bills = useBills({ includeInactive: true });
   const deletion = useDeleteTransaction();
   const pay = usePayBill();
   const update = useUpdateTransaction();
   const create = useCreateTransaction();
+  const currency = useCurrency();
   const removedId = useRef<string>(undefined);
   const billId = payment?.recurring_bill_id;
   const bill = bills.data?.find(({ id }) => id === billId);
-  if (!payment || !billId || payment.series || (bills.data && !bill)) return undefined;
+  if (!payment || !billId || payment.series) return undefined;
 
   const month = (payment.bill_month ?? payment.date).slice(0, 7);
   const monthLabel = monthName(month, month);
   const conta = bill?.closing_day == null ? bill : undefined;
+
+  const removed = () => {
+    if (conta) return `${conta.name} saiu de ${monthLabel}`;
+    if (!bill) return "Lançamento excluído";
+    if (dueDateIn(month, bill.due_day) > todayISO()) return "Pagamento desfeito";
+    return `${formatMoney(payment.amount, currency)} passou para a fatura de ${monthName(addMonths(month, 1), month)}`;
+  };
 
   // mutate's own callbacks do not run once this screen is gone or another delete starts.
   const payAgain = async () => {
@@ -62,7 +73,7 @@ export const useRemovePayment = (payment: Transaction | undefined) => {
           : (problemMessage(error) ?? "Não foi possível excluir o lançamento."),
       );
     }
-    toast(conta ? `${conta.name} saiu de ${monthLabel}` : "Lançamento excluído", {
+    toast(removed(), {
       duration: 5000,
       action: {
         label: "Desfazer",
