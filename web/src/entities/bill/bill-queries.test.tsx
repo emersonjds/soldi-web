@@ -297,6 +297,37 @@ describe("usePayBill and useUnpayBill", () => {
     release();
   });
 
+  it("undoes the payment of a deleted fatura without writing its month, which the API refuses on a card", async () => {
+    const fatura = { ...BILLS_OF_MONTH[1], bill_id: "card-porto", amount: "450.00", is_card: true, skipped: true };
+    const requests = stubApi({
+      "POST /api/bills/card-porto/pay": { status: 201, body: PAYMENT },
+      "DELETE /api/bills/card-porto/pay": { status: 204 },
+    });
+    const view = seeded();
+    view.client.setQueryData(["month", "2026-11"], { ...WITH_BILLS, bills_of_month: [fatura] });
+    const payment = { billId: "card-porto", month: "2026-11" };
+    await act(() => view.result.current.pay.mutateAsync({ ...payment, date: "2026-12-05", amount: "450.00" }));
+
+    await act(async () => expect(await view.result.current.unpay.mutateAsync(payment)).toBe(true));
+
+    expect(requests.map(({ method }) => method)).not.toContain("PUT");
+  });
+
+  it("takes a conta due today out of the month at once when its payment is undone", async () => {
+    stubApi({ [`DELETE /api/bills/${BILL_LUZ.id}/pay`]: { status: 204 } });
+    const release = gated();
+    const view = seeded();
+    view.client.setQueryData(["month", "2026-11"], {
+      ...WITH_BILLS,
+      bills_of_month: BILLS_OF_MONTH.map((row) => ({ ...row, paid: true, due_date: "2026-11-05" })),
+    });
+
+    act(() => view.result.current.unpay.mutate({ billId: BILL_LUZ.id, month: "2026-11" }));
+
+    await waitFor(() => expect(rowOf(view, BILL_LUZ.id)).toMatchObject({ paid: false, skipped: true }));
+    release();
+  });
+
   it("unpays a bill not yet due back into the month, and leaves an unloaded month alone", async () => {
     stubApi({
       [`DELETE /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 204 },

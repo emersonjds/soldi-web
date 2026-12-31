@@ -139,7 +139,8 @@ export const useUnpayBill = () => {
     mutationFn: async ({ billId, month }: Payment) => {
       okOrThrow(await api.DELETE("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } } }));
       const before = beforePaying.get(paymentKey({ billId, month }));
-      if (!before?.skipped) return true;
+      // A deleted fatura is out again by itself, and the API takes no month of a card.
+      if (!before?.skipped || before.is_card) return true;
       return api
         .PUT("/api/bills/{id}/months/{month}", { params: { path: { id: billId, month } }, body: monthStateOf(before) })
         .then(
@@ -150,7 +151,7 @@ export const useUnpayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => {
         const before = beforePaying.get(paymentKey(payment));
-        const skipped = before?.skipped || row.due_date < todayISO();
+        const skipped = before?.skipped || row.due_date <= todayISO();
         return {
           paid: false,
           payment_date: null,
