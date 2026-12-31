@@ -17,6 +17,11 @@ const MEMBER: Transaction = {
   series: { id: "s1", position: 3, total: 12, last_date: "2027-09-04", open_ended: false, every: "month" },
 };
 
+const COFRINHO_ID = "c1000000-0000-4000-8000-0000000000f1";
+const RESGATE: Transaction = { ...SINGLE, kind: "income", cofrinho_id: COFRINHO_ID };
+const WITHDRAW = `POST /api/cofrinhos/${COFRINHO_ID}/withdraw`;
+const REFUSED = { status: 422, body: { title: "Unprocessable Entity", status: 422, errors: [] } };
+
 const Harness = ({ transaction, onClosed }: { transaction: Transaction; onClosed?: () => void }) => {
   const { open, actions } = useEntryActions(onClosed);
   return (
@@ -30,11 +35,17 @@ const Harness = ({ transaction, onClosed }: { transaction: Transaction; onClosed
   );
 };
 
-const openEntry = async (transaction: Transaction, onClosed?: () => void) => {
+const openEntry = async (
+  transaction: Transaction,
+  onClosed?: () => void,
+  replies: Parameters<typeof stubApi>[0] = {},
+) => {
   const requests = stubApi({
     "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
     [`DELETE /api/transactions/${transaction.id}`]: { status: 204 },
     "POST /api/transactions": { status: 201, body: SINGLE },
+    [WITHDRAW]: { status: 201, body: RESGATE },
+    ...replies,
   });
   renderWithQuery(<Harness transaction={transaction} onClosed={onClosed} />);
   await userEvent.click(screen.getByRole("button", { name: "Abrir" }));
@@ -66,6 +77,30 @@ describe("useEntryActions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
     await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
     expect(await sent(requests, "POST")[0].json()).toMatchObject({ amount: SINGLE.amount, note: SINGLE.note });
+  });
+
+  it("takes the money back again when Desfazer follows the deletion of a resgate (SOL-286)", async () => {
+    const requests = await openEntry(RESGATE);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    const [again] = sent(requests, "POST");
+    expect(new URL(again.url).pathname).toBe(`/api/cofrinhos/${COFRINHO_ID}/withdraw`);
+    expect(await again.json()).toEqual({ date: RESGATE.date, amount: RESGATE.amount, note: RESGATE.note ?? null });
+  });
+
+  it.each([
+    ["an entry", SINGLE],
+    ["a resgate", RESGATE],
+  ])("says so when Desfazer cannot bring %s back", async (_name, transaction) => {
+    await openEntry(transaction, undefined, { "POST /api/transactions": REFUSED, [WITHDRAW]: REFUSED });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+    expect(await screen.findByText("Não foi possível desfazer. Lance de novo.")).toBeInTheDocument();
   });
 
   it("asks Excluir quais? for a series member and confirms Toda a série", async () => {
