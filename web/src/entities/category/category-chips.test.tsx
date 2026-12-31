@@ -553,7 +553,6 @@ describe("CategoryChips", () => {
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Pet shop");
     await userEvent.type(within(sheet).getByLabelText("Buscar ícone"), "dog");
     await userEvent.click(await within(sheet).findByRole("radio", { name: "Ícone dog" }));
-    expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
     expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
     const created = {
       ...RACAO,
