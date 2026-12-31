@@ -66,24 +66,22 @@ export const BillStatus = ({
 }) => {
   if (bill.skipped) return null;
   if (scheduledFor) {
-    const scheduled = (
-      <>
-        <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-        Marcada
-      </>
-    );
+    const icon = <CalendarClock className="size-3.5 shrink-0" aria-hidden />;
     return (
       <>
-        <span className={cn(statusPill, SCHEDULED_TONE, "hidden lg:inline-flex")}>{scheduled}</span>
+        <span className={cn(statusPill, SCHEDULED_TONE, "hidden lg:inline-flex")}>
+          {icon}
+          Marcada
+        </span>
         <PillButton
           label={`Marcada para ${scheduledFor}, ${label}: desmarcar`}
           pressed
           onClick={onUnpay}
           busy={busy}
           tone={SCHEDULED_TONE}
-          className="lg:hidden"
+          className="min-w-11 justify-center lg:hidden"
         >
-          {scheduled}
+          {icon}
         </PillButton>
       </>
     );
