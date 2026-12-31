@@ -23,67 +23,22 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { hasProblem, hasStatus, problemMessage, type Schemas } from "@/shared/api/client";
+import { hasStatus, problemMessage, type Schemas } from "@/shared/api/client";
 import { positiveAmount } from "@/shared/lib/money";
 import { plain } from "@/shared/lib/text";
 import { AmountInput } from "@/shared/ui/amount-input";
 import { BrandButton } from "@/shared/ui/brand-button";
-import { CategoryIcon, categoryBg } from "@/shared/ui/category-icon";
+import { CategoryIcon } from "@/shared/ui/category-icon";
 import { DateField } from "@/shared/ui/date-field";
 import { PageError, PageLoading } from "@/shared/ui/page-state";
 import { ResponsiveSheet, ResponsiveSheetFooter } from "@/shared/ui/responsive-sheet";
 
-import {
-  categoriesQuery,
-  kindsOf,
-  ofKind,
-  systemCategoriesQuery,
-  useCreateCategory,
-  useUpdateCategory,
-} from "./categories-query";
+import { categoriesQuery, useCreateCategory, useUpdateCategory } from "./categories-query";
 import { sameSide } from "./category-chooser";
 import { IconPicker } from "./icon-picker";
 
 type Kind = Schemas["CategoryKind"];
 type Category = Schemas["Category"];
-
-/** The 24 palette tokens with the names the swatches announce (docs/design/tokens.md). */
-export const COLOR_NAMES: [token: string, name: string][] = [
-  ["cat-1", "Mel"],
-  ["cat-2", "Pêssego"],
-  ["cat-3", "Azul-céu"],
-  ["cat-4", "Rosé"],
-  ["cat-5", "Lavanda"],
-  ["cat-6", "Pervinca"],
-  ["cat-7", "Mostarda"],
-  ["cat-8", "Turquesa"],
-  ["cat-9", "Malva"],
-  ["cat-10", "Violeta"],
-  ["cat-11", "Sálvia"],
-  ["cat-12", "Menta"],
-  ["cat-13", "Menta-água"],
-  ["cat-14", "Rosa-antigo"],
-  ["cat-15", "Oliva"],
-  ["cat-16", "Azul-aço"],
-  ["cat-17", "Ameixa"],
-  ["cat-18", "Caramelo"],
-  ["cat-19", "Ardósia"],
-  ["cat-20", "Folha"],
-  ["cat-21", "Rosa"],
-  ["cat-22", "Terracota"],
-  ["cat-23", "Anil"],
-  ["cat-24", "Orquídea"],
-];
-
-/** The other active top-level category in the kinds that wears `token`; subcategories wear their parent's. */
-const holderOf = (list: Category[], token: string, except?: string) =>
-  list.find((each) => !each.parent_id && each.id !== except && each.color === token);
-
-const freeColor = (list: Category[], except?: string) =>
-  COLOR_NAMES.find(([token]) => !holderOf(list, token, except))?.[0];
-
-const allTaken = (editing: boolean) =>
-  `Todas as 24 cores estão em uso. ${editing ? "Mantenha" : "Crie"} como subcategoria ou exclua uma categoria.`;
 
 const SUGGESTIONS: [name: string, icon: string][] = [
   ["Reserva de emergência", "shield"],
@@ -118,16 +73,12 @@ const placeholderOf = (cofrinho: boolean, sub: boolean) => {
 /** Any failure but a taken name, which Nome itself shows. */
 const problemOf = (error: Error | null, editing: boolean) => {
   if (!error || hasStatus(error, 409)) return undefined;
-  if (hasProblem(error, "color-taken")) return "Essa cor já é de outra categoria.";
-  if (hasProblem(error, "palette-full")) return allTaken(editing);
   return problemMessage(error) ?? `Não foi possível ${editing ? "salvar" : "criar"} a categoria. Tente de novo.`;
 };
 
 const kindProblemOf = (error: Error) => {
   const message = problemMessage(error);
   if (message) return message;
-  if (hasProblem(error, "palette-full"))
-    return "Todas as 24 cores estão em uso no outro tipo. Arquive uma categoria e tente de novo.";
   if (hasStatus(error, 404)) return "Essa categoria não existe mais.";
   return "Não foi possível mudar o tipo.";
 };
@@ -190,11 +141,6 @@ const CategoryForm = ({
   const parentId = category ? movedTo : linked;
   useEffect(() => onParentChange?.(parentId), [onParentChange, parentId]);
   const shownParents = parents.filter((each) => plain(each.name).includes(plain(parentSearch.trim())));
-  const system = useQuery(systemCategoriesQuery).data ?? list;
-  const holders = (category ? kindsOf({ ...category, kind: formKind }, system) : [formKind]).flatMap((each) =>
-    ofKind(system, each),
-  );
-  const [color, setColor] = useState(category?.color);
   const [target, setTarget] = useState(category?.target ?? initial?.target ?? "");
   const [deadline, setDeadline] = useState(category?.deadline ?? "");
   const [note, setNote] = useState(storedNote ?? "");
@@ -205,12 +151,8 @@ const CategoryForm = ({
   const lockedParent = category ? undefined : list.find((each) => each.id === presetParent);
   const cofrinho = Boolean(parent?.is_savings);
   const chosenIcon = icon ?? parent?.icon ?? "circle-dashed";
-  const free = freeColor(holders, category?.id);
-  const ownColor = color && !holderOf(holders, color, category?.id) ? color : free;
-  const chosenColor = parentId ? parent?.color : ownColor;
+  const shownColor = (parent ?? category)?.color ?? "";
   const pickingParent = sub && !category;
-  const needsColor = !parentId && !pickingParent;
-  const full = needsColor && !free;
   const hasChildren = Boolean(category) && list.some((each) => each.parent_id === category?.id);
   const inEconomia = Boolean(category && list.find((each) => each.id === category.parent_id)?.is_savings);
   // Economia cannot get a parent, and a cofrinho stays under it (D59).
@@ -247,10 +189,6 @@ const CategoryForm = ({
   const taken = hasStatus(mutation.error, 409) ? `Já existe "${sentName}" em ${KIND_NAMES[formKind]}.` : undefined;
   const nameError = submitted && !trimmed ? "Informe o nome." : taken;
   const parentError = submitted && !category && sub && !parentId ? "Escolha o grupo." : undefined;
-  const swatches = [
-    ...COLOR_NAMES.filter(([token]) => token === chosenColor),
-    ...COLOR_NAMES.filter(([token]) => token !== chosenColor && !holderOf(holders, token, category?.id)),
-  ];
   const kindChoices = kindChoicesUnder(lockedParent);
   const creatingFlow = !category && onKindChange && !fixedParent && kindChoices.length > 0;
   const problem = problemOf(mutation.error, Boolean(category));
@@ -278,7 +216,6 @@ const CategoryForm = ({
           id: category.id,
           name: trimmed,
           icon: chosenIcon,
-          ...(parentId ? {} : { color: chosenColor }),
           parent_id: parentId || null,
           ...goal,
         },
@@ -289,7 +226,7 @@ const CategoryForm = ({
         name: trimmed,
         kind: formKind,
         icon: chosenIcon,
-        ...(parentId ? { parent_id: parentId } : { color: chosenColor }),
+        ...(parentId ? { parent_id: parentId } : {}),
         ...goal,
       },
       {
@@ -532,51 +469,14 @@ const CategoryForm = ({
       {!nameOnly && (
         <>
           <div className="flex items-center gap-3">
-            <CategoryIcon icon={chosenIcon} color={chosenColor ?? ""} />
+            <CategoryIcon icon={chosenIcon} color={shownColor} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-base font-semibold">{needsColor ? "Ícone e cor" : "Ícone"}</span>
+              <span className="text-base font-semibold">Ícone</span>
               {parent && <span className="text-muted-foreground text-sm">{`Usa a cor de ${parent.name}`}</span>}
             </div>
           </div>
-          {full && <p className="text-muted-foreground text-sm">{allTaken(Boolean(category))}</p>}
-          <IconPicker value={chosenIcon} color={chosenColor ?? ""} onChange={setIcon} />
+          <IconPicker value={chosenIcon} color={shownColor} onChange={setIcon} />
         </>
-      )}
-      {needsColor && !full && (
-        <fieldset aria-labelledby="category-color" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span id="category-color" className="text-sm font-semibold">
-              Cor
-            </span>
-            <span className="text-primary text-sm font-semibold">
-              {COLOR_NAMES.find(([token]) => token === chosenColor)?.[1]}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {swatches.map(([token, label]) => (
-              <label
-                key={token}
-                className="group has-focus-visible:outline-ring flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:outline-2"
-              >
-                <input
-                  type="radio"
-                  name="category-color"
-                  aria-label={`Cor ${label}`}
-                  className="sr-only"
-                  checked={chosenColor === token}
-                  onChange={() => setColor(token)}
-                />
-                <span
-                  aria-hidden
-                  className={cn(
-                    "group-has-checked:ring-primary group-has-checked:ring-offset-background size-8 rounded-full transition-transform group-has-checked:scale-110 group-has-checked:ring-2 group-has-checked:ring-offset-2",
-                    categoryBg(token),
-                  )}
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
       )}
       {problem && (
         <p role="alert" className="text-destructive text-sm">
@@ -584,7 +484,7 @@ const CategoryForm = ({
         </p>
       )}
       <ResponsiveSheetFooter>
-        <BrandButton type="submit" disabled={mutation.isPending || full}>
+        <BrandButton type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? busy : action}
         </BrandButton>
         {category && !category.is_savings && (
@@ -653,7 +553,7 @@ export const CategorySheet = ({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      description="Nome, tipo, ícone e cor."
+      description="Nome, tipo e ícone."
       onCloseAutoFocus={onCloseAutoFocus}
     >
       <LoadedForm
