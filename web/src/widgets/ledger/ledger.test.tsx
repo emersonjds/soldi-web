@@ -218,7 +218,7 @@ describe("Ledger captions (SOL-159)", () => {
     expect(row(/Compras da semana/)).toBeEnabled();
   });
 
-  it("A7: keeps Saída, Guardado, Resgatado and the series chip", async () => {
+  it("A7: keeps Saída, Guardado, Voltou pra conta and the series chip", async () => {
     const member: Schemas["Transaction"] = {
       ...TRANSACTIONS[1],
       id: "t3000000-0000-4000-8000-000000000006",
@@ -228,7 +228,7 @@ describe("Ledger captions (SOL-159)", () => {
     const deposit = { ...MOVEMENTS[1], recurring_bill_id: CARRO.id };
     show({ transactions: [TRANSACTIONS[1], member, deposit, MOVEMENTS[0]], bills: [CARRO] });
 
-    expect(await screen.findByRole("button", { name: /Resgate › Reserva/ })).toHaveTextContent("Resgatado");
+    expect(await screen.findByRole("button", { name: /Resgate › Reserva/ })).toHaveTextContent("Voltou pra conta");
     expect(row(/Economia › Reserva/)).toHaveTextContent("Guardado");
     expect(row(/^Aluguel/)).toHaveTextContent("Saída");
     expect(row(/Curso/)).toHaveTextContent("↻ Saída · 1/2");

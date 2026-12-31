@@ -71,7 +71,7 @@ const Movements = ({ categoryId, nameOf }: MovementsProps) => {
               {resgate ? <ArrowUpFromLine className="size-4" /> : <ArrowDownToLine className="size-4" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-base font-medium">{resgate ? "Resgatado" : "Guardado"}</span>
+              <span className="text-base font-medium">{resgate ? "Tirado" : "Guardado"}</span>
               <span className="text-muted-foreground truncate text-xs">
                 {[shortDay(movement.date), nameOf?.(movement), movement.note].filter(Boolean).join(" · ")}
               </span>
@@ -280,7 +280,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
   }, []);
   const [selectedId, setSelectedId] = useState<string>();
   const [withdrawing, setWithdrawing] = useState(false);
-  const [saving, setSaving] = useState<Schemas["Category"]>();
+  const [saving, setSaving] = useState<Editing & { cofrinho?: string }>({ open: false });
   const [editing, setEditing] = useState<Editing>({ open: false });
   const [archiving, setArchiving] = useState<string[]>([]);
   const [picking, setPicking] = useState<"save" | "withdraw">();
@@ -316,14 +316,15 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     setWithdrawing(withdraw);
     setSelectedId(id);
   };
-  const save = (id: string) => {
+  const save = (cofrinho: Cofrinho) => {
     if (categories.isError) {
       categories.refetch();
       return toast.error("Não foi possível carregar as categorias.");
     }
     setPicking(undefined);
     setSelectedId(undefined);
-    setSaving(categoryOf(id));
+    const category = categoryOf(cofrinho.category_id);
+    setSaving({ open: Boolean(category), category, cofrinho: cofrinho.name });
   };
   const nameOf = (movement: Schemas["Transaction"]) => {
     const id = movement.cofrinho_id ?? movement.category.id;
@@ -402,7 +403,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
                 focus={item.category_id === focus}
                 today={today}
                 disabled={categories.isPending}
-                onSave={() => save(item.category_id)}
+                onSave={() => save(item)}
                 onWithdraw={() => openCofrinho(item.category_id, true)}
                 onMovements={() => openCofrinho(item.category_id, false)}
                 onEdit={() => setEditing({ open: true, category: categoryOf(item.category_id) })}
@@ -413,7 +414,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
               <ReservaLivreCard
                 cofrinho={livre}
                 disabled={categories.isPending}
-                onSave={() => save(livre.category_id)}
+                onSave={() => save(livre)}
                 onWithdraw={() => openCofrinho(livre.category_id, true)}
               />
             )}
@@ -444,9 +445,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
         options={picking === "withdraw" ? withdrawable : [...goals, livre]}
         open={Boolean(picking)}
         onOpenChange={(open) => !open && setPicking(undefined)}
-        onPick={(cofrinho) =>
-          picking === "withdraw" ? openCofrinho(cofrinho.category_id, true) : save(cofrinho.category_id)
-        }
+        onPick={(cofrinho) => (picking === "withdraw" ? openCofrinho(cofrinho.category_id, true) : save(cofrinho))}
       />
       <ResponsiveSheet
         open={allMovements}
@@ -466,7 +465,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
         withdrawing={withdrawing}
         onWithdrawingChange={setWithdrawing}
         onOpenChange={(open) => !open && setSelectedId(undefined)}
-        onSave={(cofrinho) => save(cofrinho.category_id)}
+        onSave={save}
         onEdit={(cofrinho) => {
           setSelectedId(undefined);
           setEditing({ open: true, category: categoryOf(cofrinho.category_id) });
@@ -474,10 +473,11 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
         onArchive={(cofrinho) => archiveLater(cofrinho.category_id, cofrinho.balance)}
       />
       <TransactionSheet
-        open={Boolean(saving)}
-        onOpenChange={(open) => !open && setSaving(undefined)}
+        open={saving.open}
+        onOpenChange={(open) => setSaving((current) => ({ ...current, open }))}
         initialKind="bill"
-        initialCategory={saving}
+        initialCategory={saving.category}
+        cofrinho={saving.cofrinho}
         billSheet={(props) => <EditBillSheet open {...props} />}
       />
       <CategorySheet

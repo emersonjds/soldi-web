@@ -80,6 +80,20 @@ const cellOf = (amount: string) =>
     </>
   );
 
+/** D68: a Saída zeroed by money taken back reads `0,00`; one below zero, `+100,00 voltou`. */
+const outflowCell = (outflow: string, withdrawn: string) => {
+  if (cents(outflow) === 0 && cents(withdrawn) > 0) return toInput(outflow);
+  if (cents(outflow) >= 0) return cellOf(outflow);
+  return (
+    <>
+      <span className="block leading-tight">+{toInput(outflow.slice(1))}</span>{" "}
+      <span className="text-muted-foreground block text-[11px] leading-tight">
+        voltou<span className="sr-only"> do cofrinho</span>
+      </span>
+    </>
+  );
+};
+
 const dayName = (date: string, today: string) => {
   const weekday = weekdayName(date);
   const name = `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${Number(date.slice(8))} de ${monthName(date, today)}`;
@@ -88,19 +102,23 @@ const dayName = (date: string, today: string) => {
 
 type Entries = UseQueryResult<Transaction[]>;
 
-/** `estimate`: the Diário previsto, never a Lançamento (SOL-164 S9); `transaction`: a lançamento; `due`: an unpaid conta. */
+/** `income`: money in, a resgate under Saída included; `estimate`: the Diário previsto, never a Lançamento (SOL-164 S9); `transaction`: a lançamento; `due`: an unpaid conta. */
 type Item = {
   key: string;
   title: string;
   caption: string;
   amount: string;
+  income?: boolean;
   estimate?: boolean;
   transaction?: Transaction;
   entry?: Entry;
   due?: Schemas["BillOfMonth"];
 };
 
-type Group = { name: Column; income: boolean; items: Item[]; total: string | null };
+type Group = { name: Column; items: Item[]; total: string | null };
+
+/** What an item adds to its day's Saída: a resgate takes from it. */
+const outflowOf = ({ amount, income }: Item) => (income ? `-${amount}` : amount);
 
 type Lookup = {
   categories?: Schemas["Category"][];
@@ -145,6 +163,7 @@ const groupsOf = (
       title: titleOf(transaction, entry),
       caption: entry.caption,
       amount: transaction.amount,
+      income: transaction.kind === "income",
       transaction,
       entry,
     };
@@ -159,9 +178,13 @@ const groupsOf = (
       ...item(transaction),
       caption: `${cards?.find(({ id }) => id === transaction.card_id)?.name ?? "Cartão"} · na fatura`,
     }));
-  const total = (items: Item[]) => (items.length > 0 ? sum(items.map(({ amount }) => amount)) : null);
+  const total = (items: Item[], added = ({ amount }: Item) => amount) =>
+    items.length > 0 ? sum(items.map(added)) : null;
+  const incomes = ofKind("income");
+  const entradas = incomes.filter((transaction) => !transaction.cofrinho_id).map(item);
   const outflows: Item[] = [
     ...ofKind("bill").map(item),
+    ...incomes.filter((transaction) => transaction.cofrinho_id).map(item),
     ...[...row.landed, ...row.skipped].map((bill) => ({
       key: billKey(bill),
       title: bill.name,
@@ -170,13 +193,18 @@ const groupsOf = (
       due: bill,
     })),
   ];
-  const incomes = ofKind("income").map(item);
   return [
-    { name: "Entrada", income: true, items: incomes, total: total(incomes) },
-    { name: "Saída", income: false, items: outflows, total: total(outflows.filter(({ due }) => !due?.skipped)) },
+    { name: "Entrada", items: entradas, total: total(entradas) },
+    {
+      name: "Saída",
+      items: outflows,
+      total: total(
+        outflows.filter(({ due }) => !due?.skipped),
+        outflowOf,
+      ),
+    },
     {
       name: "Diário",
-      income: false,
       items: [...spends, ...previsto, ...onCard],
       total: total([...spends, ...previsto]),
     },
@@ -212,10 +240,10 @@ const DayDetail = ({
   return (
     <>
       <DayBalance day={row.day} />
-      {groups.map(({ name, income, items, total }) => (
+      {groups.map(({ name, items, total }) => (
         <section key={name} aria-label={name} className="flex flex-col gap-2">
           <h3 className="flex justify-between gap-3 text-sm font-semibold">
-            <span>{name}</span> {total && <Money amount={total} />}
+            <span>{name}</span> {total && <Money amount={total.replace("-", "")} income={total.startsWith("-")} />}
           </h3>
           <ul className="flex flex-col gap-2">
             {items.map((item) => {
@@ -228,8 +256,8 @@ const DayDetail = ({
                   </span>
                   <Money
                     amount={item.amount}
-                    income={income}
-                    outflow={!income}
+                    income={item.income}
+                    outflow={!item.income}
                     className={cn("row-span-2 font-semibold", struck)}
                   />
                   <span className="text-muted-foreground text-xs">{item.caption}</span>
@@ -355,7 +383,7 @@ const cellAction = (
     Saída: row.outflow,
     Diário: cents(day.previsto) > 0 && estimate ? row.daily : day.daily,
   }[column];
-  if (items.length > 1 || cents(only.amount) !== cents(shown)) return undefined;
+  if (items.length > 1 || cents(column === "Saída" ? outflowOf(only) : only.amount) !== cents(shown)) return undefined;
   if (only.due) return dueAction(only.due, date, act);
   if (!only.transaction || !only.entry || only.transaction.id.startsWith("optimistic-")) return undefined;
   const { transaction, entry } = only;
@@ -387,7 +415,7 @@ const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 type Shown = "hover" | "popover" | "sheet" | null;
 
 const Row = ({ act, row, today, view, entries, stop, onFocus, ringed, flashing, claim, estimate }: RowProps) => {
-  const { date, day, income, outflow, daily, landed } = row;
+  const { date, day, income, outflow, withdrawn, daily, landed } = row;
   const estimated = Boolean(estimate) && cents(day?.previsto ?? "0.00") > 0;
   const [shown, setShown] = useState<Shown>(null);
   const [group, setGroup] = useState<Column | undefined>(undefined);
@@ -531,7 +559,7 @@ const Row = ({ act, row, today, view, entries, stop, onFocus, ringed, flashing, 
             <>
               <td className={cn(MONEY, ahead)}>{cellOf(income)}</td>
               <td className={cn(MONEY, ahead, landed.length > 0 && "italic")}>
-                {cellOf(outflow)}
+                {outflowCell(outflow, withdrawn)}
                 {landed.length > 0 && <span className="sr-only"> inclui conta a pagar</span>}
               </td>
               <td className={cn(MONEY, ahead)}>
@@ -613,7 +641,14 @@ const SkeletonBody = ({ month }: { month: string }) => (
 );
 
 /** SOL-188: the month's sums under its last day; not a day, so neither clickable nor a tab stop. */
-const TotalRow = ({ month, income, outflow, daily, last }: { month: string } & ReturnType<typeof planilhaTotals>) =>
+const TotalRow = ({
+  month,
+  income,
+  outflow,
+  withdrawn,
+  daily,
+  last,
+}: { month: string } & ReturnType<typeof planilhaTotals>) =>
   last && (
     <tfoot>
       <tr className="font-semibold">
@@ -621,7 +656,7 @@ const TotalRow = ({ month, income, outflow, daily, last }: { month: string } & R
           Total <span className="sr-only">de {monthLabel(month)}</span>
         </th>
         <td className={cn(MONEY, "border-t-2")}>{cellOf(income)}</td>
-        <td className={cn(MONEY, "border-t-2")}>{cellOf(outflow)}</td>
+        <td className={cn(MONEY, "border-t-2")}>{outflowCell(outflow, withdrawn)}</td>
         <td className={cn(MONEY, "border-t-2")}>{cellOf(daily)}</td>
         <td className={cn(MONEY, "border-t-2", TIER_STYLE[last.projected_tier].pill)}>
           {(last.projected_tier === "red" || last.projected_tier === "light_red") && (
@@ -631,6 +666,16 @@ const TotalRow = ({ month, income, outflow, daily, last }: { month: string } & R
           <span className="sr-only"> {TIER_LABEL[last.projected_tier]}</span>
         </td>
       </tr>
+      {cents(withdrawn) > 0 && (
+        <tr>
+          <td colSpan={5} className={cn(LINES, "border-l px-1.5 py-2")}>
+            {/* No width of its own: the note wraps instead of widening the table. */}
+            <p className="text-muted-foreground w-0 min-w-full text-xs">
+              Já descontado da Saída: <Money amount={withdrawn} /> que voltou do cofrinho
+            </p>
+          </td>
+        </tr>
+      )}
     </tfoot>
   );
 

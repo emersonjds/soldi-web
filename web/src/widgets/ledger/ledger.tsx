@@ -64,7 +64,7 @@ const paidCaption = (transaction: Transaction, billsOfMonth: Due[], bills: Schem
   return bill?.installments ? "Conta parcelada · paga" : "Conta fixa · paga";
 };
 
-/** `Economia › Reserva` with `Guardado` for money put away, `Resgate › Reserva` with `Resgatado` for money taken back. */
+/** `Economia › Reserva` with `Guardado` for money put away, `Resgate › Reserva` with `Voltou pra conta` for money taken back. */
 export const entryOf = (
   transaction: Transaction,
   categories: Schemas["Category"][] = [],
@@ -75,7 +75,10 @@ export const entryOf = (
   const byId = (id?: string | null) => categories.find((each) => each.id === id);
   if (transaction.kind === "income" && category.is_savings) {
     const from = byId(transaction.cofrinho_id)?.name;
-    return { label: from ? `${category.name} › ${from}` : category.name, caption: "Resgatado" };
+    return {
+      label: from ? `${category.name} › ${from}` : category.name,
+      caption: transaction.cofrinho_id ? "Voltou pra conta" : KIND_LABEL.income,
+    };
   }
   const label = categoryLabel(category, categories);
   if (isSaved(transaction, categories)) return { label, caption: "Guardado" };

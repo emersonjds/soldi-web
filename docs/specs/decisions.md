@@ -573,3 +573,11 @@ Ajustes > Aparência offers Claro, Escuro and Automático, stored on the device.
 This reverses SOL-12 and the light-only part of D21. With a single palette (D66) it costs one token block, not one per palette.
 
 Rejected: storing the choice in the account (contract change for a device preference); Automático as the default (changes the look for everyone on release day); `next-themes` (a dependency for one class and one listener).
+
+## D68 — Money taken back from a cofrinho lowers Saída, it is never Entrada (2026-12-31, SOL-286, owner)
+
+The cofrinho stays a conta fixa, so a deposit is a Saída. A resgate leaves Entrada and lowers the Saída of its own day, in the planilha only: deposit 100, take back 100, and both columns end where they started. Gastos, Saldo and Guardado keep their values (D54, D57 to D59). A Saída below zero reads "+100,00 voltou".
+
+Rejected: treating both as transfers outside Entrada and Saída (the owner sees the cofrinho as a fixed bill); hiding the pair (the balance of the days between would be false); splitting one withdrawal between Saída and Entrada.
+
+Guardar opened from a cofrinho asks for no category (SOL-287). Editing a deposit keeps the choice, labelled Cofrinho ou categoria, because removing it would leave deleting as the only way to fix a deposit in the wrong cofrinho.
