@@ -216,6 +216,7 @@ const PaidBill = ({ billId, onEdit }: { billId: string; onEdit: (bill: Bill) => 
 const TransactionForm = ({
   initial,
   transaction,
+  inCofrinho,
   onSave,
   onParcelada,
   onConvert,
@@ -226,6 +227,8 @@ const TransactionForm = ({
 }: {
   initial: Draft;
   transaction?: Transaction;
+  /** Guardar em a cofrinho: neither Tipo nor Categoria. */
+  inCofrinho: boolean;
   /** `moving`: Este e os próximos moves the series to a new day. */
   /** `cofrinhoMonth`: this month's entries, given only for a cofrinho deposit. */
   onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean, cofrinhoMonth?: Transaction[]) => void;
@@ -256,8 +259,13 @@ const TransactionForm = ({
     transaction ? undefined : Object.fromEntries(KINDS.map(({ value }) => [value, storedCategory(value)])),
   );
   const repeatBlock = useRef<HTMLDivElement>(null);
+  const stored = transaction?.kind === "bill" ? transaction.category : undefined;
+  const deposit =
+    draft.kind === "bill" &&
+    savings.data?.some(({ id, is_savings }) => is_savings && (id === stored?.id || id === stored?.parent_id));
   const category =
-    draft.category ?? categories.data?.find(({ id }) => id === lastUsed?.[draft.kind]) ?? categories.data?.[0];
+    draft.category ??
+    (deposit ? undefined : (categories.data?.find(({ id }) => id === lastUsed?.[draft.kind]) ?? categories.data?.[0]));
   const cardId = (draft.kind === "daily" && draft.cardId) || null;
   const amount = positiveAmount(draft.amount);
   const openEnded = draft.preset === "always";
@@ -419,13 +427,14 @@ const TransactionForm = ({
     </div>
   );
   // SOL-194: a resgate stays an Entrada in Resgate.
-  const categoryField = !transaction?.cofrinho_id && (
+  const categoryField = !transaction?.cofrinho_id && !inCofrinho && (
     <CategoryChips
       kind={draft.kind}
       chosen={category}
       onChoose={(chosen) => set({ category: chosen })}
       entries={thisMonth.isError ? [] : thisMonth.data}
-      error={submitted && !category ? "Escolha uma categoria" : undefined}
+      label={deposit ? "Cofrinho" : undefined}
+      error={submitted && !category ? `Escolha ${deposit ? "um cofrinho" : "uma categoria"}` : undefined}
     />
   );
   // D25: no card, no field.
@@ -756,7 +765,7 @@ const TransactionForm = ({
         </>
       ) : (
         <>
-          {!transaction?.recurring_bill_id && !transaction?.cofrinho_id && (
+          {!transaction?.recurring_bill_id && !transaction?.cofrinho_id && !inCofrinho && (
             <ToggleGroup
               type="single"
               spacing={0}
@@ -839,6 +848,8 @@ type TransactionSheetProps = {
   initialKind?: Draft["kind"];
   initialCategory?: Schemas["Category"];
   initialDate?: string;
+  /** The cofrinho `initialCategory` is, as the screen names it: the sheet is Guardar em it (SOL-287). */
+  cofrinho?: string;
   hint?: string;
   /** Excluir lançamento / Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
@@ -862,6 +873,7 @@ export const TransactionSheet = ({
   initialKind = "daily",
   initialCategory,
   initialDate = todayISO(),
+  cofrinho,
   hint,
   billSheet,
   onDelete,
@@ -875,7 +887,7 @@ export const TransactionSheet = ({
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
-  let title = "Lançar";
+  let title = cofrinho ? `Guardar em ${cofrinho}` : "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
 
   const savedAgain = (created: Transaction) =>
@@ -1044,6 +1056,7 @@ export const TransactionSheet = ({
         key={transaction?.id ?? `${initialKind}-${initialCategory?.id}-${initialDate}`}
         initial={initial}
         transaction={transaction}
+        inCofrinho={Boolean(cofrinho)}
         onSave={save}
         onParcelada={(fields, bill) => void convert(fields, bill)}
         onConvert={billSheet && ((source, parcelado) => setConverting({ source, parcelado }))}

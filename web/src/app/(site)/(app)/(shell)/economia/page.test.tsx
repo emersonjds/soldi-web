@@ -95,7 +95,7 @@ const detail = async (name: string) => {
   await userEvent.click(screen.getByRole("menuitem", { name: "Movimentos" }));
   return screen.findByRole("dialog", { name });
 };
-const lancar = () => screen.findByRole("dialog", { name: "Lançar" });
+const guardar = (name: string) => screen.findByRole("dialog", { name: `Guardar em ${name}` });
 
 describe("Cofrinhos", () => {
   beforeEach(() => {
@@ -208,7 +208,7 @@ describe("Cofrinhos", () => {
       expect(await hero()).not.toHaveTextContent("Meta Global");
     });
 
-    it("Guardar Dinheiro picks a cofrinho, then opens Lançar in it", async () => {
+    it("Guardar Dinheiro picks a cofrinho, then opens Guardar em Reserva", async () => {
       open();
 
       await userEvent.click(within(await hero()).getByRole("button", { name: "Guardar Dinheiro" }));
@@ -217,8 +217,7 @@ describe("Cofrinhos", () => {
       expect(within(picker).getByText("Reserva")).toHaveClass("line-clamp-2", "break-words");
       await userEvent.click(within(picker).getByRole("button", { name: /^Reserva\s?R\$/ }));
 
-      await lancar();
-      expect(await screen.findByRole("radio", { name: "Economia › Reserva" })).toHaveAttribute("aria-checked", "true");
+      expect(await guardar("Reserva")).toBeInTheDocument();
     });
 
     it("Resgatar picks among cofrinhos with money, then opens the resgate", async () => {
@@ -245,7 +244,7 @@ describe("Cofrinhos", () => {
       const sheet = await screen.findByRole("dialog", { name: "Movimentos" });
       const rows = within(await within(sheet).findByRole("list", { name: "Movimentos" })).getAllByRole("listitem");
       expect(rows).toHaveLength(4);
-      expect(rows[0]).toHaveTextContent("Resgatado5 nov · Reserva");
+      expect(rows[0]).toHaveTextContent("Tirado5 nov · Reserva");
       expect(rows[3]).toHaveTextContent("3 nov · Viagem · Décimo terceiro");
     });
   });
@@ -454,14 +453,13 @@ describe("Cofrinhos", () => {
       expect(within(await region("Carro")).queryByText(/Meta para/)).not.toBeInTheDocument();
     });
 
-    it("Guardar opens Lançar as a Saída in the cofrinho", async () => {
+    it("Guardar opens the sheet of that cofrinho, with no category and no type", async () => {
       open();
 
       await userEvent.click(within(await region("Reserva")).getByRole("button", { name: "Guardar em Reserva" }));
 
-      await lancar();
-      expect(await screen.findByRole("radio", { name: "Economia › Reserva" })).toHaveAttribute("aria-checked", "true");
-      expect(screen.getByRole("radio", { name: "Conta" })).toBeChecked();
+      const sheet = await guardar("Reserva");
+      expect(within(sheet).queryByRole("radio", { name: /^(Conta|Economia)/ })).not.toBeInTheDocument();
     });
 
     it("Resgatar opens the sheet on the form, which refuses more than the balance, and closing resets it", async () => {
@@ -501,8 +499,7 @@ describe("Cofrinhos", () => {
       expect(within(viagem).getByRole("button", { name: "Mais ações de Viagem" })).toBeInTheDocument();
       await userEvent.click(within(viagem).getByRole("button", { name: "Guardar primeiro valor em Viagem" }));
 
-      await lancar();
-      expect(await screen.findByRole("radio", { name: "Economia › Viagem" })).toHaveAttribute("aria-checked", "true");
+      expect(await guardar("Viagem")).toBeInTheDocument();
     });
 
     it("keeps Guardar and Resgatar on a negative balance, with the bar at zero", async () => {
@@ -525,7 +522,7 @@ describe("Cofrinhos", () => {
       expect(within(sheet).getByRole("button", { name: "Guardar" })).toBeDisabled();
     });
 
-    it("says the categories failed when Guardar cannot open Lançar, and loads them again", async () => {
+    it("says the categories failed when Guardar cannot open, and loads them again", async () => {
       const requests = open({ "GET /api/categories": { status: 500, body: problem(500, "Falhou.") } });
       const fetched = () => requests.filter((request) => new URL(request.url).pathname === "/api/categories");
 
@@ -535,7 +532,7 @@ describe("Cofrinhos", () => {
       await userEvent.click(within(reserva).getByRole("button", { name: "Guardar em Reserva" }));
 
       expect(await screen.findByText("Não foi possível carregar as categorias.")).toBeInTheDocument();
-      expect(screen.queryByRole("dialog", { name: "Lançar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Guardar em Reserva" })).not.toBeInTheDocument();
       await waitFor(() => expect(fetched().length).toBeGreaterThan(before));
     });
   });
@@ -550,8 +547,7 @@ describe("Cofrinhos", () => {
       expect(within(livre).getByRole("button", { name: "Resgatar de Reserva Livre" })).toBeInTheDocument();
       await userEvent.click(within(livre).getByRole("button", { name: "Adicionar saldo livre" }));
 
-      await lancar();
-      expect(await screen.findByRole("radio", { name: "Economia" })).toHaveAttribute("aria-checked", "true");
+      expect(await guardar("Reserva Livre")).toBeInTheDocument();
     });
 
     it("puts the create tile last, opening Novo cofrinho", async () => {
@@ -623,7 +619,7 @@ describe("Cofrinhos", () => {
       const sheet = await detail("Reserva");
       const rows = within(await within(sheet).findByRole("list", { name: "Movimentos" })).getAllByRole("listitem");
       expect(rows).toHaveLength(3);
-      expect(rows[0]).toHaveTextContent("Resgatado");
+      expect(rows[0]).toHaveTextContent("Tirado");
       expect(rows[0]).toHaveTextContent("+ R$ 50,00");
       expect(rows[2]).toHaveTextContent("Guardado");
       expect(rows[2]).toHaveTextContent("3 nov · Décimo terceiro");
@@ -655,14 +651,14 @@ describe("Cofrinhos", () => {
       await waitFor(() => expect(requests.filter((request) => request.url.includes("/movements"))).toHaveLength(2));
     });
 
-    it("closes the cofrinho's sheet and Lançar with Fechar", async () => {
+    it("closes the cofrinho's sheet and Guardar with Fechar", async () => {
       open();
 
       await userEvent.click(within(await detail("Reserva")).getByRole("button", { name: "Fechar" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
       await userEvent.click(within(await detail("Reserva")).getByRole("button", { name: "Guardar" }));
-      await userEvent.click(within(await lancar()).getByRole("button", { name: "Fechar" }));
+      await userEvent.click(within(await guardar("Reserva")).getByRole("button", { name: "Fechar" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
