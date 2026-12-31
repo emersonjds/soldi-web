@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { renderWithQuery } from "@/test/render";
-import { stubApi, TRANSACTIONS, WITH_COFRINHOS } from "@/test/stub-api";
+import { BILL_ALUGUEL, BILLS, stubApi, TRANSACTIONS, WITH_COFRINHOS } from "@/test/stub-api";
 
 import { useEntryActions } from "./entry-actions";
 
@@ -101,6 +101,51 @@ describe("useEntryActions", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
 
     expect(await screen.findByText("Não foi possível desfazer. Lance de novo.")).toBeInTheDocument();
+  });
+
+  it("takes a conta's payment out of its month alone, and Desfazer pays the conta again (SOL-300)", async () => {
+    const payment: Transaction = {
+      ...TRANSACTIONS[1],
+      recurring_bill_id: BILL_ALUGUEL.id,
+      bill_month: "2026-11-01",
+    };
+    const requests = await openEntry(payment, undefined, {
+      "GET /api/bills": { status: 200, body: BILLS },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: payment },
+    });
+
+    const remove = await screen.findByRole("button", { name: "Excluir só de novembro" });
+    expect(screen.queryByRole("button", { name: "Excluir lançamento" })).not.toBeInTheDocument();
+    await userEvent.click(remove);
+    expect(await screen.findByText("Aluguel Residencial saiu de novembro")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+  });
+
+  it("makes no loose entry when a payment is deleted and undone with the contas out of reach (SOL-300)", async () => {
+    const payment: Transaction = { ...TRANSACTIONS[1], recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
+    const requests = await openEntry(payment, undefined, {
+      "GET /api/bills": { status: 500, body: { title: "Erro", status: 500, errors: [] } },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: payment },
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+  });
+
+  it("keeps Excluir lançamento on a fatura's payment (SOL-300)", async () => {
+    const card = { ...BILL_ALUGUEL, name: "Porto", amount: null, closing_day: 3 };
+    await openEntry({ ...TRANSACTIONS[1], recurring_bill_id: card.id, bill_month: "2026-11-01" }, undefined, {
+      "GET /api/bills": { status: 200, body: [card] },
+    });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Editar cartão" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Excluir lançamento" })).toBeInTheDocument();
   });
 
   it("asks Excluir quais? for a series member and confirms Toda a série", async () => {

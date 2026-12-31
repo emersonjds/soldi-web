@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import Link from "next/link";
 
@@ -28,6 +28,7 @@ import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
 import { EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
 import { PayBillSheet } from "@/features/pay-bill/pay-bill-sheet";
+import { useRemovePayment } from "@/features/pay-bill/use-remove-payment";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { type Currency, useCurrency } from "@/shared/lib/currency";
@@ -242,9 +243,9 @@ const Row = ({
   onPay: () => void;
   onUnpay: () => void;
   onAdjust: () => void;
-  /** SOL-186: a paid fixa's amount opens its payment; unset until the payment loads. */
+  /** SOL-186: a paid conta's amount opens its payment; unset until the payment loads. */
   onFixPayment?: () => void;
-  /** SOL-119: a card's name area opens its fatura; SOL-153: any other bill's opens Editar conta, disabled while unset. */
+  /** SOL-119: a card's name area opens its fatura; SOL-300: any other bill's opens what its amount does, disabled while unset. */
   onOpenName?: () => void;
   busy: boolean;
 }) => {
@@ -329,7 +330,7 @@ const Row = ({
       )}
       <button
         type="button"
-        aria-label={`${bill.is_card ? "Ver" : "Editar"} ${label}`}
+        aria-label={`${bill.is_card ? "Ver" : "Abrir"} ${label}`}
         aria-describedby={captionId}
         onClick={onOpenName}
         disabled={!onOpenName}
@@ -338,7 +339,7 @@ const Row = ({
         {name}
         {onOpenName && <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />}
       </button>
-      {bill.paid && kindOf(bill) === "fixed" && (
+      {bill.paid && !bill.is_card && (
         <button
           type="button"
           aria-label={`${formatMoney(bill.amount, currency)}: ajustar valor pago de ${label}`}
@@ -349,7 +350,7 @@ const Row = ({
           {amount}
         </button>
       )}
-      {bill.paid && kindOf(bill) !== "fixed" && amount}
+      {bill.paid && bill.is_card && amount}
       {!bill.paid && (
         <button
           type="button"
@@ -388,6 +389,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   const [editing, setEditing] = useState<Bill>();
   const [editOpen, setEditOpen] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
+  const [opened, setOpened] = useState<{ month: string; bill: BillOfMonth } | undefined>(undefined);
   const title = useRef<HTMLSpanElement>(null);
   const saved = useBills({ includeInactive: true });
   const archiveLater = useArchiveLater(
@@ -406,6 +408,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   );
   const [payment, setPayment] = useState<Transaction>();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const removal = useRemovePayment(payment);
   const kept = view.bills_of_month.filter((bill) => !hidden.includes(bill.bill_id));
   const bills = countedBills(kept);
   const removed = kept.filter((bill) => bill.skipped);
@@ -418,8 +421,18 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     `Próxima: dia ${next.due_date.slice(8)} · ${estimatedOf(next) ? "≈ " : ""}${formatMoney(next.amount, currency)}`;
   if (bills.length > 0 && bills.every(isSettled)) upcoming = ALL_BILLS_PAID;
   const grouped = new Set(bills.map(kindOf)).size > 1;
+  /** The row whose sheet was opened last went into the closed line, out of it or away. */
+  const rowLeft =
+    opened?.month === view.month &&
+    kept.find((bill) => billKey(bill) === billKey(opened.bill))?.skipped !== opened.bill.skipped;
+
+  // A paid row leaves only on the refetch, after its sheet has given the focus back.
+  useEffect(() => {
+    if (rowLeft && document.activeElement === document.body) title.current?.focus();
+  }, [rowLeft]);
 
   const adjust = (bill: BillOfMonth) => {
+    setOpened({ month: view.month, bill });
     setAdjusting(bill);
     setSheetOpen(true);
   };
@@ -451,11 +464,13 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     unpay.mutate(
       { billId: bill.bill_id, month },
       {
-        onSuccess: () =>
+        onSuccess: (asBefore) => {
           toast(
             "Pagamento desfeito",
             bill.is_card ? undefined : { duration: 5000, action: { label: "Desfazer", onClick: again } },
-          ),
+          );
+          if (!asBefore) toast.error("Não foi possível excluir deste mês. Tente de novo.");
+        },
         onError: () => toast.error("Não foi possível desfazer o pagamento."),
       },
     );
@@ -465,6 +480,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     const found = payments.get(bill.transaction_id ?? "");
     if (!found) return undefined;
     return () => {
+      setOpened({ month: view.month, bill });
       setPayment(found);
       setPaymentOpen(true);
     };
@@ -481,12 +497,23 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         setFatura(bill);
         setFaturaOpen(true);
       };
+    return bill.paid ? fixPayment(bill) : () => adjust(bill);
+  };
+
+  const editBill = (bill: BillOfMonth) => {
     const found = saved.data?.find((each) => each.id === bill.bill_id);
     if (!found) return undefined;
     return () => {
       setEditing(found);
       setEditOpen(true);
     };
+  };
+
+  /** Once its row is hidden or left the list, a closing sheet has nowhere to return the focus to. */
+  const focusTitle = (billId: string | null | undefined) => (event: Event) => {
+    if (!rowLeft && !(billId && hidden.includes(billId))) return;
+    event.preventDefault();
+    title.current?.focus();
   };
 
   if (kept.length === 0) return null;
@@ -628,18 +655,15 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         bill={adjusting}
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        onEditBill={adjusting && openName(adjusting)}
+        onEditBill={adjusting && editBill(adjusting)}
+        onCloseAutoFocus={focusTitle(adjusting?.bill_id)}
       />
       <EditBillSheet
         open={editOpen}
         onOpenChange={setEditOpen}
         bill={editing}
         onArchive={archiveLater}
-        onCloseAutoFocus={(event) => {
-          if (!editing || !hidden.includes(editing.id)) return;
-          event.preventDefault();
-          title.current?.focus();
-        }}
+        onCloseAutoFocus={focusTitle(editing?.id)}
       />
       <FaturaSheet
         bill={fatura}
@@ -647,7 +671,26 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         onOpenChange={setFaturaOpen}
         entrySheet={(props) => <TransactionSheet {...props} />}
       />
-      {payment && <TransactionSheet open={paymentOpen} onOpenChange={setPaymentOpen} transaction={payment} />}
+      {payment && (
+        <TransactionSheet
+          open={paymentOpen}
+          onOpenChange={setPaymentOpen}
+          transaction={payment}
+          billSheet={(props) => (
+            <EditBillSheet
+              open
+              {...props}
+              onArchive={(bill) => {
+                setPaymentOpen(false);
+                archiveLater(bill);
+              }}
+            />
+          )}
+          onCloseAutoFocus={focusTitle(payment.recurring_bill_id)}
+          onDelete={removal?.remove}
+          deleteLabel={removal?.label}
+        />
+      )}
     </DashCard>
   );
 };

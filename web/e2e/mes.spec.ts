@@ -486,7 +486,8 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   await expect(page.getByText("Pagamento desfeito").first()).toBeVisible();
   await expect(title).toContainText("0 de 2 pagas");
 
-  await bills.getByRole("button", { name: "Editar Internet da casa de praia em Ubatuba SP" }).click();
+  await bills.getByRole("button", { name: "Abrir Internet da casa de praia em Ubatuba SP" }).click();
+  await page.getByRole("button", { name: "Editar conta" }).click();
   const sheet = page.getByRole("dialog", { name: "Editar conta" });
   await sheet.getByLabel("Nome da conta fixa").fill("Internet");
   await sheet.getByRole("button", { name: "Salvar Conta Fixa" }).click();
@@ -494,8 +495,9 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   const renamed = bills.getByRole("listitem", { name: "Internet", exact: true });
   await expect(renamed).toBeVisible();
 
-  await bills.getByRole("button", { name: "Editar Internet", exact: true }).click();
-  await sheet.getByRole("button", { name: "Excluir conta fixa" }).click();
+  await bills.getByRole("button", { name: "Abrir Internet", exact: true }).click();
+  await page.getByRole("button", { name: "Editar conta" }).click();
+  await sheet.getByRole("button", { name: "Excluir conta de todos os meses" }).click();
   await expect(page.getByText("Conta fixa excluída")).toBeVisible();
   await expect(renamed).toBeHidden();
   await expect(title).toContainText("0 de 1 paga");
@@ -506,11 +508,12 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
   await expect(renamed).toBeVisible();
   await expect(title).toContainText("0 de 2 pagas");
 
-  await bills.getByRole("button", { name: "Editar Internet", exact: true }).click();
+  await bills.getByRole("button", { name: "Abrir Internet", exact: true }).click();
+  await page.getByRole("button", { name: "Editar conta" }).click();
   const deleted = page.waitForResponse(
     (response) => response.request().method() === "DELETE" && response.url().includes("/api/bills/"),
   );
-  await sheet.getByRole("button", { name: "Excluir conta fixa" }).click();
+  await sheet.getByRole("button", { name: "Excluir conta de todos os meses" }).click();
   await page.mouse.move(0, 0);
   expect((await deleted).ok()).toBe(true);
   await page.reload();

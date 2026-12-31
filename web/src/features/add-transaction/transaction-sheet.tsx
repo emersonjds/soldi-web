@@ -279,6 +279,7 @@ const TransactionForm = ({
   onNewCard,
   onDiscard,
   onDelete,
+  deleteLabel = "Excluir lançamento",
   onOpenEnded,
 }: {
   initial: Draft;
@@ -305,6 +306,7 @@ const TransactionForm = ({
   onNewCard?: (onCreated: (card: Bill) => void) => void;
   /** Excluir lançamento or Excluir da Série...; absent, not offered. */
   onDelete?: () => void;
+  deleteLabel?: string;
   /** Parar recorrência (`false`) or Tornar sem fim (`true`) on a series member. */
   onOpenEnded?: (openEnded: boolean) => void;
 }) => {
@@ -876,7 +878,7 @@ const TransactionForm = ({
           onClick={onDelete}
         >
           <Trash2 aria-hidden />
-          {series ? "Excluir da Série..." : "Excluir lançamento"}
+          {series ? "Excluir da Série..." : deleteLabel}
         </Button>
       )}
 
@@ -920,6 +922,8 @@ type TransactionSheetProps = {
   hint?: string;
   /** Excluir lançamento / Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
+  /** In place of Excluir lançamento; a series keeps its own words. */
+  deleteLabel?: string;
   /** The bill sheet that Transformar em conta and, with `card`, Cadastrar cartão open; absent, neither is offered. */
   billSheet?: (props: {
     bill?: Bill;
@@ -946,6 +950,7 @@ export const TransactionSheet = ({
   hint,
   billSheet,
   onDelete,
+  deleteLabel,
   onCloseAutoFocus,
 }: TransactionSheetProps) => {
   const client = useQueryClient();
@@ -1175,6 +1180,7 @@ export const TransactionSheet = ({
             onDelete();
           })
         }
+        deleteLabel={deleteLabel}
       />
       {converting &&
         billSheet?.({
