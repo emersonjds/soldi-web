@@ -66,13 +66,13 @@ describe("PayBillSheet", () => {
     vi.useRealTimers();
   });
 
-  it("titles the occurrence and offers Pagar, Pular and Editar conta, Salvar only once the amount changes", async () => {
+  it("titles the occurrence and offers Pagar, Excluir and Editar conta, Salvar only once the amount changes", async () => {
     show({}, {}, () => undefined);
     const dialog = await sheet();
-    expect(dialog).toHaveAccessibleDescription("Conta fixa · vence dia 10/11");
-    expect(visible(dialog, "Conta fixa · vence dia 10/11")).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription("Conta fixa · dia 10/11");
+    expect(visible(dialog, "Conta fixa · dia 10/11")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Valor de novembro")).toHaveValue("2.259,56");
-    for (const name of ["Pagar", "Pular novembro", "Editar conta"])
+    for (const name of ["Pagar", "Excluir só de novembro", "Editar conta"])
       expect(within(dialog).getByRole("button", { name })).toBeEnabled();
     expect(within(dialog).queryByRole("button", { name: "Salvar valor de novembro" })).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Os outros meses seguem/)).not.toBeInTheDocument();
@@ -114,9 +114,9 @@ describe("PayBillSheet", () => {
 
   it("skips the month keeping an adjusted amount, and Desfazer restores the previous state", async () => {
     const requests = show({ adjusted: true, amount: "2300.00" });
-    await userEvent.click(within(await sheet()).getByRole("button", { name: "Pular novembro" }));
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Excluir só de novembro" }));
     await closed();
-    expect(await screen.findByText("Novembro pulado")).toBeInTheDocument();
+    expect(await screen.findByText("Aluguel Residencial saiu de novembro")).toBeInTheDocument();
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: "2300.00", skipped: true });
 
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
@@ -126,22 +126,22 @@ describe("PayBillSheet", () => {
 
   it("skips a plain month with no amount", async () => {
     const requests = show();
-    await userEvent.click(within(await sheet()).getByRole("button", { name: "Pular novembro" }));
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Excluir só de novembro" }));
     await waitFor(() => expect(sent(requests, "PUT")).toHaveLength(1));
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: null, skipped: true });
   });
 
-  it("offers Voltar a cobrar on a skipped month, with no amount", async () => {
+  it("offers Colocar de volta on a skipped month, with no amount", async () => {
     const requests = show({ skipped: true, lands_on: null }, {}, () => undefined);
     const dialog = await sheet();
-    expect(visible(dialog, "Novembro pulado: esta conta não cobra neste mês.")).toBeInTheDocument();
+    expect(visible(dialog, "Fora do saldo de novembro.")).toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Valor de novembro")).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Pagar" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Editar conta" })).toBeEnabled();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Voltar a cobrar" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Colocar de volta" }));
     await closed();
-    expect(await screen.findByText("Aluguel Residencial volta a cobrar em novembro")).toBeInTheDocument();
+    expect(await screen.findByText("Aluguel Residencial voltou para novembro")).toBeInTheDocument();
     expect(sent(requests, "DELETE")).toHaveLength(1);
 
     await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
@@ -151,7 +151,7 @@ describe("PayBillSheet", () => {
 
   it("brings back a skipped adjusted month with its amount", async () => {
     const requests = show({ skipped: true, adjusted: true, amount: "2300.00" });
-    await userEvent.click(within(await sheet()).getByRole("button", { name: "Voltar a cobrar" }));
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Colocar de volta" }));
     await waitFor(() => expect(sent(requests, "PUT")).toHaveLength(1));
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: "2300.00", skipped: false });
   });
@@ -165,8 +165,8 @@ describe("PayBillSheet", () => {
       `DELETE ${MONTHS}`,
       "Não foi possível voltar ao valor normal. Tente de novo.",
     ],
-    ["Pular novembro", {}, `PUT ${MONTHS}`, "Não foi possível pular este mês. Tente de novo."],
-    ["Voltar a cobrar", { skipped: true }, `DELETE ${MONTHS}`, "Não foi possível voltar a cobrar. Tente de novo."],
+    ["Excluir só de novembro", {}, `PUT ${MONTHS}`, "Não foi possível excluir deste mês. Tente de novo."],
+    ["Colocar de volta", { skipped: true }, `DELETE ${MONTHS}`, "Não foi possível colocar de volta. Tente de novo."],
   ] as const)("%s shows its fixed error, never the server's", async (button, bill, route, message) => {
     show(bill, { [route]: failing });
     const dialog = await sheet();
@@ -178,19 +178,19 @@ describe("PayBillSheet", () => {
 
   it("fails an undo with its own fixed error", async () => {
     const requests = show({}, { [`DELETE ${MONTHS}`]: failing });
-    await userEvent.click(within(await sheet()).getByRole("button", { name: "Pular novembro" }));
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Excluir só de novembro" }));
     await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
     expect(await screen.findByText("Não foi possível desfazer. Tente de novo.")).toBeInTheDocument();
-    expect(screen.queryByText("Não foi possível pular este mês. Tente de novo.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível excluir deste mês. Tente de novo.")).not.toBeInTheDocument();
     expect(sent(requests, "DELETE")).toHaveLength(1);
   });
 
   it("says the month has no such conta on a month-outside-bill refusal", async () => {
     const outside = { ...problem(422, "Fora da conta"), type: "urn:soldi:error:month-outside-bill" };
     show({}, { [`PUT ${MONTHS}`]: { status: 422, body: outside } });
-    await userEvent.click(within(await sheet()).getByRole("button", { name: "Pular novembro" }));
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Excluir só de novembro" }));
     expect(await screen.findByText("Este mês não tem esta conta.")).toBeInTheDocument();
-    expect(screen.queryByText("Não foi possível pular este mês. Tente de novo.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível excluir deste mês. Tente de novo.")).not.toBeInTheDocument();
   });
 
   it("pays with the typed amount and shows a fixed error on a refusal", async () => {
@@ -219,13 +219,15 @@ describe("PayBillSheet", () => {
 
   it("numbers a parcela", async () => {
     show({ installment: 3, installments: 10 });
-    expect(visible(await sheet(), "Parcela 3/10 · vence dia 10/11")).toBeInTheDocument();
+    expect(visible(await sheet(), "Parcela 3/10 · dia 10/11")).toBeInTheDocument();
   });
 
-  it("marks an overdue month as Venceu", async () => {
-    show(LUZ);
-    const line = visible(await sheet("Luz (Enel) · novembro"), "Venceu dia 02/11");
-    expect(line).toHaveClass("text-expense");
+  it("states a past day with no late wording and still offers Excluir", async () => {
+    show({ ...LUZ, variable: false });
+    const dialog = await sheet("Luz (Enel) · novembro");
+    expect(visible(dialog, "Conta fixa · dia 02/11")).not.toHaveClass("text-expense");
+    expect(dialog).not.toHaveTextContent("Venceu");
+    expect(within(dialog).getByRole("button", { name: "Excluir só de novembro" })).toBeEnabled();
   });
 
   it("asks to check the boleto of a variable amount", async () => {
@@ -236,7 +238,7 @@ describe("PayBillSheet", () => {
   it("marks a future month's conta for its due day", async () => {
     show({ due_date: "2026-12-10" });
     const dialog = await sheet("Aluguel Residencial · dezembro");
-    expect(dialog).toHaveAccessibleDescription("Conta fixa · vence dia 10/12");
+    expect(dialog).toHaveAccessibleDescription("Conta fixa · dia 10/12");
     expect(within(dialog).getByRole("group", { name: "Quando vai pagar?" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Marcar para 10/12" })).toBeEnabled();
   });
@@ -247,7 +249,7 @@ describe("PayBillSheet", () => {
     expect(within(dialog).getByText("Confira com a fatura do banco.")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Valor")).toHaveValue("450,00");
     expect(within(dialog).getByRole("button", { name: "Pagar" })).toBeInTheDocument();
-    for (const name of [/Pular/, /Salvar/, "Editar conta"])
+    for (const name of [/Excluir/, /Salvar/, "Editar conta"])
       expect(within(dialog).queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
@@ -359,7 +361,7 @@ describe("PayBillSheet", () => {
 
     it.each([
       [{ paid: true }, "janeiro · já paga"],
-      [{ skipped: true }, "janeiro · pulada"],
+      [{ skipped: true }, "janeiro · fora do saldo"],
     ])("disables a settled January %j", async (row, name) => {
       december(january(row));
       const dialog = await sheet("Aluguel Residencial · dezembro");

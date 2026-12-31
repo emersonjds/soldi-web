@@ -185,7 +185,7 @@ const groupsOf = (
   const outflows: Item[] = [
     ...ofKind("bill").map(item),
     ...incomes.filter((transaction) => transaction.cofrinho_id).map(item),
-    ...[...row.landed, ...row.skipped].map((bill) => ({
+    ...row.landed.map((bill) => ({
       key: billKey(bill),
       title: bill.name,
       caption: dueCaption(bill, view.month),
@@ -198,10 +198,7 @@ const groupsOf = (
     {
       name: "Saída",
       items: outflows,
-      total: total(
-        outflows.filter(({ due }) => !due?.skipped),
-        outflowOf,
-      ),
+      total: total(outflows, outflowOf),
     },
     {
       name: "Diário",
@@ -248,17 +245,16 @@ const DayDetail = ({
           <ul className="flex flex-col gap-2">
             {items.map((item) => {
               const action = actionOf(item);
-              const struck = item.due?.skipped && "text-muted-foreground line-through";
               const cells = (
                 <>
-                  <span className={cn("text-base font-medium break-words", item.estimate && "italic", struck)}>
+                  <span className={cn("text-base font-medium break-words", item.estimate && "italic")}>
                     {item.title}
                   </span>
                   <Money
                     amount={item.amount}
                     income={item.income}
                     outflow={!item.income}
-                    className={cn("row-span-2 font-semibold", struck)}
+                    className="row-span-2 font-semibold"
                   />
                   <span className="text-muted-foreground text-xs">{item.caption}</span>
                 </>
@@ -357,7 +353,7 @@ type Act = {
   fatura: (bill: Schemas["BillOfMonth"], date: string) => void;
 };
 
-/** SOL-173: an unpaid or skipped conta opens its month, a card its fatura. */
+/** SOL-173: an unpaid conta opens its month, a card its fatura. */
 const dueAction = (due: Schemas["BillOfMonth"], date: string, act: Act) =>
   due.is_card ? () => act.fatura(due, date) : () => act.occurrence(due, date);
 
@@ -374,7 +370,7 @@ const cellAction = (
   if (!day || !entries.data || entries.isError) return undefined;
   const items = (
     groupsOf(row, view, entries.data, estimate, act.lookup).find(({ name }) => name === column)?.items ?? []
-  ).filter((item) => !item.estimate && !item.due?.skipped);
+  ).filter((item) => !item.estimate);
   const typed = { Entrada: row.income, Saída: row.outflow, Diário: day.daily }[column];
   if (items.length === 0) return cents(typed) === 0 ? () => act.create(KIND_OF[column], date) : undefined;
   const [only] = items;
