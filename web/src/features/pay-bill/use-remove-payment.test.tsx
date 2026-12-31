@@ -192,7 +192,6 @@ describe("useRemovePayment (SOL-300)", () => {
   });
 
   it.each([
-    ["an archived conta", { ...PAYMENT, recurring_bill_id: "b-archived" }],
     ["an entry of no conta", { ...PAYMENT, recurring_bill_id: null }],
     [
       "a series member",
@@ -212,6 +211,19 @@ describe("useRemovePayment (SOL-300)", () => {
     show(payment);
 
     expect(await screen.findByText("sem conta")).toBeInTheDocument();
+  });
+
+  it("pays the fatura of an archived card again on Desfazer, though the contas never list it (SOL-295)", async () => {
+    const requests = show(
+      { ...PAYMENT, recurring_bill_id: "b-archived" },
+      { "POST /api/bills/b-archived/pay": { status: 201, body: PAID_AGAIN } },
+    );
+    await waitFor(() => expect(sent(requests, "GET")).toHaveLength(1));
+    await userEvent.click(screen.getByRole("button", { name: "Excluir lançamento" }));
+    await undo();
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(sent(requests, "POST")[0].url).toContain("/api/bills/b-archived/pay?month=2026-11");
   });
 
   it.each([
