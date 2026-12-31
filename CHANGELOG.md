@@ -7,10 +7,13 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.103.0
+
 - In Contas a pagar, a conta's name and amount open the same sheet, with `Excluir só de <mês>` before and after it is paid; an entry that pays a conta offers it too, and `Desfazer` pays that month again with its date, amount and note (SOL-300).
 - Deleting a whole conta reads `Excluir conta de todos os meses` (SOL-300).
 - A conta deleted from a month can be paid from `Fora do saldo de <mês>`: `Pagar` starts at today and settles that month. `Colocar de volta` shows only until the conta's day (SOL-300).
-- `Desfazer` after deleting a conta's payment never makes a loose entry, even when the contas have not loaded (SOL-300).
+- `Desfazer` after deleting a conta's payment pays that conta again, category included, and no longer makes a loose entry (SOL-300).
+- Undoing the payment of a conta deleted from the month leaves it deleted (SOL-300).
 - Deleting one month of a parcelada names the parcela: `Parcela 3 saiu de novembro` (SOL-300).
 
 ## 0.102.1
