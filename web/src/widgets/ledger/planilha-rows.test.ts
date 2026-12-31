@@ -175,7 +175,7 @@ describe("planilhaRows", () => {
     }
   });
 
-  it("SOL-173: lists a skipped conta on its due day and never in Saída; an adjusted one counts its own amount", () => {
+  it("SOL-295: leaves a deleted conta out of its due day; an adjusted one counts its own amount", () => {
     const base = PLANILHA_MONTH.bills_of_month[2];
     const view = {
       ...PLANILHA_MONTH,
@@ -202,10 +202,8 @@ describe("planilhaRows", () => {
     };
     const day = planilhaRows(view, "2026-03-10")[23];
 
-    expect(day.skipped.map((bill) => bill.name)).toEqual(["Academia"]);
     expect(day.landed.map((bill) => bill.name)).toEqual(["Água"]);
     expect(day.outflow).toBe("80.50");
-    expect(row(10).skipped).toEqual([]);
   });
 
   it("SOL-164 S8: puts the Diário previsto in a future day's Diário, the larger of typed and estimate", () => {
@@ -245,7 +243,6 @@ describe("planilhaRows", () => {
       withdrawn: "0.00",
       daily: "0.00",
       landed: [],
-      skipped: [],
     });
     expect(opening[1].day).toBeNull();
     expect(opening[2].day?.date).toBe("2026-11-03");
