@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Schemas } from "@/shared/api/client";
 import { cents } from "@/shared/lib/tier";
 import { ESTIMATE_MONTH, MONTH, PLANILHA_MONTH } from "@/test/stub-api";
 
@@ -9,7 +10,7 @@ describe("planilhaTotals (SOL-188)", () => {
   it("sums Entrada, Saída and Diário as the cells show them, and keeps the last day for Saldo", () => {
     const totals = planilhaTotals(planilhaRows(PLANILHA_MONTH, "2026-03-10"), null);
 
-    expect(totals).toMatchObject({ income: "350.00", outflow: "2450.00", daily: "50.00" });
+    expect(totals).toMatchObject({ income: "300.00", outflow: "2400.00", daily: "50.00", withdrawn: "50.00" });
     expect(totals.last).toMatchObject({ date: "2026-11-30", projected_balance: "-1150.00", projected_tier: "red" });
   });
 
@@ -19,7 +20,7 @@ describe("planilhaTotals (SOL-188)", () => {
       days: PLANILHA_MONTH.days.map((day) => (day.date === "2026-11-27" ? { ...day, income: "700.00" } : day)),
     };
 
-    expect(planilhaTotals(planilhaRows(view, "2026-03-10"), null).income).toBe("1050.00");
+    expect(planilhaTotals(planilhaRows(view, "2026-03-10"), null).income).toBe("1000.00");
   });
 
   it("uses the Diário previsto exactly when a day's cell does", () => {
@@ -34,6 +35,7 @@ describe("planilhaTotals (SOL-188)", () => {
       income: "0.00",
       outflow: "2450.00",
       daily: "50.00",
+      withdrawn: "0.00",
     });
   });
 
@@ -47,11 +49,72 @@ describe("planilhaTotals (SOL-188)", () => {
     };
     const view = { ...PLANILHA_MONTH, bills_of_month: [...PLANILHA_MONTH.bills_of_month, skipped] };
 
-    expect(planilhaTotals(planilhaRows(view, "2026-03-10"), null).outflow).toBe("2450.00");
+    expect(planilhaTotals(planilhaRows(view, "2026-03-10"), null).outflow).toBe("2400.00");
   });
 
   it("has no last day when no day is on or after the opening date", () => {
     expect(planilhaTotals(planilhaRows({ ...MONTH, month: "2027-02", days: [] }, "2026-03-10"), null).last).toBeNull();
+  });
+});
+
+describe("money taken back from a cofrinho (SOL-286)", () => {
+  type Movement = Partial<Pick<Schemas["Day"], "income" | "bills" | "withdrawn">>;
+
+  const monthOf = (movements: Record<string, Movement>) => {
+    const view = {
+      ...PLANILHA_MONTH,
+      bills_of_month: [],
+      days: PLANILHA_MONTH.days.map((day) => ({
+        ...day,
+        income: "0.00",
+        bills: "0.00",
+        withdrawn: "0.00",
+        ...movements[day.date],
+      })),
+    };
+    const rows = planilhaRows(view, "2026-03-10");
+    return { rows, totals: planilhaTotals(rows, null) };
+  };
+
+  it.each<[string, Record<string, Movement>, Record<number, string>, string]>([
+    ["a deposit", { "2026-11-05": { bills: "100.00" } }, { 5: "100.00" }, "100.00"],
+    [
+      "a deposit taken back the same day",
+      { "2026-11-05": { bills: "100.00", withdrawn: "100.00" } },
+      { 5: "0.00" },
+      "0.00",
+    ],
+    [
+      "a deposit taken back days later",
+      { "2026-11-05": { bills: "100.00" }, "2026-11-09": { withdrawn: "100.00" } },
+      { 5: "100.00", 9: "-100.00" },
+      "0.00",
+    ],
+    [
+      "rent on the day of the resgate",
+      { "2026-11-05": { bills: "900.00", withdrawn: "100.00" } },
+      { 5: "800.00" },
+      "800.00",
+    ],
+    [
+      "a resgate of an earlier month's deposit",
+      { "2026-11-05": { bills: "900.00" }, "2026-11-09": { withdrawn: "100.00" } },
+      { 5: "900.00", 9: "-100.00" },
+      "800.00",
+    ],
+    ["a month with only a resgate", { "2026-11-09": { withdrawn: "100.50" } }, { 9: "-100.50" }, "-100.50"],
+  ])("%s", (_name, movements, outflows, total) => {
+    const { rows, totals } = monthOf(movements);
+
+    for (const [day, outflow] of Object.entries(outflows)) expect(rows[Number(day) - 1].outflow).toBe(outflow);
+    expect(totals).toMatchObject({ income: "0.00", outflow: total });
+    expect(rows.reduce((sum, row) => sum + cents(row.outflow), 0)).toBe(cents(total));
+  });
+
+  it("keeps an income entry the API counts as Entrada in Entrada", () => {
+    const { totals } = monthOf({ "2026-11-05": { income: "70.00" } });
+
+    expect(totals).toMatchObject({ income: "70.00", outflow: "0.00", withdrawn: "0.00" });
   });
 });
 
@@ -86,14 +149,13 @@ describe("planilhaRows", () => {
     expect(planilhaRows({ ...MONTH, month: "2027-02", days: [] }, "2026-03-10")).toHaveLength(28);
   });
 
-  it("puts income plus resgates in Entrada and passes Diário and Saldo through", () => {
-    expect(row(2)).toMatchObject({ income: "350.00", outflow: "0.00", landed: [] });
+  it("takes a resgate off its day's Saída, never adds it to Entrada, and passes Diário and Saldo through", () => {
+    expect(row(2)).toMatchObject({ income: "300.00", outflow: "-50.00", withdrawn: "50.00", landed: [] });
     expect(row(4).day?.daily).toBe("30.25");
     expect(row(10).day?.projected_balance).toBe("-1150.00");
   });
 
   it("adds the unpaid contas landed on a day to its Saída, trusting lands_on over the due date", () => {
-    expect(row(2).outflow).toBe("0.00");
     expect(row(3)).toMatchObject({ outflow: "200.00", landed: [] });
     expect(row(5).outflow).toBe("400.00");
     expect(row(5).landed.map((bill) => bill.name)).toEqual(["Internet"]);
@@ -180,6 +242,7 @@ describe("planilhaRows", () => {
       day: null,
       income: "0.00",
       outflow: "0.00",
+      withdrawn: "0.00",
       daily: "0.00",
       landed: [],
       skipped: [],
