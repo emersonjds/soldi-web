@@ -59,10 +59,8 @@ describe("light theme only", () => {
     expect(stylesheet("./globals.css")).toContain("--font-wordmark: var(--font-nunito);");
   });
 
-  it("applies the stored palette from an inline <head> script before paint (SOL-184)", () => {
-    const markup = renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>);
-
-    expect(markup).toMatch(/<html[^>]*><head><script>[^<]*soldi-palette[^<]*<\/script><\/head>/);
+  it("ships no inline script (SOL-288)", () => {
+    expect(renderToStaticMarkup(<RootLayout>conteúdo</RootLayout>)).not.toContain("<script");
   });
 
   it("ships no dark token block in the stylesheets", () => {
