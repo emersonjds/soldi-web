@@ -98,7 +98,7 @@ test("a conta is paid on any date and keeps the month it settles (SOL-290)", asy
   // January is now settled: its chip is disabled.
   await open("Luz");
   await pickDate(luz, "Outra data", payday);
-  await expect(luz.getByRole("button", { name: `${nameOf(january)} · já paga` })).toBeDisabled();
+  await expect(luz.getByRole("button", { name: `${nameOf(january)} · já marcada` })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(luz).toBeHidden();
 

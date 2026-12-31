@@ -267,7 +267,7 @@ const usePaidMonth = (transaction: Transaction | undefined, date: string) => {
     question,
     month,
     waiting,
-    offMonth: bills.status === "pending" || waiting || month === dated ? undefined : month,
+    noteMonth: bills.status === "pending" || waiting || (!question && month === dated) ? undefined : month,
     choose: setChosen,
   };
 };
@@ -548,7 +548,7 @@ const TransactionForm = ({
           onChoose={paid.choose}
         />
       )}
-      {paid.offMonth && <PaidMonthNote kind={paid.kind} month={paid.offMonth} date={draft.date} />}
+      {paid.month && <PaidMonthNote kind={paid.kind} month={paid.noteMonth} date={draft.date} />}
       {periodChanged && (
         <p role="alert" className="text-destructive text-sm">
           {
