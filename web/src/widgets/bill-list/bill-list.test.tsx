@@ -274,6 +274,15 @@ describe("Contas fixas", () => {
       expect(within(await nextDue()).getByText("Nada a vencer este mês")).toBeInTheDocument();
     });
 
+    it("says every bill is paid when the only other one was deleted from the month", async () => {
+      withRows([
+        { ...luz, paid: false, skipped: true },
+        { ...aluguel, paid: true },
+      ]);
+
+      expect(within(await nextDue()).getByText("Todas as contas do mês pagas")).toBeInTheDocument();
+    });
+
     it("says every bill of the month is paid", async () => {
       withRows(BILLS_OF_MONTH.map((row) => ({ ...row, paid: true })));
 
