@@ -521,7 +521,7 @@ export const BillForm = ({
             onClick={() => onArchive(bill)}
           >
             <Trash2 className="size-5" />
-            {bill.closing_day == null ? "Excluir conta fixa" : "Excluir cartão"}
+            {bill.closing_day == null ? "Excluir conta de todos os meses" : "Excluir cartão"}
           </Button>
           <p className="text-muted-foreground text-center text-xs">
             Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos.
