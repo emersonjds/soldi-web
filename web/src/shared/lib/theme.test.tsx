@@ -1,8 +1,8 @@
-import { act, render } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AppTheme } from "./theme";
+import { AppTheme, chooseTheme, useTheme } from "./theme";
 
 const root = document.documentElement;
 
@@ -118,5 +118,36 @@ describe("AppTheme", () => {
     const classes = observer.takeRecords().map((record) => record.oldValue);
     observer.disconnect();
     expect([...classes, root.className].every((name) => name?.includes("dark"))).toBe(true);
+  });
+
+  it("follows a choice made in another tab", () => {
+    stubDevice(false);
+    localStorage.setItem("soldi:theme", "dark");
+    render(<AppTheme />);
+    const { result } = renderHook(() => useTheme());
+
+    localStorage.setItem("soldi:theme", "light");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "soldi:theme" }));
+    });
+
+    expect(root).not.toHaveClass("dark");
+    expect(result.current).toBe("light");
+  });
+
+  it("applies the choice for the visit when the browser refuses to store it", () => {
+    stubDevice(false);
+    localStorage.setItem("soldi:theme", "dark");
+    render(<AppTheme />);
+    const refusal = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+
+    act(() => chooseTheme("light"));
+    expect(root).not.toHaveClass("dark");
+
+    refusal.mockRestore();
+    act(() => chooseTheme("dark"));
+    expect(root).toHaveClass("dark");
   });
 });
