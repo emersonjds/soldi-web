@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useWithdraw } from "@/entities/cofrinho/cofrinho-queries";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
 import {
@@ -36,6 +37,7 @@ export const useEntryActions = (
   const [asking, setAsking] = useState(false);
   const [scope, setScope] = useState<Scope>("this");
   const create = useCreateTransaction();
+  const withdraw = useWithdraw();
   const remove = useDeleteTransaction();
 
   const open = (transaction: Transaction, entry: Entry) => {
@@ -43,6 +45,13 @@ export const useEntryActions = (
     setConfirming(false);
     setScope("this");
     setEditing(true);
+  };
+
+  const recreate = ({ date, amount, kind, category, cofrinho_id: categoryId, note = null }: Transaction) => {
+    const outcome = { onError: () => toast.error("Não foi possível desfazer. Lance de novo.") };
+    // The API takes a resgate only through its cofrinho.
+    if (categoryId) return withdraw.mutate({ categoryId, date, amount, note }, outcome);
+    create.mutate({ date, amount, kind, category_id: category.id, note, category }, outcome);
   };
 
   // Desfazer would re-create a member outside its series.
@@ -57,15 +66,7 @@ export const useEntryActions = (
             duration: 5000,
             action: {
               label: "Desfazer",
-              onClick: () =>
-                create.mutate({
-                  date: transaction.date,
-                  amount: transaction.amount,
-                  kind: transaction.kind,
-                  category_id: transaction.category.id,
-                  note: transaction.note ?? null,
-                  category: transaction.category,
-                }),
+              onClick: () => recreate(transaction),
             },
           });
         },
