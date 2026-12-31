@@ -278,18 +278,65 @@ describe("TransactionSheet", () => {
     await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ block: "nearest", behavior: "auto" }));
   });
 
-  it("opens as a Saída in the given cofrinho, labelled under Economia", async () => {
+  it("SOL-287: Guardar em a cofrinho asks no category and no type, and saves the Saída in it", async () => {
     const { sent } = setup(
-      { initialKind: "bill", initialCategory: RESERVA },
+      { initialKind: "bill", initialCategory: RESERVA, cofrinho: "Reserva" },
       { "GET /api/categories": { status: 200, body: WITH_COFRINHOS } },
     );
 
-    expect(await screen.findByRole("radio", { name: "Economia › Reserva" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Conta" })).toBeChecked();
+    const sheet = await screen.findByRole("dialog", { name: "Guardar em Reserva" });
+    expect(await within(sheet).findByRole("switch", { name: "Parcelado" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("textbox", { name: "Observação" })).toBeInTheDocument();
+    expect(within(sheet).getByText("Quando foi?")).toBeInTheDocument();
+    expect(within(sheet).queryByText("Categoria")).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole("radio", { name: /^(Entrada|Conta|Diário|Economia)/ })).not.toBeInTheDocument();
     await userEvent.keyboard("200,00");
     await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
 
     expect(await sent("POST")).toMatchObject({ amount: "200.00", kind: "bill", category_id: RESERVA.id });
+  });
+
+  describe("editing a cofrinho deposit (SOL-287)", () => {
+    const DEPOSIT: Schemas["Transaction"] = {
+      id: "t1000000-0000-4000-8000-0000000000e1",
+      date: "2026-11-05",
+      amount: "50.00",
+      kind: "bill",
+      category: VIAGEM,
+      note: null,
+    };
+    const edit = () =>
+      setup(
+        { transaction: DEPOSIT },
+        {
+          "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
+          [`PATCH /api/transactions/${DEPOSIT.id}`]: { status: 200, body: DEPOSIT },
+        },
+      );
+
+    it("moves it to another cofrinho through chips labelled Cofrinho", async () => {
+      const { sent } = edit();
+
+      expect(await screen.findByRole("radiogroup", { name: "Cofrinho" })).toBeInTheDocument();
+      expect(screen.queryByText("Categoria")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("radio", { name: "Economia › Reserva" }));
+      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+
+      expect(await sent("PATCH")).toMatchObject({ category_id: RESERVA.id });
+    });
+
+    it("asks for a cofrinho when a change of type and back dropped it", async () => {
+      const { requests } = edit();
+      await screen.findByRole("radiogroup", { name: "Cofrinho" });
+
+      await userEvent.click(screen.getByRole("radio", { name: "Diário" }));
+      expect(await screen.findByRole("radiogroup", { name: "Categoria" })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
+      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+
+      expect(await screen.findByText("Escolha um cofrinho")).toBeInTheDocument();
+      expect(requests.some(({ method }) => method === "PATCH")).toBe(false);
+    });
   });
 
   describe("a cofrinho deposit like one already made today (SOL-198)", () => {
