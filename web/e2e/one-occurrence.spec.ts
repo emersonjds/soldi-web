@@ -277,3 +277,71 @@ test("a deleted month is paid from the closed line as one entry; a paid one leav
   await expect(row).toHaveCount(0);
   expect(await payments()).toEqual([]);
 });
+
+for (const { settled, past } of [
+  { settled: "a conta settled by itself on its day", past: false },
+  { settled: "a conta paid in a past month", past: true },
+]) {
+  test(`${settled} leaves its month: the Saldo rises and a reload does not bring it back (SOL-300)`, async ({
+    page,
+    request,
+  }) => {
+    await requireServer(request);
+    test.setTimeout(90_000);
+    const month = monthFrom(past ? -1 : 0);
+    const mes = MONTHS[Number(month.slice(5)) - 1];
+    const day = past ? "10" : serverToday().slice(8);
+
+    const api = page.request;
+    await api.post("/api/auth/sign-up", {
+      data: { email: `e2e-settled-month-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
+    });
+    await api.post("/api/onboarding", { data: { opening_balance: "3000.00", opening_date: `${monthFrom(-1)}-01` } });
+    await api.post("/api/me/tour-seen");
+    const categories: { id: string; kind: string; is_savings: boolean }[] = await (
+      await api.get("/api/categories")
+    ).json();
+    const category = categories.find((each) => each.kind === "bill" && !each.is_savings);
+    const created = await api.post("/api/bills", {
+      data: { name: "Aluguel", amount: "1200.00", due_day: Number(day), category_id: category?.id },
+    });
+    expect(created.ok()).toBe(true);
+    const { id: billId }: { id: string } = await created.json();
+    if (past) {
+      const paid = await api.post(`/api/bills/${billId}/pay`, { params: { month }, data: { date: `${month}-${day}` } });
+      expect(paid.ok()).toBe(true);
+    }
+    const payments = async () => {
+      const entries: { date: string; recurring_bill_id?: string | null }[] = await (
+        await api.get(`/api/transactions?month=${month}`)
+      ).json();
+      return entries.filter((entry) => entry.recurring_bill_id === billId).map((entry) => entry.date);
+    };
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/mes?m=${month}`);
+    await page.reload();
+    const row = page.getByRole("region", { name: "Contas a pagar" }).getByRole("listitem", { name: "Aluguel" });
+    await expect(row.getByRole("button", { name: "Não paguei Aluguel" })).toBeVisible();
+    expect(await payments()).toEqual([`${month}-${day}`]);
+    const ledger = page.getByRole("region", { name: "Lançamentos" });
+    await ledger.getByRole("radio", { name: "Planilha" }).click();
+    const saldo = ledger.locator(`tr:has([data-day="${month}-${day}"])`).locator("td").nth(4);
+    await expect(saldo).toContainText(",");
+    const before = await centsIn(saldo);
+
+    await row.getByRole("button", { name: "Abrir Aluguel", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Editar lançamento" })
+      .getByRole("button", { name: `Excluir só de ${mes}` })
+      .click();
+    await expect(page.getByText(`Aluguel saiu de ${mes}`)).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await expect.poll(() => centsIn(saldo)).toBe(before + 120_000);
+
+    await page.reload();
+    await expect(ledger).toBeVisible();
+    await expect(row).toHaveCount(0);
+    expect(await payments()).toEqual([]);
+  });
+}
