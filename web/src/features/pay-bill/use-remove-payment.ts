@@ -15,7 +15,7 @@ import { useCurrency } from "@/shared/lib/currency";
 import { addMonths, monthName, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 
-/** SOL-300: takes a conta's payment out of the one month it settles; undefined for an entry of no conta, of an archived one or of a series. While the contas are not loaded it reads as a plain entry, still linked on Desfazer. */
+/** SOL-300: takes a conta's payment out of the one month it settles; undefined for an entry of no conta or of a series. An archived conta, or contas not loaded, read as a plain entry, still linked on Desfazer. */
 export const useRemovePayment = (payment: Transaction | undefined) => {
   const bills = useBills({ includeInactive: true });
   const deletion = useDeleteTransaction();
@@ -26,7 +26,7 @@ export const useRemovePayment = (payment: Transaction | undefined) => {
   const removedId = useRef<string>(undefined);
   const billId = payment?.recurring_bill_id;
   const bill = bills.data?.find(({ id }) => id === billId);
-  if (!payment || !billId || payment.series || (bills.data && !bill)) return undefined;
+  if (!payment || !billId || payment.series) return undefined;
 
   const month = (payment.bill_month ?? payment.date).slice(0, 7);
   const monthLabel = monthName(month, month);
