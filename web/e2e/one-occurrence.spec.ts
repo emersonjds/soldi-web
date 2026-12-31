@@ -138,12 +138,14 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await expect(page.getByText(`Internet saiu de ${mes}`)).toBeVisible();
   await expect(saida("08")).toContainText("sem valor");
   await views.getByRole("radio", { name: "Lista" }).click();
-  const struck = ledger.getByRole("listitem", { name: "Internet" });
-  await expect(struck).toContainText(`fora do saldo de ${mes}`);
-  await expect(bills.getByRole("listitem", { name: "Internet" })).toContainText(`fora do saldo de ${mes}`);
+  await expect(ledger.getByRole("listitem", { name: "Internet" })).toHaveCount(0);
+  const removed = bills.getByRole("listitem", { name: "Internet" });
+  await expect(removed).toHaveCount(0);
+  await bills.getByRole("button", { name: `Fora do saldo de ${mes} (1)` }).click();
+  await expect(removed).toContainText(`fora do saldo de ${mes}`);
   await widths(page);
 
-  // A Saída cell holding only the skipped month creates a conta; the day detail reopens the month; Colocar de volta brings it back.
+  // A Saída cell holding only the skipped month creates a conta; Colocar de volta, in Contas a pagar, brings it back.
   await views.getByRole("radio", { name: "Planilha" }).click();
   await saida("08").click();
   const create = page.getByRole("dialog", { name: "Lançar" });
@@ -151,8 +153,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await page.keyboard.press("Escape");
   await expect(create).toBeHidden();
   const detail = page.getByRole("dialog").filter({ has: page.getByRole("region", { name: "Saída" }) });
-  await row("08").locator(`[data-day="${month}-08"]`).click();
-  await detail.getByRole("button", { name: new RegExp(`^Abrir\\s*Internet.*fora do saldo de ${mes}`) }).click();
+  await removed.getByRole("button", { name: `Abrir Internet de ${mes}` }).click();
   await internet.getByRole("button", { name: "Colocar de volta" }).click();
   await expect(internet).toBeHidden();
   await expect(page.getByText(`Internet voltou para ${mes}`)).toBeVisible();

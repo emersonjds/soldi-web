@@ -102,7 +102,7 @@ const groupByDay = (days: Day[], transactions: Transaction[], bills: Due[]) =>
       date: day.date,
       day,
       entries: transactions.filter((transaction) => transaction.date === day.date),
-      due: bills.filter((bill) => bill.lands_on === day.date || (bill.skipped && bill.due_date === day.date)),
+      due: bills.filter((bill) => bill.lands_on === day.date),
     }))
     .filter(({ entries, due }) => entries.length > 0 || due.length > 0)
     .reverse();
@@ -134,20 +134,13 @@ const amountNote = (bill: Due) => {
   return bill.variable ? " · valor variável" : "";
 };
 
-export const dueCaption = (bill: Due, month: string) => {
-  if (bill.skipped)
-    return bill.installment
-      ? `Parcela ${bill.installment}/${bill.installments} · fora do saldo`
-      : `fora do saldo de ${monthName(bill.due_date, month)}`;
-  return `${billKind(bill)} · ${dueStatus(bill, month)}${amountNote(bill)}`;
-};
+export const dueCaption = (bill: Due, month: string) =>
+  `${billKind(bill)} · ${dueStatus(bill, month)}${amountNote(bill)}`;
 
 /** SOL-173 §8: the action read before the row's own content, so the accessible name keeps both. */
 export const OpenPrefix = ({ bill }: { bill: Due }) => (
   <span className="sr-only">{bill.is_card ? "Ver fatura " : "Abrir "}</span>
 );
-
-const STRUCK = "text-muted-foreground line-through";
 
 type DueRowProps = { bill: Due; month: string; cause: boolean; onOpen: () => void };
 
@@ -161,15 +154,13 @@ const DueRow = ({ bill, month, cause, onOpen }: DueRowProps) => (
       <OpenPrefix bill={bill} />
       <CategoryIcon icon={bill.icon} color={bill.color} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("line-clamp-2 text-base font-medium break-words", bill.skipped && STRUCK)}>
-          {bill.name}
-        </span>
+        <span className="line-clamp-2 text-base font-medium break-words">{bill.name}</span>
         <span className={cn("text-xs", bill.overdue ? "text-expense" : "text-muted-foreground")}>
           {dueCaption(bill, month)}
         </span>
       </span>
       <span className="flex flex-col items-end gap-0.5">
-        <Money amount={bill.amount} outflow className={cn("text-base font-bold", bill.skipped && STRUCK)} />
+        <Money amount={bill.amount} outflow className="text-base font-bold" />
         {cause && <Cause />}
       </span>
       <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
