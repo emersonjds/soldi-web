@@ -124,7 +124,7 @@ value: soldi
 
   --background: #14191a;
   --foreground: #e8ebea;
-  --card: #1c2324;
+  --card: #1b2223;
   --card-foreground: #e8ebea;
   --popover: #232b2c;
   --popover-foreground: #e8ebea;
@@ -143,7 +143,7 @@ value: soldi
   --chart-1: #7cc4b3;
   --chart-2: #4ade80;
   --chart-4: #f87171;
-  --sidebar: #1c2324;
+  --sidebar: #1b2223;
   --sidebar-foreground: #e8ebea;
   --sidebar-primary: #7cc4b3;
   --sidebar-primary-foreground: #10201c;
@@ -157,7 +157,7 @@ value: soldi
   --brand-foreground: #10201c;
   --brand-soft: #1f3a35;
   --wordmark: #cfe7de;
-  --hero: #1c2324;
+  --hero: #1b2223;
   --hero-foreground: #e8ebea;
   --hero-chip: #273031;
   --income: #4ade80;
@@ -177,10 +177,10 @@ value: soldi
   --tier-yellow: #e0b64f;
   --tier-yellow-soft: #3b3118;
   --tier-yellow-foreground: #ecce82;
-  --tier-light-green: #83c293;
+  --tier-light-green: #8fd08f;
   --tier-light-green-soft: #26361f;
   --tier-light-green-foreground: #b5d58a;
-  --tier-green: #7cc4b3;
+  --tier-green: #57a592;
   --tier-green-soft: #1f3a35;
   --tier-green-foreground: #a5dccd;
 

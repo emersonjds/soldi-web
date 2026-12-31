@@ -15,7 +15,6 @@ const THEMES = [
 ];
 const palette = new Map([...light].filter(([name]) => name.startsWith("cat-")));
 const token = (name: string, tokens = light) => tokens.get(name) ?? "";
-const card = token("card");
 const glyph = "#ffffff";
 
 type Rgb = [number, number, number];
@@ -115,8 +114,8 @@ describe("category palette", () => {
     expect([...palette.keys()]).toEqual(range(1, 24));
   });
 
-  it.each(range(1, 24))("%s reaches 3:1 against the card and under its white glyph", (name) => {
-    expect(contrast(hex(name), card)).toBeGreaterThanOrEqual(3);
+  it.each(range(1, 24))("%s reaches 3:1 against both cards and under its white glyph", (name) => {
+    for (const { tokens } of THEMES) expect(contrast(hex(name), token("card", tokens))).toBeGreaterThanOrEqual(3);
     expect(contrast(hex(name), glyph)).toBeGreaterThanOrEqual(3);
   });
 
@@ -213,14 +212,16 @@ it.each(TIERS)("%s reaches 3:1 on the dark card", (tier) => {
   expect(contrast(token(tier, dark), token("card", dark))).toBeGreaterThanOrEqual(3);
 });
 
-describe("termômetro tiers, light only", () => {
-  it.each(Object.keys(VISION))("keeps the five solids at least 0.05 apart under %s vision", (vision) => {
+describe.each(THEMES)("termômetro solids, $theme", ({ tokens }) => {
+  it.each(Object.keys(VISION))("stay at least 0.05 apart under %s vision", (vision) => {
     for (const [one, other] of pairs(TIERS)) {
-      expect(distance(token(one), token(other), vision), `${one} ${other}`).toBeGreaterThanOrEqual(0.05);
+      expect(distance(token(one, tokens), token(other, tokens), vision), `${one} ${other}`).toBeGreaterThanOrEqual(
+        0.05,
+      );
     }
   });
+});
 
-  it("carries white text on the solid Folga pill at 4.5:1", () => {
-    expect(contrast(glyph, token("tier-green"))).toBeGreaterThanOrEqual(4.5);
-  });
+it("carries white text on the solid light Folga pill at 4.5:1", () => {
+  expect(contrast(glyph, token("tier-green"))).toBeGreaterThanOrEqual(4.5);
 });
