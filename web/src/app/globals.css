@@ -3,7 +3,6 @@
 @import "shadcn/tailwind.css";
 
 @import "../styles/presets/soldi.css";
-@import "../styles/presets/palettes.css";
 
 /* Template components/ui carry dark: variants; this keeps them inert (Tailwind 4 would map them to prefers-color-scheme). */
 @custom-variant dark (&:is(.dark *));

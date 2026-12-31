@@ -15,7 +15,6 @@ const ROWS = [
   ["Termômetro", "Faixas de cor e diário previsto", "/ajustes/termometro"],
   ["Saldo inicial", "Quanto havia quando você começou", "/ajustes/saldo-inicial"],
   ["Moeda", "Real (R$)", "/ajustes/moeda"],
-  ["Cores do app", "Vale só neste aparelho", "/ajustes/cores"],
   ["Minha conta", "E-mail, senha e sair", "/ajustes/conta"],
   ["Como funciona", "Entradas, saídas, projeção e economia", "/tour?replay=1"],
   ["Apagar lançamentos", "Não dá para desfazer", "/ajustes/apagar"],

@@ -9,7 +9,6 @@ import {
   CircleHelp,
   Coins,
   type LucideIcon,
-  Palette,
   PiggyBank,
   ReceiptText,
   Tags,
@@ -83,10 +82,7 @@ const groups = (currency: Currency | undefined): [string, Item[]][] => [
   ],
   [
     "Preferências",
-    [
-      { href: "/ajustes/moeda", label: "Moeda", hint: currency ? CURRENCY_NAME[currency] : "", icon: Coins },
-      { href: "/ajustes/cores", label: "Cores do app", hint: "Vale só neste aparelho", icon: Palette },
-    ],
+    [{ href: "/ajustes/moeda", label: "Moeda", hint: currency ? CURRENCY_NAME[currency] : "", icon: Coins }],
   ],
   ["Conta", [{ href: "/ajustes/conta", label: "Minha conta", hint: "E-mail, senha e sair", icon: UserRoundCog }]],
   [
@@ -112,7 +108,6 @@ const DELETE: Item = {
 
 /** The sections of the one long page this list replaced, kept for bookmarks and old links. */
 const OLD_ANCHORS = new Map([
-  ["cores", "/ajustes/cores"],
   ["termometro", "/ajustes/termometro"],
   ["diario-previsto", "/ajustes/termometro#diario-previsto"],
   ["moeda", "/ajustes/moeda"],
