@@ -7,6 +7,13 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.101.0
+
+- A conta fixa or fatura is paid, or its payment moved, on any date up to 2100, next year included (SOL-290)
+- When the date falls in another month the conta also owes, Pagar and Editar ask which month it settles (SOL-290)
+- A payment dated ahead reads Marcada para, and stays in what is left to pay until its day (SOL-290)
+- Desfazer books a payment again on its own date, and the purchase simulator no longer takes an earlier fatura for this month's (SOL-290)
+
 ## 0.100.0
 
 - Planilha: money taken back from a cofrinho lowers the Saída of its day and is no longer an Entrada; the total says what was discounted (SOL-286)

@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { Check, ChevronDown, ChevronRight, Clock } from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
+import { CalendarClock, Check, ChevronDown, ChevronRight, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -19,9 +20,10 @@ import {
   useUnpayBill,
 } from "@/entities/bill/bill-queries";
 import { BillStatus } from "@/entities/bill/bill-status";
+import { paymentRefusal } from "@/entities/bill/month-question";
 import { billKey } from "@/entities/month/forecast-alert";
-import { ALL_BILLS_PAID, countedBills, dueDays, nextDue } from "@/entities/month/schedule";
-import { type Transaction, useTransactions } from "@/entities/transaction/transaction-queries";
+import { ALL_BILLS_PAID, countedBills, dueDays, isScheduled, isSettled, nextDue } from "@/entities/month/schedule";
+import { type Transaction, transactionsQuery, useTransactions } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
 import { EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
@@ -29,7 +31,7 @@ import { PayBillSheet } from "@/features/pay-bill/pay-bill-sheet";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { type Currency, useCurrency } from "@/shared/lib/currency";
-import { addMonths, dayMonth, monthAbbrev, monthName, shortDay, todayISO } from "@/shared/lib/date";
+import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, shortDay, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useStoredOpen } from "@/shared/lib/use-stored-open";
@@ -42,7 +44,7 @@ import { SectionToggle } from "@/shared/ui/section-toggle";
 const chipDay = (date: string, month: string) => (date.startsWith(month) ? date.slice(8) : dayMonth(date));
 
 const paidOf = (bills: BillOfMonth[]) =>
-  `${bills.filter((bill) => bill.paid).length} de ${bills.length} ${bills.length === 1 ? "paga" : "pagas"}`;
+  `${bills.filter(isSettled).length} de ${bills.length} ${bills.length === 1 ? "paga" : "pagas"}`;
 
 const overdueOf = (bills: BillOfMonth[]) => bills.filter((bill) => bill.overdue && !bill.paid).length;
 
@@ -72,7 +74,7 @@ const kindOf = (bill: BillOfMonth): Kind => {
 const estimatedOf = (bill: BillOfMonth) => bill.variable && !bill.paid && !bill.adjusted && !bill.skipped;
 
 const Summary = ({ bills, currency }: { bills: BillOfMonth[]; currency: Currency }) => {
-  const unpaid = bills.filter((bill) => !bill.paid);
+  const unpaid = bills.filter((bill) => !isSettled(bill));
   // A group of only skipped months has nothing to count.
   if (bills.length === 0) return null;
   if (unpaid.length === 0)
@@ -110,8 +112,8 @@ const unpaidLabel = (count: number) => {
 const carriedFrom = (bill: BillOfMonth, month: string) =>
   bill.due_date.startsWith(month) ? null : monthName(bill.due_date, month);
 
-/** Spec 2026-11-11: desktop says since when a bill is late or whether it was paid on time; mobile keeps the date. */
-const Caption = ({ bill, paidOn }: { bill: BillOfMonth; paidOn?: string }) => {
+/** Spec 2026-11-11: desktop says since when a bill is late or whether it was paid on time; mobile keeps the date. A payment outside its month says its day at every width (D69). */
+const Caption = ({ bill, month }: { bill: BillOfMonth; month: string }) => {
   if (bill.skipped && !bill.installments) {
     const skipped = `pulada em ${monthName(bill.due_date, bill.due_date)}`;
     return (
@@ -121,12 +123,25 @@ const Caption = ({ bill, paidOn }: { bill: BillOfMonth; paidOn?: string }) => {
       </>
     );
   }
+  const paidOn = bill.payment_date;
+  if (paidOn && isScheduled(bill)) {
+    const carried = carriedFrom(bill, month);
+    return (
+      <span className="text-primary flex items-center gap-1 text-xs">
+        <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+        {carried && `${bill.is_card ? "Fatura" : "Conta"} de ${carried} · `}Marcada para {dayMonthSeen(paidOn, month)}
+      </span>
+    );
+  }
+  const paidOutside =
+    bill.paid && paidOn && !bill.due_date.startsWith(paidOn.slice(0, 7)) && `Paga em ${dayMonthSeen(paidOn, month)}`;
   const day = bill.due_date.slice(8);
   const late = bill.overdue && !bill.paid;
   let desktop = `Vence dia ${day}`;
   if (bill.paid) {
     let timing = "";
-    if (paidOn) timing = paidOn <= bill.due_date ? " · Pago no prazo" : " · Pago com atraso";
+    if (paidOutside) timing = ` · ${paidOutside}`;
+    else if (paidOn) timing = paidOn <= bill.due_date ? " · Pago no prazo" : " · Pago com atraso";
     desktop = `${bill.due_date <= todayISO() ? "Venceu" : "Vence"} dia ${day}${timing}`;
   } else if (kindOf(bill) === "fixed" && bill.due_date > todayISO()) desktop += " · paga sozinha";
   return (
@@ -145,12 +160,13 @@ const Caption = ({ bill, paidOn }: { bill: BillOfMonth; paidOn?: string }) => {
       </span>
       <span
         className={cn(
-          "flex items-center gap-1 text-xs whitespace-nowrap lg:hidden",
+          "flex items-center gap-1 text-xs lg:hidden",
+          !paidOutside && "whitespace-nowrap",
           late ? "text-expense" : "text-muted-foreground",
         )}
       >
         {late && <Clock className="size-3.5 shrink-0" aria-hidden />}
-        {late ? "Venceu" : "Vence"} dia {dayMonth(bill.due_date)}
+        {paidOutside || `${late ? "Venceu" : "Vence"} dia ${dayMonth(bill.due_date)}`}
       </span>
     </>
   );
@@ -161,7 +177,7 @@ const payLabel = (bill: BillOfMonth, label: string) =>
   bill.is_card || bill.variable ? `Pagar ${label}` : `Marcar ${label} como paga`;
 
 /** SOL-186: a fixa pays itself on its due day, so undoing it reads Não paguei. */
-const unpayWord = (bill: BillOfMonth) => (kindOf(bill) === "fixed" ? "Não paguei" : "Desmarcar");
+const unpayWord = (bill: BillOfMonth) => (kindOf(bill) === "fixed" && !isScheduled(bill) ? "Não paguei" : "Desmarcar");
 
 /** Spec §4.7. */
 const RoundCheck = ({
@@ -179,7 +195,7 @@ const RoundCheck = ({
     type="button"
     aria-pressed={bill.paid}
     aria-label={bill.paid ? `${unpayWord(bill)} ${label}` : payLabel(bill, label)}
-    title={bill.paid && kindOf(bill) === "fixed" ? "Não paguei" : undefined}
+    title={bill.paid && unpayWord(bill) === "Não paguei" ? "Não paguei" : undefined}
     onClick={onToggle}
     disabled={busy}
     className="group/check focus-visible:outline-ring -ml-2 hidden size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 disabled:opacity-60 lg:flex"
@@ -187,17 +203,20 @@ const RoundCheck = ({
     <span
       className={cn(
         "flex size-6 items-center justify-center rounded-full border-2 motion-safe:transition-[background-color,border-color,scale] motion-safe:duration-150",
-        bill.paid && "border-income bg-income text-primary-foreground",
+        isSettled(bill) && "border-income bg-income text-primary-foreground",
+        isScheduled(bill) && "border-primary text-primary",
         !bill.paid && "group-hover/check:border-income scale-90",
         !bill.paid &&
           (bill.overdue ? "border-expense bg-expense text-primary-foreground" : "border-muted-foreground/50"),
       )}
     >
-      {bill.overdue && !bill.paid ? (
+      {isScheduled(bill) && <Clock className="size-3.5" strokeWidth={3} aria-hidden />}
+      {!isScheduled(bill) && bill.overdue && !bill.paid && (
         <span aria-hidden className="text-sm leading-none font-bold">
           !
         </span>
-      ) : (
+      )}
+      {!isScheduled(bill) && (bill.paid || !bill.overdue) && (
         <Check
           className={cn("size-4 motion-safe:transition-[scale] motion-safe:duration-150", !bill.paid && "scale-0")}
           strokeWidth={3}
@@ -211,7 +230,6 @@ const RoundCheck = ({
 const Row = ({
   bill,
   month,
-  paidOn,
   onPay,
   onUnpay,
   onAdjust,
@@ -221,7 +239,6 @@ const Row = ({
 }: {
   bill: BillOfMonth;
   month: string;
-  paidOn?: string;
   onPay: () => void;
   onUnpay: () => void;
   onAdjust: () => void;
@@ -237,6 +254,7 @@ const Row = ({
   const title = billTitle(bill);
   const label = late ? `${title} de ${late}` : title;
   const estimated = estimatedOf(bill);
+  const settled = isSettled(bill);
   let parcel =
     bill.installments &&
     (bill.installment === bill.installments
@@ -250,7 +268,7 @@ const Row = ({
         amount={bill.amount}
         className={cn(
           "text-sm sm:text-base lg:text-lg",
-          bill.paid || bill.skipped ? "text-muted-foreground" : "font-bold",
+          settled || bill.skipped ? "text-muted-foreground" : "font-bold",
           bill.overdue && "text-expense",
           bill.skipped && "line-through",
         )}
@@ -266,7 +284,7 @@ const Row = ({
             title={title}
             className={cn(
               "line-clamp-2 max-w-full text-base font-medium break-words",
-              bill.paid && "lg:text-muted-foreground lg:line-through",
+              settled && "lg:text-muted-foreground lg:line-through",
               bill.skipped && "text-muted-foreground line-through",
             )}
           >
@@ -292,7 +310,7 @@ const Row = ({
             </span>
           )}
         </span>
-        <Caption bill={bill} paidOn={paidOn} />
+        <Caption bill={bill} month={month} />
       </span>
     </>
   );
@@ -346,7 +364,14 @@ const Row = ({
           {amount}
         </button>
       )}
-      <BillStatus bill={bill} label={label} onPay={onPay} onUnpay={onUnpay} busy={busy} />
+      <BillStatus
+        bill={bill}
+        label={label}
+        onPay={onPay}
+        onUnpay={onUnpay}
+        busy={busy}
+        scheduledFor={isScheduled(bill) && bill.payment_date ? dayMonthSeen(bill.payment_date, month) : undefined}
+      />
     </li>
   );
 };
@@ -373,7 +398,12 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   const unpay = useUnpayBill();
   const currency = useCurrency();
   const transactions = useTransactions(view.month);
-  const payments = new Map(transactions.data?.map((transaction) => [transaction.id, transaction]));
+  const otherMonths = new Set(view.bills_of_month.flatMap(({ payment_date }) => payment_date?.slice(0, 7) ?? []));
+  otherMonths.delete(view.month);
+  const elsewhere = useQueries({ queries: [...otherMonths].map((month) => transactionsQuery(month)) });
+  const payments = new Map(
+    [transactions, ...elsewhere].flatMap(({ data }) => data ?? []).map((transaction) => [transaction.id, transaction]),
+  );
   const [payment, setPayment] = useState<Transaction>();
   const [paymentOpen, setPaymentOpen] = useState(false);
   const bills = view.bills_of_month.filter((bill) => !hidden.includes(bill.bill_id));
@@ -385,7 +415,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
   let upcoming =
     next &&
     `Próxima: dia ${next.due_date.slice(8)} · ${estimatedOf(next) ? "≈ " : ""}${formatMoney(next.amount, currency)}`;
-  if (counted.length > 0 && counted.every((bill) => bill.paid)) upcoming = ALL_BILLS_PAID;
+  if (counted.length > 0 && counted.every(isSettled)) upcoming = ALL_BILLS_PAID;
   const grouped = new Set(bills.map(kindOf)).size > 1;
 
   const adjust = (bill: BillOfMonth) => {
@@ -393,22 +423,29 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     setSheetOpen(true);
   };
 
-  const payFailed = () => toast.error("Não foi possível marcar como paga.");
+  const payFailed = (bill: BillOfMonth) => (error: unknown) =>
+    toast.error(
+      paymentRefusal(error, {
+        kind: bill.is_card ? "fatura" : "conta",
+        month: monthName(bill.due_date, bill.due_date),
+        openingDate: undefined,
+      }) ?? "Não foi possível marcar como paga.",
+    );
 
   // A fatura and a variable bill are paid only through the sheet (D28, D44).
   const payNow = (bill: BillOfMonth) => {
     if (bill.is_card || bill.variable) return adjust(bill);
     const month = bill.due_date.slice(0, 7);
-    pay.mutate({ billId: bill.bill_id, month, date: payDateFor(month, bill.due_date) }, { onError: payFailed });
+    pay.mutate({ billId: bill.bill_id, month, date: payDateFor(month, bill.due_date) }, { onError: payFailed(bill) });
   };
 
   /** SOL-186: Desfazer books the payment again on its own date and amount; a fatura's has none. */
-  const undo = (bill: BillOfMonth, paidOn?: string) => {
+  const undo = (bill: BillOfMonth) => {
     const month = bill.due_date.slice(0, 7);
     const again = () =>
       pay.mutate(
-        { billId: bill.bill_id, month, date: paidOn ?? bill.due_date, amount: bill.amount },
-        { onError: payFailed },
+        { billId: bill.bill_id, month, date: bill.payment_date ?? bill.due_date, amount: bill.amount },
+        { onError: payFailed(bill) },
       );
     unpay.mutate(
       { billId: bill.bill_id, month },
@@ -460,9 +497,8 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
           key={billKey(bill)}
           bill={bill}
           month={view.month}
-          paidOn={payments.get(bill.transaction_id ?? "")?.date}
           onPay={() => payNow(bill)}
-          onUnpay={() => undo(bill, payments.get(bill.transaction_id ?? "")?.date)}
+          onUnpay={() => undo(bill)}
           onAdjust={() => adjust(bill)}
           onFixPayment={fixPayment(bill)}
           onOpenName={openName(bill)}

@@ -111,6 +111,17 @@ describe("FaturaSheet", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [{ paid: "399.90" }, "Marcada para 04/01/2099"],
+    [
+      { total: "450.00", paid: "300.00" },
+      "Marcada para 04/01/2099: R$ 300,00 · R$ 150,00 vão para a fatura de dezembro",
+    ],
+  ])("reads a payment dated ahead as Marcada para, never Paga (D69)", async (fatura, state) => {
+    show(fatura, { payment_date: "2099-01-04", paid: true });
+    expect(await within(await sheet()).findByText(state)).toBeInTheDocument();
+  });
+
   it("names last month's carry", async () => {
     show({ carried: "150.00" });
     await total();

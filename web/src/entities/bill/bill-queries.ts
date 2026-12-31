@@ -75,6 +75,7 @@ export const useArchiveBill = () => {
   });
 };
 
+/** `month`: the one the payment settles, whatever its date (D69). */
 type Payment = { billId: string; month: string };
 
 /** A carried row sits in the next month too. */
@@ -117,7 +118,13 @@ export const usePayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => {
         if (row.is_card) faturas.set(faturaKey(payment), row.amount);
-        return { paid: true, overdue: false, lands_on: null, amount: payment.amount ?? row.amount };
+        return {
+          paid: true,
+          payment_date: payment.date,
+          overdue: false,
+          lands_on: null,
+          amount: payment.amount ?? row.amount,
+        };
       }),
     onError: (_error, _payment, rollback) => rollback?.(),
     onSettled: () => refresh(client),
@@ -132,6 +139,7 @@ export const useUnpayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => ({
         paid: false,
+        payment_date: null,
         transaction_id: null,
         overdue: row.due_date < todayISO(),
         amount: (row.is_card && faturas.get(faturaKey(payment))) || row.amount,
@@ -172,7 +180,7 @@ export const useSetBillMonth = () => {
   });
 };
 
-/** Today when paying the current month, the due date otherwise: the API wants a date inside `month`. */
+/** Today when paying the current month, the due date otherwise. */
 export const payDateFor = (month: string, dueDate: string) => {
   const today = todayISO();
   return today.startsWith(month) ? today : dueDate;
