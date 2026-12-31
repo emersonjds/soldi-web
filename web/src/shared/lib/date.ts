@@ -72,6 +72,20 @@ export const addMonths = (month: string, count: number) => {
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 };
 
+/** No other month of its name sits between the two, so the year can stay out. */
+const isNear = (date: string, from: string) =>
+  addMonths(from, -12) < date.slice(0, 7) && date.slice(0, 7) < addMonths(from, 12);
+
+/** `2027-01` from `2026-12` → `janeiro`; `2027-12` → `dezembro de 2027`. */
+export const nearMonth = (month: string, from: string) => monthName(month, isNear(month, from) ? month : from);
+
+/** `2027-01-04` from `2026-12` → `04/01`; `2027-12-04` → `04/12/2027`. */
+export const nearDay = (date: string, from: string) => (isNear(date, from) ? dayMonth(date) : slashDate(date));
+
+/** `2027-01-04` seen from `2027-01` → `04/01`; from `2026-12` → `04/01/2027`. */
+export const dayMonthSeen = (date: string, viewing: string) =>
+  date.slice(0, 4) === viewing.slice(0, 4) ? dayMonth(date) : slashDate(date);
+
 export const lastDay = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 

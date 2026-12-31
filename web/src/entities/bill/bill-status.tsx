@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 
+import { CalendarClock } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 import type { BillOfMonth } from "./bill-queries";
 
 export const statusPill = "inline-flex min-h-8 items-center justify-center rounded-full px-2.5 font-semibold text-xs";
+
+const SCHEDULED_TONE = "gap-1 bg-secondary text-primary";
 
 export const PAID_TONE = "bg-income-soft text-tier-green-foreground";
 
@@ -50,14 +54,40 @@ export const BillStatus = ({
   onPay,
   onUnpay,
   busy,
+  scheduledFor,
 }: {
   bill: BillOfMonth;
   label: string;
   onPay: () => void;
   onUnpay: () => void;
   busy: boolean;
+  /** The day of a payment dated after today (D69). */
+  scheduledFor?: string;
 }) => {
   if (bill.skipped) return null;
+  if (scheduledFor) {
+    const scheduled = (
+      <>
+        <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+        Marcada
+      </>
+    );
+    return (
+      <>
+        <span className={cn(statusPill, SCHEDULED_TONE, "hidden lg:inline-flex")}>{scheduled}</span>
+        <PillButton
+          label={`Marcada para ${scheduledFor}, ${label}: desmarcar`}
+          pressed
+          onClick={onUnpay}
+          busy={busy}
+          tone={SCHEDULED_TONE}
+          className="lg:hidden"
+        >
+          {scheduled}
+        </PillButton>
+      </>
+    );
+  }
   if (bill.paid)
     return (
       <>
