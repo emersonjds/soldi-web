@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.99.0
+
+- Ajustes > Aparência: Claro, Escuro or Automático, kept on the device; the landing and the sign-in pages stay light (SOL-289)
+- Deleting buttons and menu items read clearly in both themes, and "Confortável" fits on one line in the thermometer (SOL-289)
+
 ## 0.98.0
 
 - Settings: the Cores page is gone; Soldi has one palette, Mel e menta (SOL-288).

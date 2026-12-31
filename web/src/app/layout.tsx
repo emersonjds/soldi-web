@@ -17,7 +17,7 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="pt-BR" data-theme-preset="soldi">
+    <html lang="pt-BR" data-theme-preset="soldi" suppressHydrationWarning>
       <body className={`${fontVars} min-h-screen antialiased`}>{children}</body>
     </html>
   );

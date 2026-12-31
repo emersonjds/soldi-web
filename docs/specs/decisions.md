@@ -565,3 +565,11 @@ The web runs as its own image (`web/Dockerfile`): Caddy serves the Next.js expor
 ## D66 — No color choice: one palette, category colors given by the server (2026-12-30, owner; SOL-288; supersedes D52's pick and D53)
 
 Mel e menta is the only app palette and no screen asks for a color. The server assigns a category's color and existing categories keep theirs, so lists and charts stay readable. Trade-off: people who picked another palette go back to the default.
+
+## D67 — Dark mode is a device choice inside the app; light stays the default (2026-12-31, SOL-289, owner)
+
+Ajustes > Aparência offers Claro, Escuro and Automático, stored on the device. The landing and the signed-out pages are always light. One dark block next to the light one in `soldi.css` holds the values, and the app copies them (SOLM-101). In dark the brand green gets lighter, because #357a6d does not reach 4.5:1 as text on a dark surface.
+
+This reverses SOL-12 and the light-only part of D21. With a single palette (D66) it costs one token block, not one per palette.
+
+Rejected: storing the choice in the account (contract change for a device preference); Automático as the default (changes the look for everyone on release day); `next-themes` (a dependency for one class and one listener).
