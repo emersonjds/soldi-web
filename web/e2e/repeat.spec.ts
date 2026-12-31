@@ -399,7 +399,7 @@ test("a Diário on a card with Recorrente Sempre lands in the faturas ahead", as
   const launch = page.getByRole("dialog", { name: "Lançar" });
   await launch.getByRole("radio", { name: "Diário" }).click();
   await launch.getByLabel("Valor").fill("39,90");
-  await launch.getByLabel("Cartão").selectOption({ label: "Nubank" });
+  await launch.getByRole("button", { name: "Nubank" }).click();
   await launch.getByLabel("Observação").fill("Spotify");
   await launch.getByRole("switch", { name: "Recorrente" }).click();
   await launch.getByRole("button", { name: "Salvar" }).click();
