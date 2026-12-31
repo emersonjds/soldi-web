@@ -10,11 +10,13 @@ import { renderWithQuery } from "@/test/render";
 import {
   ALUGUEL,
   BILL_ALUGUEL,
+  BILLS_OF_MONTH,
   CATEGORIES,
   COMIDA,
   EXTRA,
   LUZ,
   MERCADO,
+  MONTH,
   problem,
   RESERVA,
   SALARIO,
@@ -1132,6 +1134,186 @@ describe("TransactionSheet", () => {
       await screen.findByRole("dialog", { name: "Editar lançamento" });
       expect(screen.queryByRole("button", { name: "Editar conta" })).not.toBeInTheDocument();
       expect(screen.queryByText("A conta deste pagamento foi excluída.")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("the month a conta fixa payment settles (SOL-290)", () => {
+    const GAS: Schemas["Bill"] = { ...BILL_ALUGUEL, name: "Gás", due_day: 4 };
+    const PAYMENT: Schemas["Transaction"] = {
+      ...ALUGUEL_ROW,
+      date: "2026-12-30",
+      recurring_bill_id: GAS.id,
+      bill_month: "2026-12",
+    };
+    const OFF_MONTH = { ...PAYMENT, date: "2027-01-04" };
+    const failing = { status: 500, body: problem(500, "Erro.") };
+    const owed = (due: string, row: Partial<Schemas["BillOfMonth"]> = {}) => ({
+      [`GET /api/months/${due.slice(0, 7)}`]: {
+        status: 200,
+        body: { ...MONTH, month: due.slice(0, 7), bills_of_month: [{ ...BILLS_OF_MONTH[1], due_date: due, ...row }] },
+      },
+    });
+    const edit = (transaction = PAYMENT, replies = {}, bill = GAS) =>
+      setup(
+        { transaction },
+        {
+          "GET /api/bills": { status: 200, body: [bill] },
+          [`PATCH /api/transactions/${PAYMENT.id}`]: { status: 200, body: transaction },
+          ...owed("2027-01-04"),
+          ...replies,
+        },
+      );
+    const question = { name: "Esta conta é de qual mês?" };
+    const month = (name: string) => screen.findByRole("button", { name });
+    const helper = "Paga a conta de dezembro. O dinheiro sai em 04/01/2027.";
+    const saveButton = () => screen.getByRole("button", { name: "Salvar Lançamento" });
+    const askedMonths = (requests: Request[]) => requests.filter(({ url }) => url.includes("/api/months/"));
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 11, 30, 12));
+    });
+
+    it("moves December's gas to January: janeiro is preselected and saved", async () => {
+      const { sent } = edit();
+      await pickDate("Outra data", "2027-01-04");
+      expect(await month("janeiro")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("group", question)).toBeInTheDocument();
+      expect(screen.queryByText(/^Paga a conta/)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2027-01" });
+    });
+
+    it("keeps December for a late payment of a bill due on 28, until janeiro is chosen", async () => {
+      const { sent } = edit({ ...PAYMENT, date: "2026-12-28" }, owed("2027-01-28"), { ...GAS, due_day: 28 });
+      await pickDate("Outra data", "2027-01-04");
+      expect(await month("dezembro")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText(helper)).toBeInTheDocument();
+      await userEvent.click(await month("janeiro"));
+      expect(screen.queryByText(helper)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2027-01" });
+    });
+
+    it("asks nothing inside the stored month and still sends it", async () => {
+      const { requests, sent } = edit();
+      await pickDate("Outra data", "2026-12-27");
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Paga a conta/)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2026-12-27", bill_month: "2026-12" });
+      expect(askedMonths(requests)).toHaveLength(0);
+    });
+
+    it("names the month of an off-month payment and keeps it when the date stays in its calendar month", async () => {
+      const { requests, sent } = edit(OFF_MONTH);
+      expect(await screen.findByText(helper)).toBeInTheDocument();
+      await pickDate("Outra data", "2027-01-05");
+      expect(screen.getByText("Paga a conta de dezembro. O dinheiro sai em 05/01/2027.")).toBeInTheDocument();
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-05", bill_month: "2026-12" });
+      expect(askedMonths(requests)).toHaveLength(0);
+    });
+
+    it("keeps the month of an off-month payment when only the note changes", async () => {
+      const { sent } = edit(OFF_MONTH);
+      await userEvent.type(await screen.findByLabelText("Observação"), " extra");
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2026-12" });
+    });
+
+    it("drops the question and the choice when the date goes back to the stored month", async () => {
+      const { sent } = edit();
+      await pickDate("Outra data", "2027-01-04");
+      await userEvent.click(await month("janeiro"));
+      await pickDate("Outra data", "2026-12-28");
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2026-12-28", bill_month: "2026-12" });
+    });
+
+    it("preselects again by due date when the date reaches yet another month", async () => {
+      edit(PAYMENT, owed("2027-02-04"));
+      await pickDate("Outra data", "2027-01-04");
+      await userEvent.click(await month("dezembro"));
+      await pickDate("Outra data", "2027-02-04");
+      expect(await month("fevereiro")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it.each([
+      [{ paid: true }, "janeiro · já paga"],
+      [{ skipped: true }, "janeiro · pulada"],
+    ])("disables a settled January %j and sends December", async (row, name) => {
+      const { sent } = edit(PAYMENT, owed("2027-01-04", row));
+      await pickDate("Outra data", "2027-01-04");
+      expect(await month(name)).toBeDisabled();
+      expect(screen.getByText(helper)).toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2026-12" });
+    });
+
+    it.each([
+      ["January", { "GET /api/months/2027-01": failing }],
+      ["the contas", { "GET /api/bills": failing }],
+    ])("holds the button while the answer loads, then sends December when %s fails to load", async (_what, replies) => {
+      const { sent } = edit(PAYMENT, replies);
+      const stubbed = globalThis.fetch;
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.url.includes("/api/months/")) await gate;
+        return stubbed(request);
+      });
+      await pickDate("Outra data", "2027-01-04");
+      expect(saveButton()).toBeDisabled();
+      expect(screen.queryByText(helper)).not.toBeInTheDocument();
+      release();
+      expect(await screen.findByText(helper)).toBeInTheDocument();
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2026-12" });
+    });
+
+    it("asks nothing when January does not owe the conta", async () => {
+      edit(PAYMENT, owed("2027-01-04", { bill_id: "another" }));
+      await pickDate("Outra data", "2027-01-04");
+      expect(await screen.findByText(helper)).toBeInTheDocument();
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+    });
+
+    it("asks the month of a fatura", async () => {
+      edit(PAYMENT, owed("2027-01-28", { is_card: true }), { ...GAS, closing_day: 20, due_day: 28 });
+      await pickDate("Outra data", "2027-01-04");
+      expect(await screen.findByRole("group", { name: "Esta fatura é de qual mês?" })).toBeInTheDocument();
+      expect(screen.getByText("Paga a fatura de dezembro. O dinheiro sai em 04/01/2027.")).toBeInTheDocument();
+    });
+
+    it.each([
+      [409, "bill-already-paid", "A conta de janeiro já está paga."],
+      [422, "bill-ended", "Esta conta termina antes de janeiro."],
+      [422, "before-opening-date", "Escolha uma data a partir de 01/11/2026."],
+      [500, "internal", "Não foi possível salvar o lançamento."],
+    ])("words the refusal %i %s", async (status, slug, message) => {
+      const refusal = { ...problem(status, "Refused"), type: `urn:soldi:error:${slug}` };
+      edit(PAYMENT, {
+        "GET /api/settings": { status: 200, body: SETTINGS },
+        [`PATCH /api/transactions/${PAYMENT.id}`]: { status, body: refusal },
+      });
+      await pickDate("Outra data", "2027-01-04");
+      await month("janeiro");
+      await userEvent.click(saveButton());
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+
+    it("sends no month for an entry that pays no conta", async () => {
+      const { requests, sent } = edit({ ...ALUGUEL_ROW, date: "2026-12-30", bill_month: null });
+      await pickDate("Outra data", "2027-01-04");
+      expect(screen.queryByRole("group", question)).not.toBeInTheDocument();
+      await userEvent.click(saveButton());
+      expect(await sent("PATCH")).not.toHaveProperty("bill_month");
+      expect(askedMonths(requests)).toHaveLength(0);
     });
   });
 
