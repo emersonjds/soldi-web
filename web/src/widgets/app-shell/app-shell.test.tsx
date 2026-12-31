@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Schemas } from "@/shared/api/client";
 import { router, setPathname, setSearch } from "@/test/next-navigation";
 import { renderWithQuery } from "@/test/render";
 import { ANA, CATEGORIES, MONTH, problem, signedIn, TRANSACTIONS } from "@/test/stub-api";
@@ -9,6 +10,17 @@ import { ANA, CATEGORIES, MONTH, problem, signedIn, TRANSACTIONS } from "@/test/
 import { AppShell } from "./app-shell";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
+
+const C6: Schemas["Bill"] = {
+  id: "b1000000-0000-4000-8000-000000000006",
+  category_id: CATEGORIES[0].id,
+  name: "C6",
+  amount: null,
+  closing_day: 3,
+  due_day: 10,
+  active: true,
+  variable: false,
+};
 
 describe("AppShell", () => {
   beforeEach(() => {
@@ -104,6 +116,34 @@ describe("AppShell", () => {
     const fab = within(tabs).getByRole("button", { name: "Lançar" });
     expect(fab).toHaveClass("size-14");
     expect(fab).not.toHaveAttribute("aria-current");
+  });
+
+  it("registers a card from Lançar without saving the entry, and comes back to the draft with it chosen (SOL-296)", async () => {
+    const bills: { status: number; body: Schemas["Bill"][] } = { status: 200, body: [] };
+    const requests = signedIn({
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+      "GET /api/bills": bills,
+      "POST /api/bills": { status: 201, body: C6 },
+    });
+    renderWithQuery(<AppShell>conteúdo</AppShell>);
+    const tabs = screen.getByRole("navigation", { name: "Navegação principal" });
+    await userEvent.click(within(tabs).getByRole("button", { name: "Lançar" }));
+    await userEvent.type(await screen.findByLabelText("Valor do gasto"), "2000");
+    await userEvent.type(screen.getByLabelText("Observação"), "Lanche");
+    await userEvent.click(await screen.findByRole("button", { name: "Pagou no cartão? Cadastrar cartão" }));
+
+    const sheet = await screen.findByRole("dialog", { name: "Novo cartão" });
+    await userEvent.type(within(sheet).getByLabelText("Nome"), "C6");
+    await userEvent.type(within(sheet).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(sheet).getByLabelText("Vence dia"), "10");
+    bills.body = [C6];
+    await userEvent.click(within(sheet).getByRole("button", { name: "Salvar cartão" }));
+
+    expect(await screen.findByRole("button", { name: "C6" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("dialog", { name: "Novo cartão" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Valor do gasto")).toHaveValue("20,00");
+    expect(screen.getByLabelText("Observação")).toHaveValue("Lanche");
+    expect(requests.some(({ method, url }) => method === "POST" && url.endsWith("/api/transactions"))).toBe(false);
   });
 
   it("keeps the content's last row above the tab bar", () => {
