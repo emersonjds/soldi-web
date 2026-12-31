@@ -16,14 +16,14 @@ import {
   usePayBill,
   useSetBillMonth,
 } from "@/entities/bill/bill-queries";
-import { askMonth, MonthQuestion } from "@/entities/bill/month-question";
+import { askMonth, MonthQuestion, PaidMonthNote, paymentRefusal } from "@/entities/bill/month-question";
 import { billKey } from "@/entities/month/forecast-alert";
 import { monthQuery } from "@/entities/month/month-query";
 import { useCachedSettings } from "@/entities/settings/settings-query";
 import { cn } from "@/lib/utils";
 import { hasProblem } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { dayMonth, monthName, nearDay, nearMonth, slashDate, todayISO } from "@/shared/lib/date";
+import { dayMonth, monthName, nearDay, nearMonth, todayISO } from "@/shared/lib/date";
 import { formatMoney, positiveAmount } from "@/shared/lib/money";
 import { cents } from "@/shared/lib/tier";
 import { BrandButton } from "@/shared/ui/brand-button";
@@ -136,9 +136,9 @@ const PayForm = ({
         <MonthQuestion kind={kind} options={question.options} chosen={question.month} onChoose={setChosen} />
       )}
       {dated !== target && !waiting && (
-        <p role="status" className="text-muted-foreground -mt-3 text-sm">
-          Paga a {kind} de {nearMonth(target, dated)}. O dinheiro sai em {slashDate(date)}.
-        </p>
+        <div className="-mt-3">
+          <PaidMonthNote kind={kind} month={target} date={date} />
+        </div>
       )}
       <ResponsiveSheetFooter>
         <BrandButton type="submit" disabled={busy || waiting} aria-busy={waiting}>
@@ -210,13 +210,10 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
           if (payment.date > todayISO())
             toast(`${billTitle(paid)} de ${paidMonth} marcada para ${nearDay(payment.date, month)}`);
         },
-        onError: (error) => {
-          if (hasProblem(error, "bill-already-paid")) return toast.error(`A ${kind} de ${paidMonth} já está paga.`);
-          if (hasProblem(error, "bill-ended")) return toast.error(`Esta ${kind} termina antes de ${paidMonth}.`);
-          if (hasProblem(error, "before-opening-date") && openingDate)
-            return toast.error(`Escolha uma data a partir de ${slashDate(openingDate)}.`);
-          return toast.error("Não foi possível marcar como paga.");
-        },
+        onError: (error) =>
+          toast.error(
+            paymentRefusal(error, { kind, month: paidMonth, openingDate }) ?? "Não foi possível marcar como paga.",
+          ),
       },
     );
   };

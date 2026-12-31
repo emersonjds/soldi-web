@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { hasEnded, installmentOf, lastMonthOf } from "./bill-plan";
+import { dueDateIn, hasEnded, installmentOf, lastMonthOf } from "./bill-plan";
+
+describe("dueDateIn", () => {
+  it("falls on the due day, or on the last day of a shorter month", () => {
+    expect(dueDateIn("2027-01", 4)).toBe("2027-01-04");
+    expect(dueDateIn("2027-02", 31)).toBe("2027-02-28");
+  });
+});
 
 describe("installmentOf", () => {
   it("counts the parcela back from the last month", () => {

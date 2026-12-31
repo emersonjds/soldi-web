@@ -1,10 +1,13 @@
 import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { nearMonth } from "@/shared/lib/date";
+import { hasProblem } from "@/shared/api/client";
+import { nearMonth, slashDate } from "@/shared/lib/date";
 import { chip } from "@/shared/ui/date-chips";
 
 import type { BillOfMonth } from "./bill-queries";
+
+export type PaymentKind = "conta" | "fatura";
 
 /** `settled`: why the month cannot be chosen. */
 export type MonthOption = { month: string; label: string; settled?: "já paga" | "pulada" };
@@ -54,7 +57,7 @@ export const MonthQuestion = ({
   chosen,
   onChoose,
 }: {
-  kind: "conta" | "fatura";
+  kind: PaymentKind;
   options: MonthOption[];
   chosen: string;
   onChoose: (month: string) => void;
@@ -78,3 +81,22 @@ export const MonthQuestion = ({
     </div>
   </fieldset>
 );
+
+/** A payment dated outside the month it settles. */
+export const PaidMonthNote = ({ kind, month, date }: { kind: PaymentKind; month: string; date: string }) => (
+  <p role="status" className="text-muted-foreground text-sm">
+    Paga a {kind} de {nearMonth(month, date)}. O dinheiro sai em {slashDate(date)}.
+  </p>
+);
+
+/** `month` as the screen names it. */
+export const paymentRefusal = (
+  error: unknown,
+  { kind, month, openingDate }: { kind: PaymentKind; month: string; openingDate: string | undefined },
+) => {
+  if (hasProblem(error, "bill-already-paid")) return `A ${kind} de ${month} já está paga.`;
+  if (hasProblem(error, "bill-ended")) return `Esta ${kind} termina antes de ${month}.`;
+  if (hasProblem(error, "before-opening-date") && openingDate)
+    return `Escolha uma data a partir de ${slashDate(openingDate)}.`;
+  return undefined;
+};

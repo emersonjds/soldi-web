@@ -2,6 +2,7 @@
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   CalendarDays,
@@ -30,11 +31,26 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { monthsBetween } from "@/entities/bill/bill-plan";
-import { type Bill, type BillPrefill, useBills, useCards, useCreateBill } from "@/entities/bill/bill-queries";
+import { dueDateIn, monthsBetween } from "@/entities/bill/bill-plan";
+import {
+  type Bill,
+  type BillPrefill,
+  billsQuery,
+  useBills,
+  useCards,
+  useCreateBill,
+} from "@/entities/bill/bill-queries";
+import {
+  askMonth,
+  MonthQuestion,
+  PaidMonthNote,
+  type PaymentKind,
+  paymentRefusal,
+} from "@/entities/bill/month-question";
 import { useCategories } from "@/entities/category/categories-query";
 import { CategoryChips, useCategoryChips } from "@/entities/category/category-chips";
-import { useSettings } from "@/entities/settings/settings-query";
+import { monthQuery } from "@/entities/month/month-query";
+import { useCachedSettings, useSettings } from "@/entities/settings/settings-query";
 import { isLikelyDuplicate } from "@/entities/transaction/likely-duplicate";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
@@ -52,7 +68,16 @@ import { useIsLg } from "@/hooks/use-lg";
 import { cn } from "@/lib/utils";
 import { ApiError, problemMessage, type Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { addMonths, isoWeekStart, lastDay, monthAbbrev, slashDate, todayISO, weekdayName } from "@/shared/lib/date";
+import {
+  addMonths,
+  isoWeekStart,
+  lastDay,
+  monthAbbrev,
+  nearMonth,
+  slashDate,
+  todayISO,
+  weekdayName,
+} from "@/shared/lib/date";
 import { formatMoney, positiveAmount } from "@/shared/lib/money";
 import { LAST_CATEGORY_PREFIX } from "@/shared/lib/private-storage";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -129,6 +154,8 @@ type Draft = {
 const EVERY_LABELS: Record<Every, string> = { month: "Mensal", week: "Semanal", year: "Anual", day: "Diária" };
 
 type Source = Transaction | NewTransaction;
+
+type Fields = NewTransaction & Pick<Schemas["UpdateTransaction"], "bill_month">;
 
 /** The server's 422 `date` message when a move meets a month holding two members (M5). */
 const SHARED_MONTH = "must not move a series with two entries in one month";
@@ -213,6 +240,38 @@ const PaidBill = ({ billId, onEdit }: { billId: string; onEdit: (bill: Bill) => 
   );
 };
 
+/** D69: the month a conta fixa payment settles once dated `date`; an entry that pays no conta has none. */
+const usePaidMonth = (transaction: Transaction | undefined, date: string) => {
+  const [chosen, setChosen] = useState<string>();
+  const stored = (transaction?.recurring_bill_id && transaction.bill_month) || undefined;
+  const dated = date.slice(0, 7);
+  const elsewhere = stored !== undefined && dated !== stored && dated !== transaction?.date.slice(0, 7);
+  const bills = useQuery({ ...billsQuery(true), enabled: stored !== undefined });
+  const other = useQuery({ ...monthQuery(dated), enabled: elsewhere });
+  const loading = bills.isPending || (elsewhere && other.isPending);
+  const bill = bills.data?.find(({ id }) => id === transaction?.recurring_bill_id);
+  const question =
+    elsewhere && bill
+      ? askMonth({
+          mode: "edit",
+          dueDate: dueDateIn(stored, bill.due_day),
+          date,
+          other: other.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(dated)),
+          chosen,
+        })
+      : null;
+  const month = question?.month ?? stored;
+  const kind: PaymentKind = bill?.closing_day != null ? "fatura" : "conta";
+  return {
+    kind,
+    question,
+    month,
+    waiting: elsewhere && loading,
+    offMonth: !loading && month !== dated ? month : undefined,
+    choose: setChosen,
+  };
+};
+
 const TransactionForm = ({
   initial,
   transaction,
@@ -231,7 +290,13 @@ const TransactionForm = ({
   inCofrinho: boolean;
   /** `moving`: Este e os próximos moves the series to a new day. */
   /** `cofrinhoMonth`: this month's entries, given only for a cofrinho deposit. */
-  onSave: (fields: NewTransaction, scope?: Scope, moving?: boolean, cofrinhoMonth?: Transaction[]) => void;
+  onSave: (
+    fields: Fields,
+    scope?: Scope,
+    moving?: boolean,
+    cofrinhoMonth?: Transaction[],
+    paymentKind?: PaymentKind,
+  ) => void;
   /** D47: the entry, then the conta parcelada linked to it. */
   onParcelada: (fields: NewTransaction, bill: BillPrefill) => void;
   onDiscard: () => void;
@@ -254,6 +319,7 @@ const TransactionForm = ({
   const thisMonth = useTransactions(todayISO().slice(0, 7));
   const savings = useCategories("bill");
   const settings = useSettings();
+  const paid = usePaidMonth(transaction, draft.date);
   const cards = useCards().data ?? [];
   const [lastUsed] = useState(() =>
     transaction ? undefined : Object.fromEntries(KINDS.map(({ value }) => [value, storedCategory(value)])),
@@ -347,7 +413,7 @@ const TransactionForm = ({
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
 
   /** `repeat` false: the plain entry, for a conta fixa. */
-  const fields = (repeat = draft.repeat && !conta): NewTransaction | undefined => {
+  const fields = (repeat = draft.repeat && !conta): Fields | undefined => {
     setSubmitted(true);
     const counts = repeat && counting;
     if (!amount || !category || periodChanged) return;
@@ -371,6 +437,7 @@ const TransactionForm = ({
       first_installment: parcelas ? first : undefined,
       // Absent keeps the stored card; `null` takes it off.
       card_id: cardId === (transaction?.card_id ?? null) ? undefined : cardId,
+      bill_month: paid.month,
       category,
     };
   };
@@ -385,7 +452,7 @@ const TransactionForm = ({
     // SOL-198: read before create, whose optimistic row would match itself.
     const { id: chosenId, parent_id: parentId } = valid.category;
     const saving = savings.data?.some(({ id, is_savings }) => is_savings && (id === chosenId || id === parentId));
-    onSave(valid, series ? draft.scope : undefined, moving, saving ? thisMonth.data : undefined);
+    onSave(valid, series ? draft.scope : undefined, moving, saving ? thisMonth.data : undefined, paid.kind);
   };
 
   const submit = (event: FormEvent) => {
@@ -468,8 +535,20 @@ const TransactionForm = ({
         legendClassName={dateLegendClass}
         value={draft.date}
         min={settings.data?.opening_date}
-        onChange={(date) => set({ date })}
+        onChange={(date) => {
+          set({ date });
+          if (date.slice(0, 7) !== draft.date.slice(0, 7)) paid.choose(undefined);
+        }}
       />
+      {paid.question && (
+        <MonthQuestion
+          kind={paid.kind}
+          options={paid.question.options}
+          chosen={paid.question.month}
+          onChoose={paid.choose}
+        />
+      )}
+      {paid.offMonth && <PaidMonthNote kind={paid.kind} month={paid.offMonth} date={draft.date} />}
       {periodChanged && (
         <p role="alert" className="text-destructive text-sm">
           {
@@ -832,6 +911,8 @@ const TransactionForm = ({
           )}
           <BrandButton
             type="submit"
+            disabled={paid.waiting}
+            aria-busy={paid.waiting}
             className={cn("lg:w-auto lg:px-6", series && "lg:min-h-10 lg:gap-1.5 lg:px-4 lg:text-sm")}
           >
             {series ? <Save aria-hidden /> : <CircleCheck aria-hidden />}
@@ -885,6 +966,7 @@ export const TransactionSheet = ({
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
   const remove = useDeleteTransaction();
+  const openingDate = useCachedSettings().data?.opening_date;
   const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
@@ -911,7 +993,13 @@ export const TransactionSheet = ({
       },
     );
 
-  const save = (fields: NewTransaction, scope?: Scope, moving = false, cofrinhoMonth?: Transaction[]) => {
+  const save = (
+    fields: Fields,
+    scope?: Scope,
+    moving = false,
+    cofrinhoMonth?: Transaction[],
+    paymentKind: PaymentKind = "conta",
+  ) => {
     onOpenChange(false);
     const every = transaction?.series?.every ?? "month";
     const done = (fallback: string) => {
@@ -950,6 +1038,12 @@ export const TransactionSheet = ({
           toast.error(
             (error instanceof ApiError &&
               FIELD_MESSAGES.find(([server]) => error.errors.some(({ message }) => message === server))?.[1]) ||
+              (fields.bill_month &&
+                paymentRefusal(error, {
+                  kind: paymentKind,
+                  month: nearMonth(fields.bill_month, fields.date),
+                  openingDate,
+                })) ||
               (problemMessage(error) ?? "Não foi possível salvar o lançamento."),
           ),
       },
