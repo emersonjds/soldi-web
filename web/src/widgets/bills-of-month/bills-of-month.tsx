@@ -234,7 +234,7 @@ const Row = ({
             title={title}
             className={cn(
               "line-clamp-2 max-w-full text-base font-medium break-words",
-              settled && "lg:text-muted-foreground lg:line-through",
+              settled && "lg:text-muted-foreground",
               bill.skipped && "text-muted-foreground line-through",
             )}
           >

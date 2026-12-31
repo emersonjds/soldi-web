@@ -29,7 +29,7 @@ const STEPS: { title: string; text: string; illustration: ReactNode }[] = [
   },
   {
     title: "Projeção do fim do mês",
-    text: "O Soldi soma o que ainda vai sair (contas em aberto) e mostra como o mês termina antes de acontecer. Verde é folga, vermelho é alerta.",
+    text: "O Soldi soma o que ainda vai sair (contas que ainda vêm) e mostra como o mês termina antes de acontecer. Verde é folga, vermelho é alerta.",
     illustration: <ProjectionIllustration />,
   },
   {

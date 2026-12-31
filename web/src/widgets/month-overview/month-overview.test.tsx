@@ -57,7 +57,7 @@ describe("Termômetro do Mês", () => {
     expect(within(card()).getByText("Você está aqui: Confortável")).toHaveClass("hidden", "lg:block");
     expect(sentence("Você comprometeu 67% da renda líquida.")).toHaveClass("lg:hidden");
     expect(sentence("Você comprometeu 67% das receitas líquidas.")).toHaveClass("hidden", "lg:inline");
-    expect(sentence("Com as contas em aberto, o caixa fecha o mês no verde.")).toBeInTheDocument();
+    expect(sentence("Com as contas que ainda vêm, o caixa fecha o mês no verde.")).toBeInTheDocument();
     expect(within(card()).getByText("verde")).toHaveClass("font-bold", "text-tier-light-green-foreground");
     expect(card()).not.toHaveTextContent(/ritmo|Guardou/i);
   });
@@ -95,7 +95,9 @@ describe("Termômetro do Mês", () => {
   it("S12: names the Diário previsto in the sentence when the projection counts it", () => {
     render(<ThermometerCard view={STITCH} estimate="50.00" />);
 
-    expect(sentence("Com as contas em aberto e o Diário previsto, o caixa fecha o mês no verde.")).toBeInTheDocument();
+    expect(
+      sentence("Com as contas que ainda vêm e o Diário previsto, o caixa fecha o mês no verde."),
+    ).toBeInTheDocument();
   });
 
   it("writes a negative Guardado in red with a minus when resgates pass the deposits", () => {

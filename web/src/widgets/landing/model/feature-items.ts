@@ -9,7 +9,7 @@ export const FEATURE_ITEMS = [
   },
   {
     title: "Contas fixas e cartões",
-    text: "Cadastre o que vence todo mês e acompanhe a fatura de cada cartão. O Soldi lembra do que falta pagar e conta isso na projeção.",
+    text: "Cadastre o que vence todo mês e acompanhe a fatura de cada cartão. O Soldi mostra o que ainda vem e conta isso na projeção.",
   },
   {
     title: "Cofrinhos: metas que você enxerga",
