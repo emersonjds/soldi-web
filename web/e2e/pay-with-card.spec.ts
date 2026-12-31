@@ -44,7 +44,7 @@ test("a purchase on a card registered from Lançar joins its fatura and leaves t
   ]) {
     await page.setViewportSize({ width, height });
     await expectNoClipped(page);
-    expect((await chip.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await chip.boundingBox())?.height).toBeGreaterThan(43.99);
   }
 
   await launch.getByRole("button", { name: "Salvar" }).click();

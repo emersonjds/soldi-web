@@ -204,6 +204,30 @@ describe("usePayBill and useUnpayBill", () => {
     expect(rowOf(view, BILL_LUZ.id)).toEqual(BILLS_OF_MONTH[0]);
   });
 
+  it.each([
+    ["stays there", 201, { paid: true, skipped: false }],
+    ["goes back out when the server refuses", 409, { paid: false, skipped: true }],
+  ])(
+    "brings a deleted month back into the balance at once when it is paid, and it %s",
+    async (_name, status, after) => {
+      stubApi({
+        [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status, body: status === 201 ? PAYMENT : problem(409, "x") },
+      });
+      const release = gated();
+      const view = seeded();
+      const removed = BILLS_OF_MONTH.map((row) => ({ ...row, skipped: true, lands_on: null }));
+      view.client.setQueryData(["month", "2026-11"], { ...WITH_BILLS, bills_of_month: removed });
+
+      act(() => view.result.current.pay.mutate({ billId: BILL_ALUGUEL.id, month: "2026-11", date: "2026-11-05" }));
+
+      await waitFor(() => expect(rowOf(view, BILL_ALUGUEL.id)).toMatchObject({ paid: true, skipped: false }));
+      expect(rowOf(view, BILL_LUZ.id)?.skipped).toBe(true);
+      release();
+      await waitFor(() => expect(view.result.current.pay.isPending).toBe(false));
+      expect(rowOf(view, BILL_ALUGUEL.id)).toMatchObject(after);
+    },
+  );
+
   it("ticks only the paid month's row when one bill has two", async () => {
     stubApi({ [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: PAYMENT } });
     const release = gated();

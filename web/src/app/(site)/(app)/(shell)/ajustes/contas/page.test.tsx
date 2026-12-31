@@ -132,7 +132,7 @@ describe("Ajustes › Contas fixas", () => {
       .closest('[data-slot="responsive-sheet-footer"]');
     expect(
       within(sheet)
-        .getByRole("button", { name: "Excluir conta fixa" })
+        .getByRole("button", { name: "Excluir conta de todos os meses" })
         .closest('[data-slot="responsive-sheet-footer"]'),
     ).toBeNull();
     expect(pinned).not.toBeNull();
