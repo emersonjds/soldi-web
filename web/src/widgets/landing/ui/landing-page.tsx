@@ -1,5 +1,3 @@
-import { DefaultPalette } from "@/features/pick-palette/default-palette";
-
 import { CategoryMarquee } from "./category-marquee";
 import { Faq } from "./faq";
 import { Features } from "./features";
@@ -13,7 +11,6 @@ import { MapSection } from "./map-section";
 
 export const LandingPage = () => (
   <div className="landing">
-    <DefaultPalette />
     <a
       href="#conteudo"
       className="bg-background sr-only z-50 rounded-md font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:inline-flex focus:min-h-11 focus:items-center focus:px-4"

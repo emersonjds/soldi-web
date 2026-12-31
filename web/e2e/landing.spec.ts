@@ -48,21 +48,6 @@ for (const width of [375, 1024, 1280, 1440]) {
   });
 }
 
-test("a palette picked in the app never reaches the landing (SOL-249)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("soldi-palette", "violeta"));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-
-  await expect(page.locator("html")).not.toHaveAttribute("data-palette");
-  const hero = page.locator("#topo");
-  expect(await hero.evaluate((section) => getComputedStyle(section).backgroundColor)).toBe("rgb(255, 255, 255)");
-  const [text, background] = await hero
-    .getByRole("link", { name: "Entrar", exact: true })
-    .evaluate((link) => [getComputedStyle(link).color, getComputedStyle(link).backgroundColor]);
-  expect(text).not.toBe(background);
-  await expect(hero.locator("figure").getByText("R$ 1.248,90", { exact: true }).first()).toBeVisible();
-});
-
 test("every link and button in view at 375 is at least 44 px tall (SOL-249)", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");

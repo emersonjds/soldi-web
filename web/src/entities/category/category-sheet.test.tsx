@@ -13,11 +13,9 @@ import {
   COMBUSTIVEL,
   COMIDA,
   ECONOMIA,
-  EXTRA,
   MERCADO,
   problem,
   RESERVA,
-  RESGATE,
   SALARIO,
   stubApi,
   VEICULO,
@@ -46,8 +44,12 @@ const LIST = [...CATEGORIES, PETS, RACAO, VET];
 type Reply = { status: number; body?: unknown };
 
 const rule = (slug: string) => ({ ...problem(422, slug), type: `urn:soldi:error:${slug}` });
-const ALL_TAKEN = "Todas as 24 cores estão em uso. Crie como subcategoria ou exclua uma categoria.";
-const ALL_TAKEN_EDITING = "Todas as 24 cores estão em uso. Mantenha como subcategoria ou exclua uma categoria.";
+const FULL_KIND: Category[] = Array.from({ length: 24 }, (_, index) => ({
+  ...MERCADO,
+  id: `c2000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
+  name: `Gasto ${index + 1}`,
+  color: `cat-${index + 1}`,
+}));
 
 const open = (
   props: {
@@ -98,6 +100,15 @@ const parents = async () => {
     .map((radio) => radio.closest("label")?.textContent);
 };
 
+/** The icon beside the "Ícone" title. */
+const preview = (sheet: HTMLElement) =>
+  within(sheet).getByText("Ícone", { selector: "span" }).parentElement?.previousElementSibling;
+
+const expectNoColorChoice = (sheet: HTMLElement) => {
+  expect(within(sheet).queryByRole("group", { name: "Cor" })).not.toBeInTheDocument();
+  expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
+};
+
 const posted = async (requests: Request[]) => {
   await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
   return requests.find((request) => request.method === "POST")?.json();
@@ -123,7 +134,7 @@ describe("CategorySheet", () => {
     expect(name).toHaveAttribute("maxlength", "40");
     expect(name).toHaveAttribute("placeholder", "Ex.: Educação");
     expect(within(sheet).getByRole("radiogroup", { name: "Grupo ou subcategoria" })).toBeInTheDocument();
-    expect(screen.getByText("Nome, tipo, ícone e cor.")).toHaveClass("sr-only");
+    expect(screen.getByText("Nome, tipo e ícone.")).toHaveClass("sr-only");
     expect(sheet).not.toHaveTextContent(
       /Categoria Pai|agrupador|Tipo de Fluxo|Cor de Destaque|Ícone Representativo|Configuração|Prévia/,
     );
@@ -133,14 +144,14 @@ describe("CategorySheet", () => {
     expect(within(sheet).queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
   });
 
-  it("shows the icons and colors at once, with no extra tap, under a Cor heading", async () => {
+  it("shows the icons at once, on a neutral preview, and offers no color", async () => {
     open({});
 
     const sheet = await sheetNamed("Nova categoria");
-    expect(within(sheet).getByText("Ícone e cor")).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "Trocar" })).not.toBeInTheDocument();
     expect(within(sheet).getByRole("radio", { name: "Ícone circle-dashed" })).toBeChecked();
-    expect(within(sheet).getByRole("group", { name: "Cor" })).toBeInTheDocument();
+    expect(preview(sheet)).toHaveClass("bg-muted-foreground");
+    expectNoColorChoice(sheet);
   });
 
   it("says what is missing under the field and moves the focus there", async () => {
@@ -213,7 +224,7 @@ describe("CategorySheet", () => {
         .map((radio) => radio.textContent),
     ).toEqual(["Diário", "Conta"]);
     expect(within(sheet).getByRole("group", { name: "Ícone" })).toBeInTheDocument();
-    expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
+    expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
     await userEvent.click(within(kinds).getByRole("radio", { name: "Conta" }));
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Plano{Enter}");
 
@@ -240,8 +251,8 @@ describe("CategorySheet", () => {
     await waitFor(() =>
       expect(options(sheet)).toEqual(["Nenhum (é um grupo)", "Aluguel", "Luz", "Comida fora", "Mercado", "Pets"]),
     );
-    expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
+    expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
+    expect(preview(sheet)).toHaveClass("bg-cat-5");
     expect(within(sheet).getByLabelText("Dentro de")).toHaveValue(PETS.id);
     // A select nested in another renders empty in browsers.
     expect(within(sheet).getByLabelText("Dentro de").parentElement?.closest("select")).toBeNull();
@@ -250,17 +261,11 @@ describe("CategorySheet", () => {
     await userEvent.clear(within(sheet).getByLabelText("Nome"));
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Ração e areia");
     await userEvent.selectOptions(within(sheet).getByLabelText("Dentro de"), "");
-    expect(within(sheet).queryByText("Usa a cor de Pets")).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Lavanda" })).not.toBeInTheDocument();
+    expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
+    expectNoColorChoice(sheet);
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
-    expect(await patched(requests)).toEqual({
-      name: "Ração e areia",
-      icon: "paw-print",
-      color: "cat-3",
-      parent_id: null,
-    });
+    expect(await patched(requests)).toEqual({ name: "Ração e areia", icon: "paw-print", parent_id: null });
     expect(await screen.findByText("Categoria salva")).toBeInTheDocument();
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onSaved).toHaveBeenCalledWith(renamed);
@@ -275,12 +280,12 @@ describe("CategorySheet", () => {
     const sheet = await sheetNamed("Editar categoria");
     await waitFor(() => expect(within(sheet).getByLabelText("Nome")).toHaveValue("Pets"));
     expect(within(sheet).queryByLabelText("Dentro de")).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("radio", { name: "Cor Lavanda" })).toBeChecked();
-    expect(within(sheet).getByRole("radio", { name: "Cor Lavanda" })).toBeEnabled();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
+    expect(preview(sheet)).toHaveClass("bg-cat-5");
+    expectNoColorChoice(sheet);
+    await userEvent.type(within(sheet).getByLabelText("Nome"), " e aves");
     await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
-    expect(await patched(requests)).toEqual({ name: "Pets", icon: "paw-print", color: "cat-5", parent_id: null });
+    expect(await patched(requests)).toEqual({ name: "Pets e aves", icon: "paw-print", parent_id: null });
   });
 
   it("offers every other top-level category to one without children", async () => {
@@ -293,7 +298,7 @@ describe("CategorySheet", () => {
   });
 
   describe("with a group of another kind (D26)", () => {
-    it("edits it in its own kind from the Diário list, its colors taken in every kind it shows in", async () => {
+    it("edits it in its own kind from the Diário list, in its stored color", async () => {
       const { requests } = open(
         { category: VEICULO },
         {
@@ -303,12 +308,10 @@ describe("CategorySheet", () => {
       );
 
       const sheet = await sheetNamed("Editar categoria");
-      await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Turquesa" })).toBeChecked());
-      expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
-      expect(within(sheet).queryByRole("radio", { name: "Cor Pervinca" })).not.toBeInTheDocument();
+      expect(preview(sheet)).toHaveClass("bg-cat-8");
       await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
 
-      expect(await patched(requests)).toEqual({ name: "Veículo", icon: "car", color: "cat-8", parent_id: null });
+      expect(await patched(requests)).toEqual({ name: "Veículo", icon: "car", parent_id: null });
     });
 
     it("offers a Diário child every outflow top-level", async () => {
@@ -317,7 +320,7 @@ describe("CategorySheet", () => {
       await waitFor(() =>
         expect(options(sheet)).toEqual(["Nenhum (é um grupo)", "Aluguel", "Luz", "Comida fora", "Mercado", "Veículo"]),
       );
-      expect(within(sheet).getByText("Usa a cor de Veículo")).toBeInTheDocument();
+      expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
     });
 
     it("keeps Economia out of a Diário child's parents", async () => {
@@ -332,7 +335,7 @@ describe("CategorySheet", () => {
       await userEvent.click(await within(await parentList()).findByRole("radio", { name: "Aluguel" }));
 
       const sheet = await sheetNamed("Nova categoria");
-      expect(within(sheet).getByText("Usa a cor de Aluguel")).toBeInTheDocument();
+      expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
       await userEvent.type(within(sheet).getByLabelText("Nome"), "Gás{Enter}");
 
       expect(await posted(requests)).toEqual({ name: "Gás", kind: "daily", icon: "home", parent_id: ALUGUEL.id });
@@ -373,7 +376,7 @@ describe("CategorySheet", () => {
     expect(within(sheet).queryByRole("radio", { name: "Subcategoria" })).not.toBeInTheDocument();
     expect(sheet.querySelector("select")).toBeNull();
     expect(within(sheet).getByRole("radio", { name: "Ícone paw-print" })).toBeChecked();
-    expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
+    expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Pet shop{Enter}");
@@ -388,46 +391,21 @@ describe("CategorySheet", () => {
     expect(await screen.findByText("Categoria criada")).toBeInTheDocument();
   });
 
-  it("starts a new one on the first free color, offering only free ones, with no parent field", async () => {
-    const { requests } = open({}, { "POST /api/categories": { status: 201, body: PETS } });
+  it("creates a top-level category without a color, even with 24 in use", async () => {
+    const { requests } = open(
+      {},
+      {
+        "GET /api/categories": { status: 200, body: FULL_KIND },
+        "POST /api/categories": { status: 201, body: PETS },
+      },
+    );
     await choose("Grupo");
 
     const sheet = await sheetNamed("Nova categoria");
-    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Azul-céu" })).toBeChecked());
-    expect(within(sheet).getAllByRole("radio", { name: /^Cor / })).toHaveLength(21);
-    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Pêssego" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: "Cor Lavanda" })).not.toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("radio", { name: "Cor Malva" }));
-    expect(within(sheet).getByRole("radio", { name: "Cor Malva" })).toBeChecked();
     expect(sheet.querySelector("select")).toBeNull();
     await userEvent.type(within(sheet).getByLabelText("Nome"), "Feira{Enter}");
 
-    expect(await posted(requests)).toEqual({ name: "Feira", kind: "daily", icon: "circle-dashed", color: "cat-9" });
-  });
-
-  it("with all 24 colors taken creates no new top-level category", async () => {
-    const full = Array.from({ length: 24 }, (_, index) => ({
-      ...MERCADO,
-      id: `c2000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
-      name: `Gasto ${index + 1}`,
-      color: `cat-${index + 1}`,
-    }));
-    const { requests } = open({}, { "GET /api/categories": { status: 200, body: full } });
-    await choose("Grupo");
-
-    const sheet = await sheetNamed("Nova categoria");
-    expect(await within(sheet).findByText(ALL_TAKEN)).toBeInTheDocument();
-    expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Criar" })).toBeDisabled();
-    await userEvent.type(within(sheet).getByLabelText("Nome"), "Feira{Enter}");
-    expect(requests.some((request) => request.method === "POST")).toBe(false);
-
-    await choose("Subcategoria");
-    expect(await parents()).toContain("Gasto 1");
-    expect(within(sheet).queryByText(ALL_TAKEN)).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("group", { name: "Cor" })).not.toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Criar" })).toBeEnabled();
+    expect(await posted(requests)).toEqual({ name: "Feira", kind: "daily", icon: "circle-dashed" });
   });
 
   it("goes straight to the cofrinho form when Economia arrives after the sheet opened", async () => {
@@ -444,55 +422,26 @@ describe("CategorySheet", () => {
     expect(await sheetNamed("Novo cofrinho")).toBeInTheDocument();
   });
 
-  it("says when the color is taken or the palette is full", async () => {
-    open(
-      { category: MERCADO },
-      { [`PATCH /api/categories/${MERCADO.id}`]: { status: 422, body: rule("color-taken") } },
-    );
-    const sheet = await sheetNamed("Editar categoria");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
-    expect(await within(sheet).findByText("Essa cor já é de outra categoria.")).toBeInTheDocument();
-
-    stubApi({
-      "GET /api/categories": { status: 200, body: LIST },
-      [`PATCH /api/categories/${MERCADO.id}`]: { status: 422, body: rule("palette-full") },
-    });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
-    expect(await within(sheet).findByText(ALL_TAKEN_EDITING)).toBeInTheDocument();
-  });
-
-  it("counts Resgate, listed only with include_system, among the colors taken", async () => {
-    const resgate: Category = { ...RESGATE, color: "cat-1" };
-    stubApi({
-      "GET /api/categories": { status: 200, body: [EXTRA, SALARIO] },
-      "GET /api/categories?include_system=true": { status: 200, body: [EXTRA, SALARIO, resgate] },
-    });
-    renderWithQuery(<CategorySheet kind="income" open onOpenChange={vi.fn()} />);
-
-    const sheet = await sheetNamed("Nova categoria");
-    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Cor Pêssego" })).toBeChecked());
-    expect(within(sheet).queryByRole("radio", { name: "Cor Mel" })).not.toBeInTheDocument();
-  });
-
-  it("asks to keep a subcategory under its parent when every color is taken", async () => {
-    const full = Array.from({ length: 24 }, (_, index) => ({
-      ...MERCADO,
-      id: `c2000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
-      name: `Gasto ${index + 1}`,
-      color: `cat-${index + 1}`,
-    }));
+  it("moves a subcategory to the top with 24 categories in use", async () => {
     const child: Category = {
       ...MERCADO,
       id: "c3000000-0000-4000-8000-000000000001",
       name: "Feira",
-      parent_id: full[0].id,
+      parent_id: FULL_KIND[0].id,
     };
-    open({ category: child }, { "GET /api/categories": { status: 200, body: [...full, child] } });
+    const { requests } = open(
+      { category: child },
+      {
+        "GET /api/categories": { status: 200, body: [...FULL_KIND, child] },
+        [`PATCH /api/categories/${child.id}`]: { status: 200, body: { ...child, parent_id: null } },
+      },
+    );
 
     const sheet = await sheetNamed("Editar categoria");
     await userEvent.selectOptions(await within(sheet).findByLabelText("Dentro de"), "");
-    expect(within(sheet).getByText(ALL_TAKEN_EDITING)).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: "Salvar" })).toBeDisabled();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
+
+    expect(await patched(requests)).toEqual({ name: "Feira", icon: MERCADO.icon, parent_id: null });
   });
 
   it("says when the new name is taken, or saving fails otherwise", async () => {
@@ -528,7 +477,7 @@ describe("CategorySheet", () => {
       expect(await parents()).toEqual(["Aluguel", "Luz", "Comida fora", "Mercado", "Pets"]);
       const sheet = screen.getByRole("dialog", { name: "Nova categoria" });
       await userEvent.click(within(sheet).getByRole("radio", { name: "Pets" }));
-      expect(within(sheet).getByText("Usa a cor de Pets")).toBeInTheDocument();
+      expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
       expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
       expect(sheet.querySelector("select")).toBeNull();
       await userEvent.type(within(sheet).getByLabelText("Nome"), "Pet shop{Enter}");
@@ -615,15 +564,6 @@ describe("CategorySheet", () => {
       expect(requests.some((request) => request.method === "POST")).toBe(false);
     });
 
-    it("lists the current color first, its name beside the title", async () => {
-      open({ category: ALUGUEL });
-      const sheet = await sheetNamed("Editar categoria");
-
-      const colors = await within(sheet).findByRole("group", { name: "Cor" });
-      expect(within(colors).getAllByRole("radio")[0]).toHaveAccessibleName("Cor Pervinca");
-      expect(within(colors).getByText("Pervinca")).toBeInTheDocument();
-    });
-
     it("says when the kind has no parent to link", async () => {
       open({ kind: "income" }, { "GET /api/categories": { status: 200, body: [] } });
       await choose("Subcategoria");
@@ -651,7 +591,7 @@ describe("CategorySheet", () => {
       expect(within(sheet).queryByRole("radio", { name: "Subcategoria" })).not.toBeInTheDocument();
       for (const name of ["Reserva de emergência", "Viagem", "Carro", "Casa", "Estudos"])
         expect(within(sheet).getByRole("button", { name })).toBeInTheDocument();
-      expect(within(sheet).getByText("Usa a cor de Economia")).toBeInTheDocument();
+      expect(within(sheet).queryByText(/cor de/)).not.toBeInTheDocument();
       expect(within(sheet).queryByRole("radio", { name: /^Cor / })).not.toBeInTheDocument();
       await userEvent.click(within(sheet).getByRole("button", { name: "Viagem" }));
       expect(within(sheet).getByLabelText("Nome")).toHaveValue("Viagem");
@@ -855,7 +795,7 @@ describe("CategorySheet", () => {
       [409, "duplicate-name", "Já existe uma categoria com esse nome no outro tipo."],
       [422, "kind-locked", "O tipo dessa categoria não pode mudar."],
       [422, "category-has-bills", "Uma conta fixa usa essa categoria. Arquive a conta antes de mudar para Diário."],
-      [422, "palette-full", "Todas as 24 cores estão em uso no outro tipo. Arquive uma categoria e tente de novo."],
+      [422, "palette-full", "Limite de 24 categorias principais neste tipo. Crie como subcategoria ou exclua uma."],
       [404, "not-found", "Essa categoria não existe mais."],
       [500, "boom", "Não foi possível mudar o tipo."],
     ])("words a %i %s in pt-BR, never the server's detail", async (status, slug, message) => {

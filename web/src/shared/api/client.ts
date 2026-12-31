@@ -54,6 +54,7 @@ export const hasProblem = (error: unknown, slug: string) =>
 const PROBLEMS: [slug: string, message: string][] = [
   ["archived-cofrinho", "Esse cofrinho foi excluído; os movimentos dele não podem mais ser alterados."],
   ["kind-locked", "O tipo dessa categoria não pode mudar."],
+  ["palette-full", "Limite de 24 categorias principais neste tipo. Crie como subcategoria ou exclua uma."],
   ["duplicate-name", "Já existe uma categoria com esse nome no outro tipo."],
   ["category-has-bills", "Uma conta fixa usa essa categoria. Arquive a conta antes de mudar para Diário."],
   ["cofrinho-has-bill", "Exclua a conta fixa que guarda neste cofrinho antes de excluí-lo."],
