@@ -22,7 +22,7 @@ test("a purchase on a card registered from Lançar joins its fatura and leaves t
   await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("button", { name: "Lançar" }).click();
   const launch = page.getByRole("dialog", { name: "Lançar" });
   await launch.getByLabel("Valor").fill("20,00");
-  await launch.getByLabel("Observação").fill("Lanche");
+  await launch.getByLabel("Observação", { exact: true }).fill("Lanche");
   await launch.getByRole("button", { name: "Pagou no cartão? Cadastrar cartão" }).click();
   const sheet = page.getByRole("dialog", { name: "Novo cartão" });
   await sheet.getByLabel("Nome", { exact: true }).fill("C6");
@@ -34,7 +34,7 @@ test("a purchase on a card registered from Lançar joins its fatura and leaves t
   const chip = launch.getByRole("button", { name: "C6", exact: true });
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await expect(launch.getByLabel("Valor")).toHaveValue("20,00");
-  await expect(launch.getByLabel("Observação")).toHaveValue("Lanche");
+  await expect(launch.getByLabel("Observação", { exact: true })).toHaveValue("Lanche");
   await expect(launch.getByText("Sai do saldo só no dia da fatura.")).toBeVisible();
   for (const [width, height] of [
     [1440, 900],
