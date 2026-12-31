@@ -1378,7 +1378,7 @@ describe("TransactionSheet", () => {
 
     it.each([
       [{ paid: true }, "janeiro · já paga"],
-      [{ skipped: true }, "janeiro · pulada"],
+      [{ skipped: true }, "janeiro · fora do saldo"],
     ])("disables a settled January %j and sends December", async (row, name) => {
       const { sent } = edit(PAYMENT, owed("2027-01-04", row));
       await pickDate("Outra data", "2027-01-04");

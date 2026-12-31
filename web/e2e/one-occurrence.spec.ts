@@ -45,7 +45,6 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
     new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + offset, 1)).toISOString().slice(0, 7);
   const month = monthFrom(2);
   const mes = MONTHS[Number(month.slice(5)) - 1];
-  const Mes = `${mes[0].toUpperCase()}${mes.slice(1)}`;
 
   const api = page.request;
   await api.post("/api/auth/sign-up", {
@@ -92,7 +91,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await expect(sheet).toBeHidden();
   await adjust.click();
   await expect(sheet.getByRole("button", { name: /^Marcar para / })).toBeVisible();
-  await expect(sheet.getByRole("button", { name: `Pular ${mes}` })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: `Excluir só de ${mes}` })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Editar conta" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: `Salvar valor de ${mes}` })).toHaveCount(0);
   await sheet.getByLabel(`Valor de ${mes}`).fill("1.100,00");
@@ -131,20 +130,20 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await expect.poll(() => centsIn(saldo("12"))).toBe(saldoBefore - 5474);
   expect(await centsIn(saldo(lastDay))).toBe(endBefore - 5474);
 
-  // The Planilha: a cell whose only Saída is one conta opens its month; Pular leaves it out.
+  // The Planilha: a cell whose only Saída is one conta opens its month; Excluir só de leaves it out.
   const internet = page.getByRole("dialog", { name: `Internet · ${mes}` });
   await saida("08").click();
-  await internet.getByRole("button", { name: `Pular ${mes}` }).click();
+  await internet.getByRole("button", { name: `Excluir só de ${mes}` }).click();
   await expect(internet).toBeHidden();
-  await expect(page.getByText(`${Mes} pulado`)).toBeVisible();
+  await expect(page.getByText(`Internet saiu de ${mes}`)).toBeVisible();
   await expect(saida("08")).toContainText("sem valor");
   await views.getByRole("radio", { name: "Lista" }).click();
   const struck = ledger.getByRole("listitem", { name: "Internet" });
-  await expect(struck).toContainText(`pulada em ${mes}`);
-  await expect(bills.getByRole("listitem", { name: "Internet" })).toContainText(`pulada em ${mes}`);
+  await expect(struck).toContainText(`fora do saldo de ${mes}`);
+  await expect(bills.getByRole("listitem", { name: "Internet" })).toContainText(`fora do saldo de ${mes}`);
   await widths(page);
 
-  // A Saída cell holding only the skipped month creates a conta; the day detail reopens the month; Voltar a cobrar brings it back.
+  // A Saída cell holding only the skipped month creates a conta; the day detail reopens the month; Colocar de volta brings it back.
   await views.getByRole("radio", { name: "Planilha" }).click();
   await saida("08").click();
   const create = page.getByRole("dialog", { name: "Lançar" });
@@ -153,10 +152,10 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await expect(create).toBeHidden();
   const detail = page.getByRole("dialog").filter({ has: page.getByRole("region", { name: "Saída" }) });
   await row("08").locator(`[data-day="${month}-08"]`).click();
-  await detail.getByRole("button", { name: new RegExp(`^Abrir\\s*Internet.*pulada em ${mes}`) }).click();
-  await internet.getByRole("button", { name: "Voltar a cobrar" }).click();
+  await detail.getByRole("button", { name: new RegExp(`^Abrir\\s*Internet.*fora do saldo de ${mes}`) }).click();
+  await internet.getByRole("button", { name: "Colocar de volta" }).click();
   await expect(internet).toBeHidden();
-  await expect(page.getByText(`Internet volta a cobrar em ${mes}`)).toBeVisible();
+  await expect(page.getByText(`Internet voltou para ${mes}`)).toBeVisible();
   await expect(saida("08")).toHaveText(/^99,90/);
 
   // The 12th holds two items: the conta opens its month, the fatura its sheet.
