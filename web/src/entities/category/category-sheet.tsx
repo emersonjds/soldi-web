@@ -472,7 +472,6 @@ const CategoryForm = ({
             <CategoryIcon icon={chosenIcon} color={shownColor} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="text-base font-semibold">Ícone</span>
-              {parent && <span className="text-muted-foreground text-sm">{`Usa a cor de ${parent.name}`}</span>}
             </div>
           </div>
           <IconPicker value={chosenIcon} color={shownColor} onChange={setIcon} />
