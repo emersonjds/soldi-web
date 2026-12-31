@@ -2,6 +2,7 @@
 
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,14 @@ import {
   usePayBill,
   useSetBillMonth,
 } from "@/entities/bill/bill-queries";
+import { askMonth, MonthQuestion } from "@/entities/bill/month-question";
 import { billKey } from "@/entities/month/forecast-alert";
+import { monthQuery } from "@/entities/month/month-query";
+import { useCachedSettings } from "@/entities/settings/settings-query";
 import { cn } from "@/lib/utils";
 import { hasProblem } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { dayMonth, monthName, todayISO } from "@/shared/lib/date";
+import { dayMonth, monthName, nearDay, nearMonth, slashDate, todayISO } from "@/shared/lib/date";
 import { formatMoney, positiveAmount } from "@/shared/lib/money";
 import { cents } from "@/shared/lib/tier";
 import { BrandButton } from "@/shared/ui/brand-button";
@@ -27,7 +31,7 @@ import { DateChips } from "@/shared/ui/date-chips";
 import { HeroAmount } from "@/shared/ui/hero-amount";
 import { ResponsiveSheet, ResponsiveSheetFooter } from "@/shared/ui/responsive-sheet";
 
-type Payment = { date: string; amount: string };
+type Payment = { month: string; date: string; amount: string };
 
 const textButton = "text-primary min-h-11 flex-1 whitespace-normal";
 
@@ -53,45 +57,59 @@ const Tertiary = ({ left, onEditBill, busy }: { left?: ReactNode; onEditBill?: (
 const PayForm = ({
   bill,
   month,
+  openingDate,
   onPay,
   actions,
 }: {
   bill: BillOfMonth;
   month: string;
+  openingDate: string | undefined;
   onPay: (payment: Payment) => void;
   /** Absent on a card: its sheet is Pagar only. */
   actions?: Actions;
 }) => {
-  const [input, setInput] = useState(bill.amount);
+  const [typed, setTyped] = useState<string | null>(null);
   const [date, setDate] = useState(payDateFor(month, bill.due_date));
+  const [chosen, setChosen] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
+  const dated = date.slice(0, 7);
+  const other = useQuery({ ...monthQuery(dated), enabled: dated > month });
+  const waiting = dated > month && other.isPending;
+  const otherBill = other.data?.bills_of_month.find(
+    (row) => row.bill_id === bill.bill_id && row.due_date.startsWith(dated),
+  );
+  const question = askMonth({ mode: "pay", dueDate: bill.due_date, date, other: otherBill, chosen });
+  const target = question?.month ?? month;
+  const own = target === month;
+  const input = typed ?? (own || !otherBill ? bill : otherBill).amount;
   const amount = positiveAmount(input);
-  const [year, number] = month.split("-").map(Number);
+  const kind = bill.is_card ? "fatura" : "conta";
+  const ahead = date > todayISO();
   const busy = actions?.busy ?? false;
   const normal = actions?.normal;
-  const changed = actions !== undefined && amount !== null && cents(amount) !== cents(bill.amount);
+  const changed = actions !== undefined && own && amount !== null && cents(amount) !== cents(bill.amount);
   const currency = useCurrency();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
     if (!amount) return;
-    onPay({ date, amount });
+    onPay({ month: target, date, amount });
   };
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
       <HeroAmount
         id="pay-amount"
-        label={actions && `Valor de ${actions.mes}`}
+        label={actions && `Valor de ${nearMonth(target, month)}`}
         value={input}
-        onChange={setInput}
+        onChange={setTyped}
         invalid={submitted && !amount}
       />
       {bill.is_card && (
         <p className="text-muted-foreground -mt-3 text-center text-sm">Confira com a fatura do banco.</p>
       )}
-      {actions && normal && (changed || bill.adjusted) && (
+      {actions && normal && own && (changed || bill.adjusted) && (
         <div className="text-muted-foreground -mt-3 flex flex-col items-center text-center text-sm">
           {changed && (
             <p>
@@ -109,15 +127,22 @@ const PayForm = ({
         </div>
       )}
       <DateChips
-        legend="Quando pagou?"
+        legend={ahead ? "Quando vai pagar?" : "Quando pagou?"}
         value={date}
         onChange={setDate}
-        min={`${month}-01`}
-        max={`${month}-${new Date(year, number, 0).getDate()}`}
+        min={openingDate}
       />
+      {question && (
+        <MonthQuestion kind={kind} options={question.options} chosen={question.month} onChoose={setChosen} />
+      )}
+      {dated !== target && !waiting && (
+        <p role="status" className="text-muted-foreground -mt-3 text-sm">
+          Paga a {kind} de {nearMonth(target, dated)}. O dinheiro sai em {slashDate(date)}.
+        </p>
+      )}
       <ResponsiveSheetFooter>
-        <BrandButton type="submit" disabled={busy}>
-          Pagar
+        <BrandButton type="submit" disabled={busy || waiting} aria-busy={waiting}>
+          {ahead ? `Marcar para ${nearDay(date, month)}` : "Pagar"}
         </BrandButton>
         {actions && changed && amount && (
           <Button
@@ -172,11 +197,28 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
   const normal = useBills({ includeInactive: true }).data?.find(({ id }) => id === bill?.bill_id)?.amount ?? undefined;
   const mes = monthName(month, month);
   const Mes = `${mes[0].toUpperCase()}${mes.slice(1)}`;
-  const otherMonth = month === todayISO().slice(0, 7) ? null : `Conta de ${mes}: a data do pagamento fica em ${mes}.`;
+  const openingDate = useCachedSettings().data?.opening_date;
 
-  const confirm = (billId: string, payment: Payment) => {
+  const confirm = (paid: BillOfMonth, payment: Payment) => {
+    const paidMonth = nearMonth(payment.month, month);
+    const kind = paid.is_card ? "fatura" : "conta";
     onOpenChange(false);
-    pay.mutate({ billId, month, ...payment }, { onError: () => toast.error("Não foi possível marcar como paga.") });
+    pay.mutate(
+      { billId: paid.bill_id, ...payment },
+      {
+        onSuccess: () => {
+          if (payment.date > todayISO())
+            toast(`${billTitle(paid)} de ${paidMonth} marcada para ${nearDay(payment.date, month)}`);
+        },
+        onError: (error) => {
+          if (hasProblem(error, "bill-already-paid")) return toast.error(`A ${kind} de ${paidMonth} já está paga.`);
+          if (hasProblem(error, "bill-ended")) return toast.error(`Esta ${kind} termina antes de ${paidMonth}.`);
+          if (hasProblem(error, "before-opening-date") && openingDate)
+            return toast.error(`Escolha uma data a partir de ${slashDate(openingDate)}.`);
+          return toast.error("Não foi possível marcar como paga.");
+        },
+      },
+    );
   };
 
   if (!bill || bill.is_card)
@@ -185,10 +227,16 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
         open={open}
         onOpenChange={onOpenChange}
         title={bill ? `Pagar ${billTitle(bill)}` : "Pagar"}
-        description={otherMonth ?? "Valor e data do pagamento desta conta."}
+        description="Valor e data do pagamento desta conta."
       >
         {bill && (
-          <PayForm key={billKey(bill)} bill={bill} month={month} onPay={(payment) => confirm(bill.bill_id, payment)} />
+          <PayForm
+            key={billKey(bill)}
+            bill={bill}
+            month={month}
+            openingDate={openingDate}
+            onPay={(payment) => confirm(bill, payment)}
+          />
         )}
       </ResponsiveSheet>
     );
@@ -224,25 +272,25 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
       onOpenChange(false);
       onEditBill();
     });
-  const lines = bill.skipped
-    ? [`${Mes} pulado: esta conta não cobra neste mês.`]
-    : [descriptionOf(bill), ...(otherMonth ? [otherMonth] : [])];
+  const description = bill.skipped ? `${Mes} pulado: esta conta não cobra neste mês.` : descriptionOf(bill);
 
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
       title={`${bill.name} · ${mes}`}
-      description={lines.join(" ")}
+      description={description}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      <div aria-hidden className="text-muted-foreground -mt-4 flex flex-col gap-1 text-sm">
-        {lines.map((line) => (
-          <p key={line} className={cn(line.startsWith("Venceu") && "text-expense font-medium")}>
-            {line}
-          </p>
-        ))}
-      </div>
+      <p
+        aria-hidden
+        className={cn(
+          "text-muted-foreground -mt-4 text-sm",
+          !bill.skipped && bill.overdue && "text-expense font-medium",
+        )}
+      >
+        {description}
+      </p>
       {bill.skipped ? (
         <ResponsiveSheetFooter>
           <BrandButton
@@ -265,7 +313,8 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
           key={billKey(bill)}
           bill={bill}
           month={month}
-          onPay={(payment) => confirm(bill.bill_id, payment)}
+          openingDate={openingDate}
+          onPay={(payment) => confirm(bill, payment)}
           actions={{
             mes,
             normal,
