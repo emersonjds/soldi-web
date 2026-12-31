@@ -30,7 +30,7 @@ import { type Bill, useBills, useUpdateBill } from "@/entities/bill/bill-queries
 import { statusPill } from "@/entities/bill/bill-status";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
 import { useMonth } from "@/entities/month/month-query";
-import { ALL_BILLS_PAID, isSettled, nextDue } from "@/entities/month/schedule";
+import { ALL_BILLS_PAID, countedBills, isSettled, nextDue } from "@/entities/month/schedule";
 import { BillFormPanel, EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
 import { useIsXl } from "@/hooks/use-xl";
 import { cn } from "@/lib/utils";
@@ -210,7 +210,7 @@ const dueIn = (date: string, today: string) => {
 };
 
 const NextDue = ({ rows: month, today }: { rows: Schemas["BillOfMonth"][]; today: string }) => {
-  const rows = month.filter((row) => !row.is_card);
+  const rows = countedBills(month.filter((row) => !row.is_card));
   const next = nextDue(rows, today);
   const when = next && dueIn(next.due_date, today);
   return (
