@@ -98,10 +98,9 @@ test("with reduced motion the headline and CTAs show at once, with nothing movin
   const cta = page.getByRole("link", { name: "Começar grátis" }).first();
   expect(await heading.isVisible()).toBe(true);
   expect(await cta.isVisible()).toBe(true);
-  const running = await page.evaluate(
-    () => document.getAnimations().filter((animation) => animation.playState === "running").length,
-  );
-  expect(running).toBe(0);
+  const running = () =>
+    page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length);
+  await expect.poll(running).toBe(0);
   await expect(heading).toHaveCSS("opacity", "1");
   await expect(page.locator("#topo .word-up").first()).toHaveCSS("transform", "none");
   await context.close();
@@ -128,6 +127,8 @@ test("an anonymous visit never asks for the session and logs no console error or
     if (new URL(request.url()).pathname === "/api/auth/me") sessionRequests.push(request.url());
   });
   page.on("console", (message) => {
+    // Chromium's software WebGL on CI runners logs driver performance notes as warnings.
+    if (message.text().includes("GL Driver Message")) return;
     if (message.type() === "error" || message.type() === "warning") consoleProblems.push(message.text());
   });
   page.on("pageerror", (error) => consoleProblems.push(error.message));
