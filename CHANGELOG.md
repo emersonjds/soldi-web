@@ -5,6 +5,12 @@ All notable changes to Soldi are listed here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0 the HTTP API may change between minor
 versions. This file covers the server and the web app together.
 
+## 0.102.0
+
+- A Gasto do dia asks `Pagar com`: `Saldo` or one of the cards, in one tap. With no card yet, a link registers one without losing what was typed (SOL-296).
+- Saving a purchase on a card says which fatura it joined, how much that fatura has gathered and the day it leaves the balance (SOL-296).
+- With soldi-api 0.28.1, a deleted payment of a conta no longer comes back on another day (SOL-294).
+
 ## [Unreleased]
 
 ## 0.101.0

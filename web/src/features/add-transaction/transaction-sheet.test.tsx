@@ -94,7 +94,7 @@ const setup = (props: Partial<SheetProps> = {}, replies = {}) => {
     ...replies,
   });
   const onOpenChange = vi.fn();
-  renderWithQuery(
+  const { client } = renderWithQuery(
     <>
       <TransactionSheet open onOpenChange={onOpenChange} {...props} />
       <Toaster />
@@ -104,7 +104,7 @@ const setup = (props: Partial<SheetProps> = {}, replies = {}) => {
     await waitFor(() => expect(requests.some((request) => request.method === method)).toBe(true));
     return requests.find((request) => request.method === method)?.json();
   };
-  return { requests, onOpenChange, sent };
+  return { client, requests, onOpenChange, sent };
 };
 
 describe("TransactionSheet", () => {
@@ -521,85 +521,221 @@ describe("TransactionSheet", () => {
       variable: false,
     };
     const withCard = { "GET /api/bills": { status: 200, body: [BILL_ALUGUEL, PORTO] } };
-    const cardField = () => screen.findByRole("combobox", { name: "Cartão" });
+    const NO_CARD = { "GET /api/bills": { status: 200, body: [BILL_ALUGUEL] } };
+    const LINK = "Pagou no cartão? Cadastrar cartão";
+    const HINT = "Sai do saldo só no dia da fatura.";
+    const payWith = () => screen.findByRole("group", { name: "Pagar com" });
+    const chipNamed = (name: string) => screen.findByRole("button", { name });
+    const save = () => userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+    const spendOn = async (name: string, amount = "2000") => {
+      await userEvent.click(await chipNamed(name));
+      await userEvent.type(screen.getByLabelText(/^Valor d/), amount);
+      await save();
+    };
+    const fatura = (total: string) => ({ status: 200, body: { month: "2026-12", total } });
 
-    it("offers Cartão on Diário with Nenhum first and posts the card", async () => {
+    it("asks Pagar com on Diário with Saldo first and chosen, and posts the card", async () => {
       const { sent } = setup({}, withCard);
 
-      const field = await cardField();
-      expect(
-        within(field)
-          .getAllByRole("option")
-          .map((option) => option.textContent),
-      ).toEqual(["Nenhum", "Porto"]);
-      expect(field).toHaveValue("");
-      await userEvent.selectOptions(field, "Porto");
+      const chips = within(await payWith()).getAllByRole("button");
+      expect(chips.map((option) => option.textContent)).toEqual(["Saldo", "Porto"]);
+      expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+      expect(chips[1]).toHaveAttribute("aria-pressed", "false");
+      for (const option of chips) expect(option).toHaveClass("min-h-11");
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: LINK })).not.toBeInTheDocument();
+
+      await userEvent.click(chips[1]);
+      expect(chips[1]).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText(HINT)).toBeInTheDocument();
       await userEvent.type(screen.getByLabelText(/^Valor d/), "3590");
-      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      await save();
 
       expect(await sent("POST")).toMatchObject({ kind: "daily", amount: "35.90", card_id: PORTO.id });
     });
 
-    it("hides Cartão with no card", async () => {
-      setup({}, { "GET /api/bills": { status: 200, body: [BILL_ALUGUEL] } });
+    it("posts no card and says Lançado on Saldo", async () => {
+      const { sent } = setup({}, withCard);
 
+      await spendOn("Saldo");
+
+      expect(await sent("POST")).not.toHaveProperty("card_id");
+      expect(await screen.findByText("Lançado")).toBeInTheDocument();
+    });
+
+    it("opens the new card from the link, keeps the draft and selects the card created", async () => {
+      const bills = { status: 200, body: [BILL_ALUGUEL] };
+      const cardSheet: NonNullable<SheetProps["billSheet"]> = ({ card, onCardCreated, onOpenChange }) =>
+        card && (
+          <button
+            type="button"
+            onClick={() => {
+              onCardCreated?.(PORTO);
+              onOpenChange(false);
+            }}
+          >
+            Criar cartão
+          </button>
+        );
+      const { client, sent } = setup({ billSheet: cardSheet }, { "GET /api/bills": bills });
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Mercado" }));
+      await userEvent.type(screen.getByLabelText(/^Valor d/), "2000");
+      await userEvent.click(screen.getByRole("button", { name: "Ontem" }));
+      await userEvent.type(screen.getByLabelText("Observação"), "Lanche");
+      await userEvent.click(await chipNamed(LINK));
+      bills.body = [BILL_ALUGUEL, PORTO];
+      await client.invalidateQueries({ queryKey: ["bills"] });
+      await userEvent.click(screen.getByRole("button", { name: "Criar cartão" }));
+
+      expect(screen.queryByRole("button", { name: "Criar cartão" })).not.toBeInTheDocument();
+      expect(await chipNamed("Porto")).toHaveAttribute("aria-pressed", "true");
+      await save();
+      expect(await sent("POST")).toEqual({
+        date: "2026-11-04",
+        amount: "20.00",
+        kind: "daily",
+        category_id: MERCADO.id,
+        note: "Lanche",
+        card_id: PORTO.id,
+      });
+    });
+
+    it.each(["Entrada", "Conta"])("shows neither the chips nor the link on %s", async (kind) => {
+      setup({ billSheet }, NO_CARD);
+      expect(await chipNamed(LINK)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("radio", { name: kind }));
+      expect(screen.queryByRole("button", { name: LINK })).not.toBeInTheDocument();
+      cleanup();
+
+      setup({ billSheet }, withCard);
+      await payWith();
+      await userEvent.click(screen.getByRole("radio", { name: kind }));
+      expect(screen.queryByRole("group", { name: "Pagar com" })).not.toBeInTheDocument();
+    });
+
+    it("offers no new card while the cards load or after they fail", async () => {
+      const { client } = setup({ billSheet }, { "GET /api/bills": { status: 500, body: problem(500, "Erro.") } });
+
+      expect(screen.queryByRole("button", { name: LINK })).not.toBeInTheDocument();
+      await waitFor(() => expect(client.getQueryState(["bills", false])?.status).toBe("error"));
       expect(await screen.findByRole("radio", { name: "Comida fora" })).toBeInTheDocument();
-      expect(screen.queryByRole("combobox", { name: "Cartão" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: LINK })).not.toBeInTheDocument();
     });
 
     it("drops the card when the kind leaves Diário", async () => {
       const { sent } = setup({}, withCard);
 
-      await userEvent.selectOptions(await cardField(), "Porto");
+      await userEvent.click(await chipNamed("Porto"));
       await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
-      expect(screen.queryByRole("combobox", { name: "Cartão" })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("radio", { name: "Diário" }));
-      expect(await cardField()).toHaveValue("");
+      expect(await chipNamed("Saldo")).toHaveAttribute("aria-pressed", "true");
       await userEvent.click(screen.getByRole("radio", { name: "Conta" }));
       await userEvent.click(screen.getByLabelText(/^Valor d/));
       await userEvent.keyboard("10");
-      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      await save();
 
       expect(await sent("POST")).not.toHaveProperty("card_id");
     });
 
-    it("keeps the card on every member of a counted Recorrente", async () => {
+    it("keeps the card on every member of a counted Recorrente, and its toast", async () => {
       const { sent } = setup({}, withCard);
 
-      await userEvent.selectOptions(await cardField(), "Porto");
+      await userEvent.click(await chipNamed("Porto"));
       await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
       await userEvent.click(screen.getByRole("radio", { name: "3" }));
       await userEvent.click(screen.getByLabelText(/^Valor d/));
       await userEvent.keyboard("90");
-      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      await save();
 
       expect(await sent("POST")).toMatchObject({ repeat_months: 3, repeat_every: "month", card_id: PORTO.id });
+      expect(await screen.findByText("3 lançamentos criados")).toBeInTheDocument();
     });
 
-    it("sends Sempre on a card spend as an open series on the card", async () => {
+    it("sends Sempre on a card spend as an open series on the card, and says Lançado", async () => {
       const { sent } = setup({}, withCard);
 
-      await userEvent.selectOptions(await cardField(), "Porto");
+      await userEvent.click(await chipNamed("Porto"));
       await userEvent.click(screen.getByRole("switch", { name: "Recorrente" }));
       expect(screen.getByRole("radio", { name: "Sempre" })).toBeChecked();
       await userEvent.click(screen.getByLabelText(/^Valor d/));
       await userEvent.keyboard("2190");
-      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      await save();
 
       const body = await sent("POST");
       expect(body).toMatchObject({ amount: "21.90", open_ended: true, repeat_every: "month", card_id: PORTO.id });
       expect(body).not.toHaveProperty("repeat_months");
+      expect(await screen.findByText("Lançado")).toBeInTheDocument();
     });
 
-    it("preselects the card when editing and Nenhum takes it off", async () => {
+    it("preselects the card when editing and Saldo takes it off", async () => {
       const { sent } = setup({ transaction: { ...MERCADO_ROW, card_id: PORTO.id } }, withCard);
 
-      const field = await cardField();
-      await waitFor(() => expect(field).toHaveValue(PORTO.id));
-      await userEvent.selectOptions(field, "Nenhum");
-      await userEvent.click(screen.getByRole("button", { name: "Salvar Lançamento" }));
+      expect(await chipNamed("Porto")).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(await chipNamed("Saldo"));
+      await save();
 
       expect(await sent("PATCH")).toMatchObject({ card_id: null });
+      expect(await screen.findByText("Lançamento atualizado")).toBeInTheDocument();
+    });
+
+    it("keeps and shows an archived card when editing, even after Saldo is tried", async () => {
+      const { sent } = setup({ transaction: { ...MERCADO_ROW, card_id: PORTO.id }, billSheet }, NO_CARD);
+
+      const archived = await chipNamed("Cartão");
+      expect(archived).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("button", { name: LINK })).not.toBeInTheDocument();
+      await userEvent.click(await chipNamed("Saldo"));
+      await userEvent.click(archived);
+      await save();
+
+      expect(await sent("PATCH")).not.toHaveProperty("card_id");
+    });
+
+    it("says which fatura the purchase joined, with the total read after the save", async () => {
+      const route = `GET /api/months/2026-12/faturas/${PORTO.id}`;
+      const { client, requests } = setup({}, { ...withCard, [route]: fatura("240.00") });
+      client.setQueryData(["month", "2026-12", "fatura", PORTO.id], { month: "2026-12", total: "220.00" });
+
+      await spendOn("Porto");
+
+      expect(
+        await screen.findByText("Anotado no Porto. Fatura de dezembro: R$ 240,00. Sai do saldo dia 10/12."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Lançado")).not.toBeInTheDocument();
+      const order = requests.map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+      expect(order.indexOf(route)).toBeGreaterThan(order.indexOf("POST /api/transactions"));
+    });
+
+    it("leaves the total out when the fatura fails", async () => {
+      setup({}, withCard);
+
+      await spendOn("Porto");
+
+      expect(await screen.findByText("Anotado no Porto. Sai do saldo dia 10/12.")).toBeInTheDocument();
+      expect(screen.queryByText("Não foi possível salvar o lançamento.")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["the day before closing", "2026-12-02", 3, 10, "2026-12", "dezembro", "10/12"],
+      ["on the closing day, into the next year", "2026-12-03", 3, 10, "2027-01", "janeiro", "10/01"],
+      ["closing on the 31st, on a short month's last day", "2026-11-30", 31, 10, "2027-01", "janeiro", "10/01"],
+      ["due before it closes", "2026-11-05", 25, 5, "2026-12", "dezembro", "05/12"],
+    ])("names the fatura of a purchase %s", async (_case, today, closing_day, due_day, month, name, day) => {
+      vi.setSystemTime(new Date(`${today}T12:00:00`));
+      setup(
+        {},
+        {
+          "GET /api/bills": { status: 200, body: [{ ...PORTO, closing_day, due_day }] },
+          [`GET /api/months/${month}/faturas/${PORTO.id}`]: fatura("20.00"),
+        },
+      );
+
+      await spendOn("Porto");
+
+      expect(
+        await screen.findByText(`Anotado no Porto. Fatura de ${name}: R$ 20,00. Sai do saldo dia ${day}.`),
+      ).toBeInTheDocument();
     });
   });
 

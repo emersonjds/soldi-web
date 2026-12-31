@@ -591,3 +591,11 @@ A payment settles one month of a bill (the paid month) and moves money on its da
 Trade-offs: a bill paid in the next month counts in that month's Gastos, not the bill's; the current month also lists earlier months scheduled for later; once two payments of one bill share a calendar month, the old index cannot come back.
 
 Rejected: a NOT NULL column filled by a trigger (it cannot tell an old client's date edit from a request to keep the month); a stored "scheduled" state (the date already says it); a new endpoint for the owed months (the month view answers it). Detail: `soldi-api/docs/specs/cards/SOL-290.md`.
+
+## D70 — Deleting is deleting (2026-12-31, owner, SOL-294; amends D55 and D36)
+
+Excluir on a conta payment, alone or by period, skips that month instead of owing it again; the month's own amount and the other months stay. Não paguei still owes it. A fatura payment is not skipped, because its purchases still exist. The deleted last member of an open series leaves a gap and the series goes on, which removes D36's trade-off except when no next member fits (SOL-299). Detail: `soldi-api/docs/specs/cards/SOL-294.md`.
+
+## D71 — Cards get a page and a one-tap choice; the fatura rule stays (2026-12-31, owner request, panel, SOL-296; amends D25 and D37)
+
+The accumulation already worked (D28), but the person had to change a select from `Nenhum`, and the web had no place to see cards. A Gasto do dia now asks `Pagar com`: `Saldo` or a card, as in the app; saving says which fatura the purchase joined; `/cartoes` shows what each fatura has gathered. The last card is not remembered. Still no limit: Soldi reads no bank feed, so "available" is wrong once a purchase is not typed. Detail: `docs/specs/cards/SOL-296.md`.

@@ -2,7 +2,7 @@
 
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
   CalendarDays,
@@ -10,7 +10,6 @@ import {
   CircleCheck,
   CircleStop,
   CircleX,
-  CreditCard,
   InfinityIcon,
   Layers,
   Lightbulb,
@@ -28,18 +27,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { dueDateIn, monthsBetween } from "@/entities/bill/bill-plan";
-import {
-  type Bill,
-  type BillPrefill,
-  billsQuery,
-  useBills,
-  useCards,
-  useCreateBill,
-} from "@/entities/bill/bill-queries";
+import { type Bill, type BillPrefill, billsQuery, useBills, useCreateBill } from "@/entities/bill/bill-queries";
+import { faturaDue } from "@/entities/bill/fatura-due";
+import { faturaQuery } from "@/entities/bill/fatura-query";
 import {
   askMonth,
   MonthQuestion,
@@ -73,6 +66,7 @@ import {
   isoWeekStart,
   lastDay,
   monthAbbrev,
+  nearDay,
   nearMonth,
   slashDate,
   todayISO,
@@ -86,6 +80,8 @@ import { BrandButton } from "@/shared/ui/brand-button";
 import { DateChips } from "@/shared/ui/date-chips";
 import { HeroAmount } from "@/shared/ui/hero-amount";
 import { ResponsiveSheet, ResponsiveSheetFooter } from "@/shared/ui/responsive-sheet";
+
+import { PayWith } from "./pay-with";
 
 type Kind = Schemas["CategoryKind"];
 
@@ -137,7 +133,7 @@ type Draft = {
   kind: Kind;
   amount: string;
   category?: Schemas["Category"];
-  /** `""`: Nenhum. */
+  /** `""`: Saldo. */
   cardId: string;
   date: string;
   note: string;
@@ -280,6 +276,7 @@ const TransactionForm = ({
   onParcelada,
   onConvert,
   onEditBill,
+  onNewCard,
   onDiscard,
   onDelete,
   onOpenEnded,
@@ -304,6 +301,8 @@ const TransactionForm = ({
   onConvert?: (source: Source, parcelado: boolean) => void;
   /** Absent: a payment offers no Editar conta. */
   onEditBill?: (bill: Bill) => void;
+  /** Opens the new-card sheet, which calls `onCreated` with the card. Absent: no link to it. */
+  onNewCard?: (onCreated: (card: Bill) => void) => void;
   /** Excluir lançamento or Excluir da Série...; absent, not offered. */
   onDelete?: () => void;
   /** Parar recorrência (`false`) or Tornar sem fim (`true`) on a series member. */
@@ -320,7 +319,6 @@ const TransactionForm = ({
   const savings = useCategories("bill");
   const settings = useSettings();
   const paid = usePaidMonth(transaction, draft.date);
-  const cards = useCards().data ?? [];
   const [lastUsed] = useState(() =>
     transaction ? undefined : Object.fromEntries(KINDS.map(({ value }) => [value, storedCategory(value)])),
   );
@@ -506,27 +504,13 @@ const TransactionForm = ({
       error={submitted && !category ? `Escolha ${deposit ? "um cofrinho ou categoria" : "uma categoria"}` : undefined}
     />
   );
-  // D25: no card, no field.
-  const cardField = draft.kind === "daily" && cards.length > 0 && (
-    <Field className="gap-1.5">
-      <FieldLabel htmlFor="transaction-card" className="flex items-center gap-2">
-        <CreditCard aria-hidden className="text-muted-foreground size-4" />
-        Cartão
-      </FieldLabel>
-      <NativeSelect
-        id="transaction-card"
-        value={draft.cardId}
-        onChange={(event) => set({ cardId: event.target.value })}
-        className="w-full [&>select]:h-12 [&>select]:rounded-xl [&>select]:pl-3 [&>select]:text-base"
-      >
-        <NativeSelectOption value="">Nenhum</NativeSelectOption>
-        {cards.map(({ id, name }) => (
-          <NativeSelectOption key={id} value={id}>
-            {name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </Field>
+  const cardField = draft.kind === "daily" && (
+    <PayWith
+      value={draft.cardId}
+      stored={transaction?.card_id}
+      onChange={(id) => set({ cardId: id })}
+      onNewCard={onNewCard && (() => onNewCard(({ id }) => set({ cardId: id })))}
+    />
   );
   const dateField = (
     <div className="flex flex-col gap-2">
@@ -936,7 +920,7 @@ type TransactionSheetProps = {
   hint?: string;
   /** Excluir lançamento / Excluir da Série... closes the sheet and calls it; absent, not offered. */
   onDelete?: () => void;
-  /** The bill sheet that Transformar em conta opens; absent, it is not offered. */
+  /** The bill sheet that Transformar em conta and, with `card`, Cadastrar cartão open; absent, neither is offered. */
   billSheet?: (props: {
     bill?: Bill;
     prefill?: BillPrefill;
@@ -944,6 +928,8 @@ type TransactionSheetProps = {
     hint?: (parcelado: boolean) => string;
     onOpenChange: (open: boolean) => void;
     onCreate?: (bill: BillPrefill) => void;
+    card?: boolean;
+    onCardCreated?: (card: Bill) => void;
   }) => ReactNode;
   onCloseAutoFocus?: (event: Event) => void;
 };
@@ -962,6 +948,7 @@ export const TransactionSheet = ({
   onDelete,
   onCloseAutoFocus,
 }: TransactionSheetProps) => {
+  const client = useQueryClient();
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const createBill = useCreateBill();
@@ -970,6 +957,7 @@ export const TransactionSheet = ({
   const currency = useCurrency();
   const [converting, setConverting] = useState<{ source: Source; parcelado: boolean }>();
   const [editingBill, setEditingBill] = useState<Bill>();
+  const [newCard, setNewCard] = useState<{ onCreated: (card: Bill) => void }>();
   const failed = () => toast.error("Não foi possível salvar o lançamento.");
   let title = cofrinho ? `Guardar em ${cofrinho}` : "Lançar";
   if (transaction) title = transaction.series ? "Editar Lançamento Recorrente" : "Editar lançamento";
@@ -993,6 +981,16 @@ export const TransactionSheet = ({
       },
     );
 
+  const savedOnCard = async (date: string, card: Bill, closingDay: number) => {
+    const due = faturaDue(date, closingDay, card.due_day);
+    const today = todayISO();
+    const total = await client.fetchQuery({ ...faturaQuery(due.slice(0, 7), card.id), retry: false }).then(
+      (fatura) => ` Fatura de ${nearMonth(due, today)}: ${formatMoney(fatura.total, currency)}.`,
+      () => "",
+    );
+    toast.success(`Anotado no ${card.name}.${total} Sai do saldo dia ${nearDay(due, today)}.`);
+  };
+
   const save = (
     fields: Fields,
     scope?: Scope,
@@ -1013,6 +1011,9 @@ export const TransactionSheet = ({
           if (!cofrinho) rememberCategory(fields);
           const single = !fields.installments && !fields.repeat_months;
           if (single && cofrinhoMonth && isLikelyDuplicate(cofrinhoMonth, created)) return savedAgain(created);
+          const card = client.getQueryData(billsQuery().queryKey)?.find(({ id }) => id === fields.card_id);
+          if (single && !fields.open_ended && card?.closing_day != null)
+            return void savedOnCard(fields.date, card, card.closing_day);
           done("Lançado");
         },
         onError: failed,
@@ -1160,6 +1161,7 @@ export const TransactionSheet = ({
         onParcelada={(fields, bill) => void convert(fields, bill)}
         onConvert={billSheet && ((source, parcelado) => setConverting({ source, parcelado }))}
         onEditBill={billSheet && setEditingBill}
+        onNewCard={billSheet && ((onCreated) => setNewCard({ onCreated }))}
         onDiscard={() => onOpenChange(false)}
         onOpenEnded={
           transaction?.series && (transaction.series.open_ended || transaction.kind !== "bill")
@@ -1186,6 +1188,12 @@ export const TransactionSheet = ({
           onCreate: (bill) => void convert(converting.source, bill),
         })}
       {editingBill && billSheet?.({ bill: editingBill, onOpenChange: (open) => open || setEditingBill(undefined) })}
+      {newCard &&
+        billSheet?.({
+          card: true,
+          onCardCreated: newCard.onCreated,
+          onOpenChange: (open) => open || setNewCard(undefined),
+        })}
     </ResponsiveSheet>
   );
 };
