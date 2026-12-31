@@ -124,6 +124,20 @@ describe("useEntryActions", () => {
     expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
   });
 
+  it("makes no loose entry when a payment is deleted and undone with the contas out of reach (SOL-300)", async () => {
+    const payment: Transaction = { ...TRANSACTIONS[1], recurring_bill_id: BILL_ALUGUEL.id, bill_month: "2026-11-01" };
+    const requests = await openEntry(payment, undefined, {
+      "GET /api/bills": { status: 500, body: { title: "Erro", status: 500, errors: [] } },
+      [`POST /api/bills/${BILL_ALUGUEL.id}/pay`]: { status: 201, body: payment },
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Excluir lançamento" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer" }));
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(new URL(sent(requests, "POST")[0].url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+  });
+
   it("keeps Excluir lançamento on a fatura's payment (SOL-300)", async () => {
     const card = { ...BILL_ALUGUEL, name: "Porto", amount: null, closing_day: 3 };
     await openEntry({ ...TRANSACTIONS[1], recurring_bill_id: card.id, bill_month: "2026-11-01" }, undefined, {

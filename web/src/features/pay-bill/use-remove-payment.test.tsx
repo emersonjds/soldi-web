@@ -121,11 +121,26 @@ describe("useRemovePayment (SOL-300)", () => {
       },
     ],
   ])("leaves %s to its own path", async (_name, payment) => {
-    const requests = show(payment);
+    show(payment);
 
-    await waitFor(() => expect(sent(requests, "GET")).toHaveLength(1));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByText("sem conta")).toBeInTheDocument();
+    expect(await screen.findByText("sem conta")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["have not loaded", undefined],
+    ["failed to load", FAILED],
+  ])("still links the payment on Desfazer when the contas %s", async (_name, failure) => {
+    const requests = show(PAYMENT, failure && { "GET /api/bills": failure });
+    if (failure) await waitFor(() => expect(sent(requests, "GET")).toHaveLength(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir lançamento" }));
+    expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
+    await undo();
+
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    const [paid] = sent(requests, "POST");
+    expect(new URL(paid.url).pathname).toBe(`/api/bills/${BILL_ALUGUEL.id}/pay`);
+    expect(new URL(paid.url).searchParams.get("month")).toBe("2026-11");
   });
 
   it("keeps a fatura's words and links its payment again", async () => {
