@@ -296,6 +296,23 @@ describe("TransactionSheet", () => {
     expect(await sent("POST")).toMatchObject({ amount: "200.00", kind: "bill", category_id: RESERVA.id });
   });
 
+  it("names the amount of money taken back from a cofrinho, never an entrada (SOL-286)", async () => {
+    setup({
+      transaction: {
+        id: "t1000000-0000-4000-8000-0000000000e2",
+        date: "2026-11-05",
+        amount: "50.00",
+        kind: "income",
+        category: VIAGEM,
+        cofrinho_id: VIAGEM.id,
+        note: null,
+      },
+    });
+
+    expect(await screen.findByLabelText("Valor resgatado")).toHaveValue("50,00");
+    expect(screen.queryByLabelText("Valor da entrada")).not.toBeInTheDocument();
+  });
+
   describe("editing a cofrinho deposit (SOL-287)", () => {
     const DEPOSIT: Schemas["Transaction"] = {
       id: "t1000000-0000-4000-8000-0000000000e1",
@@ -313,6 +330,12 @@ describe("TransactionSheet", () => {
           [`PATCH /api/transactions/${DEPOSIT.id}`]: { status: 200, body: DEPOSIT },
         },
       );
+
+    it("names the amount as money put away", async () => {
+      edit();
+
+      expect(await screen.findByLabelText("Valor guardado")).toHaveValue("50,00");
+    });
 
     it("moves it to another cofrinho through chips labelled Cofrinho", async () => {
       const { sent } = edit();
