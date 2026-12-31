@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useCards } from "@/entities/bill/bill-queries";
 import { useWithdraw } from "@/entities/cofrinho/cofrinho-queries";
 import { ScopeRadio } from "@/entities/transaction/scope-radio";
 import { SeriesAllDialog } from "@/entities/transaction/series-all-dialog";
@@ -16,6 +17,7 @@ import {
   useDeleteTransaction,
 } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
+import { useFaturaChange } from "@/features/add-transaction/use-fatura-change";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { useRemovePayment } from "@/features/pay-bill/use-remove-payment";
 import { problemMessage } from "@/shared/api/client";
@@ -40,6 +42,8 @@ export const useEntryActions = (
   const create = useCreateTransaction();
   const withdraw = useWithdraw();
   const remove = useDeleteTransaction();
+  const fatura = useFaturaChange();
+  const cards = useCards({ includeInactive: true });
   const transaction = selected?.transaction;
   const payment = useRemovePayment(transaction);
 
@@ -50,11 +54,11 @@ export const useEntryActions = (
     setEditing(true);
   };
 
-  const recreate = ({ date, amount, kind, category, cofrinho_id: categoryId, note = null }: Transaction) => {
+  const recreate = ({ date, amount, kind, category, cofrinho_id: categoryId, card_id, note = null }: Transaction) => {
     const outcome = { onError: () => toast.error("Não foi possível desfazer. Lance de novo.") };
     // The API takes a resgate only through its cofrinho.
     if (categoryId) return withdraw.mutate({ categoryId, date, amount, note }, outcome);
-    create.mutate({ date, amount, kind, category_id: category.id, note, category }, outcome);
+    create.mutate({ date, amount, kind, category_id: category.id, card_id, note, category }, outcome);
   };
 
   // Desfazer would re-create a member outside its series.
@@ -63,9 +67,14 @@ export const useEntryActions = (
     remove.mutate(
       { id: transaction.id, scope: transaction.series ? scope : undefined },
       {
-        onSuccess: () => {
-          if (transaction.series) return toast(scope === "this" ? "Lançamento excluído" : "Série excluída");
-          toast("Lançamento excluído", {
+        onSuccess: async () => {
+          if (transaction.series && scope !== "this") return toast("Série excluída");
+          const [message = "Lançamento excluído"] = await fatura.changed(transaction);
+          // The API takes no new entry on an archived card, and never lists one.
+          const archivedCard =
+            transaction.card_id && cards.data && !cards.data.some(({ id }) => id === transaction.card_id);
+          if (transaction.series || archivedCard) return toast(message);
+          toast(message, {
             duration: 5000,
             action: {
               label: "Desfazer",

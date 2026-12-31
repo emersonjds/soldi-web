@@ -62,7 +62,6 @@ const PROBLEMS: [slug: string, message: string][] = [
   ["category-has-entries", "Essa categoria já tem lançamentos. Crie um cofrinho novo em Economia."],
   ["insufficient-cofrinho", "Esse cofrinho ficaria negativo. Exclua ou diminua o resgate antes."],
   ["future-resgate", "O resgate não pode ter data futura."],
-  ["fatura-paid", "Essa fatura já foi paga."],
   ["series-shared-month", "Esta série tem dois lançamentos no mesmo mês. Exclua um deles e tente de novo."],
   ["quota", "Sua conta chegou ao limite de 50.000 lançamentos."],
   ["bill-limit", "Você chegou ao limite de 300 contas e cartões, contando os excluídos. Edite um que já existe."],

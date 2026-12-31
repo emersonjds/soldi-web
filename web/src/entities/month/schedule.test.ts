@@ -46,7 +46,7 @@ describe("dueDays", () => {
     expect(
       dueDays([
         bill("Aluguel", "2026-11-10"),
-        bill("Luz", "2026-11-02", { overdue: true }),
+        bill("Luz", "2026-11-02"),
         bill("Água", "2026-11-10", { paid: true }),
         bill("Internet", "2026-11-10"),
         bill("Gás", "2026-11-15", { paid: true }),
@@ -59,15 +59,12 @@ describe("dueDays", () => {
   });
 
   it("keeps a bill carried from October on its own October day, first (D17)", () => {
-    expect(
-      dueDays([
-        bill("Aluguel", "2026-11-10"),
-        bill("Aluguel", "2026-10-10", { overdue: true, lands_on: "2026-11-05" }),
-      ]),
-    ).toEqual([
-      { date: "2026-10-10", unpaid: 1 },
-      { date: "2026-11-10", unpaid: 1 },
-    ]);
+    expect(dueDays([bill("Aluguel", "2026-11-10"), bill("Aluguel", "2026-10-10", { lands_on: "2026-11-05" })])).toEqual(
+      [
+        { date: "2026-10-10", unpaid: 1 },
+        { date: "2026-11-10", unpaid: 1 },
+      ],
+    );
   });
 
   it("has no day without bills", () => {
@@ -82,7 +79,7 @@ describe("nextDue", () => {
     expect(
       nextDue(
         [
-          bill("Luz", "2026-11-02", { overdue: true }),
+          bill("Luz", "2026-11-02"),
           bill("Aluguel", "2026-11-20"),
           bill("Água", "2026-11-08", { paid: true }),
           bill("Internet", "2026-11-12"),
@@ -96,16 +93,14 @@ describe("nextDue", () => {
     expect(nextDue([bill("Aluguel", "2026-11-20"), bill("Luz", today)], today)?.name).toBe("Luz");
   });
 
-  it("is nothing when the rest is paid or overdue", () => {
-    expect(
-      nextDue([bill("Luz", "2026-11-02", { overdue: true }), bill("Água", "2026-11-08", { paid: true })], today),
-    ).toBeUndefined();
+  it("is nothing when the rest is paid or its day passed", () => {
+    expect(nextDue([bill("Luz", "2026-11-02"), bill("Água", "2026-11-08", { paid: true })], today)).toBeUndefined();
   });
 
   it("is the month's first bill in a future month, and nothing in a past one", () => {
     const december = [bill("Aluguel", "2026-12-10"), bill("Luz", "2026-12-02")];
     expect(nextDue(december, today)?.name).toBe("Luz");
-    expect(nextDue([bill("Luz", "2026-10-02", { overdue: true })], today)).toBeUndefined();
+    expect(nextDue([bill("Luz", "2026-10-02")], today)).toBeUndefined();
   });
 });
 

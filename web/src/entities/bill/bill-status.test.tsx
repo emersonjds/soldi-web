@@ -6,22 +6,22 @@ import { BILLS_OF_MONTH } from "@/test/stub-api";
 
 import { BillStatus } from "./bill-status";
 
-const [POWER, RENT] = BILLS_OF_MONTH;
+const [, RENT] = BILLS_OF_MONTH;
 
-const status = (bill = RENT, busy = false, scheduledFor?: string) => {
+const status = (bill = RENT, busy = false, scheduledFor?: string, undoable = true) => {
   const onPay = vi.fn();
   const onUnpay = vi.fn();
-  render(
+  const { container } = render(
     <BillStatus
       bill={bill}
       label={bill.name}
       onPay={onPay}
-      onUnpay={onUnpay}
+      onUnpay={undoable ? onUnpay : undefined}
       busy={busy}
       scheduledFor={scheduledFor}
     />,
   );
-  return { onPay, onUnpay };
+  return { container, onPay, onUnpay };
 };
 
 describe("BillStatus", () => {
@@ -38,7 +38,7 @@ describe("BillStatus", () => {
   it("shows a Pago badge on desktop and a pressed ✓ Pago toggle on mobile that undoes", async () => {
     const { onUnpay } = status({ ...RENT, paid: true });
     expect(screen.getByText("Pago", { exact: true })).toHaveClass("hidden", "lg:inline-flex", "bg-income-soft");
-    const toggle = screen.getByRole("button", { name: "Pago, Aluguel Residencial: não paguei" });
+    const toggle = screen.getByRole("button", { name: "Pago, Aluguel Residencial: desmarcar" });
     expect(toggle).toHaveTextContent("✓ Pago");
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(toggle).toHaveClass("lg:hidden", "min-h-11");
@@ -46,19 +46,10 @@ describe("BillStatus", () => {
     expect(onUnpay).toHaveBeenCalledOnce();
   });
 
-  it("keeps a paid variable bill's and a fatura's toggle named Pago, with no não paguei (SOL-186)", () => {
-    status({ ...RENT, paid: true, variable: true });
-    expect(screen.getByRole("button", { name: "Pago, Aluguel Residencial" })).toHaveTextContent("✓ Pago");
-  });
-
-  it("shows a red Vencido badge on desktop and a Vencido button that pays on mobile", async () => {
-    const { onPay } = status(POWER);
-    expect(screen.getByText("Vencido", { selector: "span.hidden" })).toHaveClass("lg:inline-flex", "bg-expense");
-    const button = screen.getByRole("button", { name: "Pagar Luz (Enel), vencida" });
-    expect(button).toHaveTextContent("Vencido");
-    expect(button).toHaveClass("lg:hidden");
-    await userEvent.click(button);
-    expect(onPay).toHaveBeenCalledOnce();
+  it("reads ✓ Pago with no button once the payment can no longer be undone", () => {
+    const { container } = status({ ...RENT, paid: true }, false, undefined, false);
+    expect(container).toHaveTextContent("✓ Pago");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("disables every control while a payment is on its way", () => {

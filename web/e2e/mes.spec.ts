@@ -74,11 +74,11 @@ test("a bill from onboarding shows under Contas a pagar, pays from the round che
   await expect(chip).toHaveAttribute("aria-checked", "false");
 
   await bill.getByRole("button", { name: "Marcar Aluguel como paga" }).click();
-  await expect(bill.getByRole("button", { name: "Não paguei Aluguel" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bill.getByRole("button", { name: "Desmarcar Aluguel" })).toHaveAttribute("aria-pressed", "true");
   await expect(bills).toContainText("1 de 1 paga");
   await expect(hero).toContainText("R$ 700,00");
 
-  await bill.getByRole("button", { name: "Não paguei Aluguel" }).click();
+  await bill.getByRole("button", { name: "Desmarcar Aluguel" }).click();
   await expect(page.getByText("Pagamento desfeito")).toBeVisible();
   await expect(hero).toContainText("R$ 1.000,00");
 
@@ -87,7 +87,7 @@ test("a bill from onboarding shows under Contas a pagar, pays from the round che
   await sheet.getByLabel(/^Valor de /).fill("350,00");
   await sheet.getByRole("button", { name: "Pagar", exact: true }).click();
 
-  await expect(bill.getByRole("button", { name: "Não paguei Aluguel" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bill.getByRole("button", { name: "Desmarcar Aluguel" })).toHaveAttribute("aria-pressed", "true");
   await expect(hero).toContainText(/Projetado no fim do mês\s*R\$\s650,00/);
 });
 
@@ -441,6 +441,7 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
     await page.request.get("/api/categories")
   ).json();
   const category = categories.find((each) => each.kind === "bill" && !each.is_savings);
+  const ids: string[] = [];
   const inElevenMonths = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) + 10, 1));
   for (const data of [
     {
@@ -455,34 +456,40 @@ test("Contas a pagar groups the month by kind with the paid count, pays and undo
       data: { ...data, due_day: Number(today.slice(8)), category_id: category?.id },
     });
     expect(created.ok()).toBe(true);
+    ids.push((await created.json()).id);
   }
+  // Next month both are ahead of their day (SOL-295): the parcela is paid early, Luz still comes.
+  const nextMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1))
+    .toISOString()
+    .slice(0, 7);
+  const early = await page.request.post(`/api/bills/${ids[0]}/pay?month=${nextMonth}`, { data: { date: today } });
+  expect(early.ok()).toBe(true);
 
-  await page.goto("/mes");
+  await page.goto(`/mes?m=${nextMonth}`);
   const bills = page.getByRole("region", { name: "Contas a pagar" });
   const title = bills.getByRole("heading", { level: 2 });
   const fixed = bills.getByRole("button", { name: /^Valor fixo/ });
-  // D55: the fixed parcela due today is already paid.
   await expect(title).toContainText("1 de 2 pagas");
   await expect(fixed).toHaveAttribute("aria-expanded", "true");
   await expect(fixed).toContainText("1 de 1 paga");
   await expect(bills.getByRole("button", { name: /^Valor variável/ })).toContainText(/falta ≈ R\$\s180,00/);
   await expect(bills.getByRole("link", { name: "Gerenciar contas fixas" })).toHaveAttribute("href", "/ajustes/contas");
   await expect(bills.getByRole("listitem", { name: "Internet da casa de praia em Ubatuba SP" })).toContainText(
-    /Parcela 1\/12 · termina em [a-z]{3}\/\d{2}/,
+    /Parcela 2\/12 · termina em [a-z]{3}\/\d{2}/,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectNoClipped(page);
 
   const internet = bills.getByRole("listitem", { name: "Internet da casa de praia em Ubatuba SP" });
-  await internet.getByRole("button", { name: "Pago, Internet da casa de praia em Ubatuba SP: não paguei" }).click();
+  await internet.getByRole("button", { name: "Pago, Internet da casa de praia em Ubatuba SP: desmarcar" }).click();
   await expect(page.getByText("Pagamento desfeito")).toBeVisible();
   await expect(title).toContainText("0 de 2 pagas");
   await expect(fixed).toContainText(/0 de 1 paga · falta R\$\s99\.999,99/);
-  await internet.getByRole("button", { name: "Pagar Internet da casa de praia em Ubatuba SP" }).click();
+  await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(fixed).toContainText("1 de 1 paga");
   await expect(fixed).toHaveAttribute("aria-expanded", "true");
   await expect(title).toContainText("1 de 2 pagas");
-  await internet.getByRole("button", { name: "Pago, Internet da casa de praia em Ubatuba SP: não paguei" }).click();
+  await internet.getByRole("button", { name: "Pago, Internet da casa de praia em Ubatuba SP: desmarcar" }).click();
   await expect(page.getByText("Pagamento desfeito").first()).toBeVisible();
   await expect(title).toContainText("0 de 2 pagas");
 
@@ -559,19 +566,16 @@ test("Lançamentos shows the whole month and splits Contas fixas from Valor vari
     });
     expect(created.ok()).toBe(true);
   }
-  const ids: Record<string, string> = {};
   for (const data of [
     { name: "Internet da casa de praia em Ubatuba SP", amount: "99999.99" },
-    { name: "Luz", amount: "180.00", variable: true },
+    { name: "Luz", amount: "175.40", variable: true },
     { name: "Gás", amount: "90.00", variable: true },
   ]) {
     const created = await api.post("/api/bills", {
       data: { ...data, due_day: Number(today.slice(8)), category_id: bill?.id },
     });
     expect(created.ok()).toBe(true);
-    ids[data.name] = (await created.json()).id;
   }
-  expect((await api.post(`/api/bills/${ids.Luz}/pay`, { data: { date: today, amount: "175.40" } })).ok()).toBe(true);
 
   await page.goto("/mes");
   const ledger = page.getByRole("region", { name: "Lançamentos" });
@@ -580,18 +584,18 @@ test("Lançamentos shows the whole month and splits Contas fixas from Valor vari
   const header = ledger.locator(`#dia-${today}`).getByRole("heading", { level: 3 });
   const projection = await header.textContent();
 
-  // D55: the fixed Internet due today is already paid, an entry like Luz's.
+  // SOL-295: all three are due today, so each is already an entry.
   const internet = ledger.getByRole("button", { name: /R\$\s99\.999,99/ });
   await ledger.getByRole("radio", { name: "Contas fixas" }).click();
   await expect(internet).toBeVisible();
-  await expect(ledger.getByRole("listitem", { name: "Gás" })).toHaveCount(0);
+  await expect(ledger.getByRole("button", { name: /R\$\s90,00/ })).toHaveCount(0);
   await expect(ledger.getByRole("button", { name: /R\$\s175,40/ })).toHaveCount(0);
   await expect(ledger.getByRole("button", { name: /Feira/ })).toHaveCount(0);
   await expect(header).toHaveText(projection ?? "");
   await expectNoClipped(page);
 
   await ledger.getByRole("radio", { name: "Valor variável" }).click();
-  await expect(ledger.getByRole("listitem", { name: "Gás" })).toBeVisible();
+  await expect(ledger.getByRole("button", { name: /R\$\s90,00/ })).toBeVisible();
   await expect(ledger.getByRole("button", { name: /R\$\s175,40/ })).toBeVisible();
   await expect(internet).toHaveCount(0);
   await expect(header).toHaveText(projection ?? "");

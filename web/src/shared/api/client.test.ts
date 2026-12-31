@@ -78,9 +78,6 @@ describe("api results", () => {
     expect(problemMessage(new ApiError(422, "Locked.", [], "urn:soldi:error:kind-locked"))).toBe(
       "O tipo dessa categoria não pode mudar.",
     );
-    expect(problemMessage(new ApiError(422, "Paid.", [], "urn:soldi:error:fatura-paid"))).toBe(
-      "Essa fatura já foi paga.",
-    );
     expect(problemMessage(new ApiError(422, "Shared.", [], "urn:soldi:error:series-shared-month"))).toBe(
       "Esta série tem dois lançamentos no mesmo mês. Exclua um deles e tente de novo.",
     );

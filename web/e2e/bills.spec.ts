@@ -35,11 +35,19 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
     data: { date: today, amount: "64482.80", kind: "income", category_id: salary?.id },
   });
   expect(income.ok()).toBe(true);
-  // A variable Aluguel stays due Hoje: D55 pays a fixed one on its due day.
+  // Every conta settles on its day (SOL-295), so the next one is due tomorrow; on the month's last day none is left.
+  const tomorrow = new Date(
+    Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8)) + 1),
+  )
+    .toISOString()
+    .slice(0, 10);
+  const [nextWhen, nextName] = tomorrow.startsWith(today.slice(0, 7))
+    ? ["Amanhã", "Aluguel Residencial"]
+    : ["Nada a vencer este mês", "Nada a vencer este mês"];
   for (const [name, amount, day, variable] of [
-    ["Aluguel Residencial", "12345.67", Number(today.slice(8)), true],
+    ["Aluguel Residencial", "12345.67", Number(tomorrow.slice(8)), true],
     ["Condomínio", "23456.78", 1, false],
-    ["Academia", "10987.65", 28, false],
+    ["Academia", "10987.65", 1, false],
   ] as const) {
     const created = await page.request.post("/api/bills", {
       data: { name, amount, due_day: day, variable, category_id: bill?.id },
@@ -55,7 +63,7 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
   await expect(total).toContainText("R$ 46.790,10");
   await expect(total).toContainText("3 contas");
   await expect(total).toContainText("Compromete 73% da renda líquida");
-  await expect(next).toContainText("Hoje");
+  await expect(next).toContainText(nextWhen);
 
   // Desfazer must not reach the server: a resume would move active_since (D17).
   const patches: string[] = [];
@@ -69,7 +77,7 @@ test("Contas fixas sums the active bills against the month's income, pauses one 
   await page.reload();
   await expect(page.getByRole("switch", { name: "Ativa: Aluguel Residencial" })).toBeChecked();
   await expect(total).toContainText("3 contas");
-  await expect(next).toContainText("Aluguel Residencial");
+  await expect(next).toContainText(nextName);
   expect(patches).toEqual([]);
 
   await page.getByRole("switch", { name: "Ativa: Academia" }).click();
@@ -225,13 +233,16 @@ test("a parcelada becomes a conta fixa from its payment's Editar conta (SOL-161)
   await expectNoClipped(page);
 });
 
-test("a conta fixa pays itself on its due day; Não paguei opens it again and Desfazer pays it back (SOL-186)", async ({
+test("a conta fixa, variable or not, settles by itself on its due day; one paid ahead of it can be undone and paid back (SOL-186, SOL-295)", async ({
   page,
   request,
 }) => {
   await requireServer(request);
   test.setTimeout(90_000);
   const today = serverToday();
+  const nextMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1))
+    .toISOString()
+    .slice(0, 7);
   const api = page.request;
   await api.post("/api/auth/sign-up", {
     data: { email: `e2e-auto-paid-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
@@ -245,8 +256,7 @@ test("a conta fixa pays itself on its due day; Não paguei opens it again and De
   for (const data of [
     { name: "Aluguel", amount: "1500.00", due_day: Number(today.slice(8)) },
     { name: "Luz", amount: "180.00", due_day: Number(today.slice(8)), variable: true },
-    // Any day but today's, so D55 leaves it unpaid.
-    { name: "Internet", amount: "99.90", due_day: (Number(today.slice(8)) % 28) + 1 },
+    { name: "Internet", amount: "99.90", due_day: 10 },
   ]) {
     expect((await api.post("/api/bills", { data: { ...data, category_id: category?.id } })).ok()).toBe(true);
   }
@@ -255,24 +265,31 @@ test("a conta fixa pays itself on its due day; Não paguei opens it again and De
   await page.goto("/mes");
   await page.reload();
   const bills = page.getByRole("region", { name: "Contas a pagar" });
-  const rent = bills.getByRole("listitem", { name: "Aluguel" });
-  await expect(rent.getByRole("button", { name: "Pago, Aluguel: não paguei" })).toHaveText("✓ Pago");
-  await expect(bills.getByRole("listitem", { name: "Luz" }).getByRole("button", { name: "Pagar Luz" })).toBeVisible();
-  await expect(
-    bills.getByRole("listitem", { name: "Internet" }).getByRole("button", { name: "Pagar Internet" }),
-  ).toBeVisible();
   for (const width of [375, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    for (const name of ["Aluguel", "Luz"]) {
+      const settled = bills.getByRole("listitem", { name });
+      await expect(settled).toContainText(`Pago dia ${Number(today.slice(8))}`);
+      await expect(settled.getByRole("button", { name: /^(Pagar|Marcar|Desmarcar|Pago,)/ })).toHaveCount(0);
+    }
     await expectNoClipped(page);
   }
 
-  const check = rent.getByRole("button", { name: "Não paguei Aluguel" });
-  await expect(check).toHaveAttribute("title", "Não paguei");
+  await page.goto(`/mes?m=${nextMonth}`);
+  const internet = bills.getByRole("listitem", { name: "Internet" });
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(internet.getByText("Dia 10 · entra sozinha")).toBeVisible();
+    await expectNoClipped(page);
+  }
+
+  const open = internet.getByRole("button", { name: "Marcar Internet como paga" });
+  const check = internet.getByRole("button", { name: "Desmarcar Internet" });
+  await open.click();
+  await expect(check).toHaveAttribute("aria-pressed", "true");
   await check.click();
   await expect(page.getByText("Pagamento desfeito")).toBeVisible();
-  const open = rent.getByRole("button", { name: "Marcar Aluguel como paga" });
   await expect(open).toHaveAttribute("aria-pressed", "false");
-  await expect(rent).not.toContainText("Vencido");
 
   await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(check).toHaveAttribute("aria-pressed", "true");
@@ -286,5 +303,4 @@ test("a conta fixa pays itself on its due day; Não paguei opens it again and De
   expect((await unpaid).ok()).toBe(true);
   await page.reload();
   await expect(open).toHaveAttribute("aria-pressed", "false");
-  await expect(rent).not.toContainText("Vencido");
 });
