@@ -910,6 +910,41 @@ describe("Contas a pagar", () => {
     });
   });
 
+  describe("paying a deleted month (SOL-300)", () => {
+    const rent = BILLS_OF_MONTH[1].name;
+    const REMOVED = { ...BILLS_OF_MONTH[1], skipped: true, lands_on: null };
+    const PAY = `POST /api/bills/${BILL_ALUGUEL.id}/pay`;
+    const line = () => screen.queryByRole("button", { name: /^Fora do saldo de novembro/ });
+    const openRemoved = async () => {
+      await loaded();
+      await userEvent.click(screen.getByRole("button", { name: "Fora do saldo de novembro (1)" }));
+      await userEvent.click(within(rowOf(rent)).getByRole("button", { name: `Abrir ${rent} de novembro` }));
+      return screen.findByRole("dialog", { name: `${rent} · novembro` });
+    };
+
+    it("takes the row out of the closed line and lists it as paid", async () => {
+      const { requests, serverHas } = show([REMOVED], { [PAY]: { status: 201, body: PAYMENT } });
+      const sheet = await openRemoved();
+      serverHas([{ ...PAID_RENT, payment_date: "2026-11-05" }]);
+
+      await userEvent.click(within(sheet).getByRole("button", { name: "Pagar" }));
+
+      await waitFor(() => expect(line()).not.toBeInTheDocument());
+      expect(card()).toHaveTextContent("1 de 1 paga");
+      expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    });
+
+    it("keeps the row in the closed line when the payment fails", async () => {
+      show([REMOVED], { [PAY]: { status: 500, body: problem(500, "Falhou.") } });
+      const sheet = await openRemoved();
+
+      await userEvent.click(within(sheet).getByRole("button", { name: "Pagar" }));
+
+      expect(await screen.findByText("Não foi possível marcar como paga.")).toBeInTheDocument();
+      await waitFor(() => expect(line()).toBeInTheDocument());
+    });
+  });
+
   describe("edit and remove from the month sheet (SOL-153)", () => {
     const EDITING = {
       "GET /api/bills": { status: 200, body: BILLS },

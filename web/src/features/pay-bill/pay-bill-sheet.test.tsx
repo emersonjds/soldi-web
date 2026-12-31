@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
@@ -131,13 +131,18 @@ describe("PayBillSheet", () => {
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: null, skipped: true });
   });
 
-  it("offers Colocar de volta on a skipped month, with no amount", async () => {
+  it("names the parcela that left the month", async () => {
+    show({ installment: 3, installments: 10 });
+    await userEvent.click(within(await sheet()).getByRole("button", { name: "Excluir só de novembro" }));
+    expect(await screen.findByText("Parcela 3 saiu de novembro")).toBeInTheDocument();
+  });
+
+  it("offers Pagar and Colocar de volta on a skipped month whose day is ahead", async () => {
     const requests = show({ skipped: true, lands_on: null }, {}, () => undefined);
     const dialog = await sheet();
     expect(visible(dialog, "Fora do saldo de novembro.")).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText("Valor de novembro")).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Pagar" })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Editar conta" })).toBeEnabled();
+    for (const name of ["Pagar", "Colocar de volta", "Editar conta"])
+      expect(within(dialog).getByRole("button", { name })).toBeEnabled();
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Colocar de volta" }));
     await closed();
@@ -154,6 +159,99 @@ describe("PayBillSheet", () => {
     await userEvent.click(within(await sheet()).getByRole("button", { name: "Colocar de volta" }));
     await waitFor(() => expect(sent(requests, "PUT")).toHaveLength(1));
     expect(await sent(requests, "PUT")[0].json()).toEqual({ amount: "2300.00", skipped: false });
+  });
+
+  describe("paying a skipped month (SOL-300)", () => {
+    const PAY = `/api/bills/${BILL_ALUGUEL.id}/pay`;
+    const paying = (bill: Partial<Row> = {}) =>
+      show({ skipped: true, lands_on: null, ...bill }, { [`POST ${PAY}`]: { status: 201, body: {} } });
+    const posts = (requests: Request[]) => requests.filter((request) => request.method === "POST");
+    const paidWith = async (requests: Request[]) => {
+      await waitFor(() => expect(posts(requests)).toHaveLength(1));
+      const [post] = posts(requests);
+      const { pathname, searchParams } = new URL(post.url);
+      return { pathname, month: searchParams.get("month"), body: await post.json() };
+    };
+
+    it("pays a past month today, in that month, asking for no other and with no way to put it back", async () => {
+      vi.setSystemTime(new Date(2027, 0, 4, 12));
+      const requests = paying({ due_date: "2026-12-28", installment: 3, installments: 10 });
+      const dialog = await sheet("Aluguel Residencial · dezembro");
+      expect(dialog).toHaveAccessibleDescription("Fora do saldo de dezembro.");
+      const when = within(dialog).getByRole("group", { name: "Quando pagou?" });
+      expect(within(when).getByRole("button", { name: /^Hoje/ })).toHaveAttribute("aria-pressed", "true");
+      expect(within(dialog).getByText("Paga a conta de dezembro. O dinheiro sai em 04/01/2027.")).toBeInTheDocument();
+      expect(within(dialog).queryByRole("group", { name: "Esta conta é de qual mês?" })).not.toBeInTheDocument();
+      for (const name of ["Colocar de volta", /^Excluir/])
+        expect(within(dialog).queryByRole("button", { name })).not.toBeInTheDocument();
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+
+      expect(await paidWith(requests)).toEqual({
+        pathname: PAY,
+        month: "2026-12",
+        body: { date: "2027-01-04", amount: "2259.56" },
+      });
+      expect(requests.some((request) => request.url.includes("/api/months/"))).toBe(false);
+      await closed();
+    });
+
+    it("pays a month still ahead today, not on its due day", async () => {
+      const requests = paying({ due_date: "2026-12-10" });
+      await userEvent.click(
+        within(await sheet("Aluguel Residencial · dezembro")).getByRole("button", { name: "Pagar" }),
+      );
+      expect(await paidWith(requests)).toMatchObject({ month: "2026-12", body: { date: "2026-11-05" } });
+    });
+
+    it.each([
+      ["on its day", "2026-11-05", 1],
+      ["the day after", "2026-11-04", 0],
+    ])("offers Colocar de volta %s: %s", async (_name, due_date, buttons) => {
+      paying({ due_date });
+      const dialog = await sheet();
+      expect(within(dialog).queryAllByRole("button", { name: "Colocar de volta" })).toHaveLength(buttons);
+    });
+
+    it("has nothing that changes the month's amount alone", async () => {
+      const requests = paying({ adjusted: true, amount: "2300.00" });
+      const dialog = await sheet();
+      await waitFor(() => expect(requests.some((request) => request.url.includes("/api/bills"))).toBe(true));
+      await typeAmount(dialog, "2.400,00");
+      for (const name of [/^Salvar valor/, "Voltar ao valor normal"])
+        expect(within(dialog).queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/Os outros meses seguem/)).not.toBeInTheDocument();
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+      expect((await paidWith(requests)).body).toEqual({ date: "2026-11-05", amount: "2400.00" });
+    });
+
+    it("asks a variable conta with no amount for one", async () => {
+      const requests = paying({ variable: true, amount: "0.00" });
+      const dialog = await sheet();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Pagar" }));
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Informe um valor");
+      expect(posts(requests)).toHaveLength(0);
+    });
+
+    it("pays once on a double tap, the second on the sheet still sliding out", async () => {
+      const sliding = document.createElement("style");
+      sliding.textContent =
+        '[data-state="open"] { animation-name: slide-in } [data-state="closed"] { animation-name: slide-out }';
+      document.head.append(sliding);
+      onTestFinished(() => sliding.remove());
+      const requests = paying();
+      const form = within(await sheet())
+        .getByRole("button", { name: "Pagar" })
+        .closest("form");
+      if (!form) throw new Error("Pagar sits in no form");
+      fireEvent.submit(form);
+      expect(form).toBeInTheDocument();
+      fireEvent.submit(form);
+      await paidWith(requests);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(posts(requests)).toHaveLength(1);
+    });
   });
 
   const failing = { status: 500, body: problem(500, "Erro interno do servidor") };
