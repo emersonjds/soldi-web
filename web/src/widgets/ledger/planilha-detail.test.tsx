@@ -405,7 +405,7 @@ describe("Planilha cell actions (SOL-171)", () => {
 
       expect(within(detail).getAllByText(/^\+ R\$\s50,00$/)).toHaveLength(2);
       for (const money of within(detail).getAllByText(/^\+ R\$\s50,00$/)) expect(money).toHaveClass("text-income-text");
-      expect(within(detail).getByText(/^- R\$\s40,00$/)).toHaveClass("line-through");
+      expect(within(detail).queryByText("Clube")).not.toBeInTheDocument();
     });
 
     it("a resgate still saving stays text", async () => {
@@ -545,7 +545,7 @@ describe("Planilha opens a conta's month or a fatura (SOL-173)", () => {
     await ready(client);
   };
 
-  it("lists the day's conta and fatura with a chevron each, the skipped one struck and out of the Saída total", async () => {
+  it("lists the day's conta and fatura with a chevron each, the deleted one absent", async () => {
     await open24();
     const { cells } = await row(DAY_24);
     const detail = await tap(DAY_24);
@@ -555,13 +555,11 @@ describe("Planilha opens a conta's month or a fatura (SOL-173)", () => {
       "Saída R$ 1.146,73",
       "Caixa Habitação | - R$ 1.045,26 | Conta fixa · a pagar",
       "Porto Black | - R$ 101,47 | Fatura · a pagar",
-      "Academia | - R$ 99,00 | pulada em novembro",
     ]);
     expect(text(cells[2])).toBe("1.146,73 inclui conta a pagar");
     for (const name of [/^Abrir\s*Caixa Habitação.*a pagar/, /^Ver fatura\s*Porto Black.*a pagar/])
       expect(within(detail).getByRole("button", { name }).querySelector(".lucide-chevron-right")).not.toBeNull();
-    expect(within(detail).getByText("Academia")).toHaveClass("line-through");
-    expect(within(detail).getByRole("button", { name: /^Abrir\s*Academia.*pulada em novembro/ })).toBeInTheDocument();
+    expect(within(detail).queryByText("Academia")).not.toBeInTheDocument();
     const previsto = within(detail).getByText("Diário previsto");
     expect(previsto.closest("button")).toBeNull();
     expect(previsto.parentElement?.querySelector(".lucide-chevron-right")).toBeNull();
@@ -603,7 +601,7 @@ describe("Planilha opens a conta's month or a fatura (SOL-173)", () => {
     await userEvent.keyboard("{Escape}");
 
     const day25 = await tap("Quarta-feira, 25 de novembro");
-    expect(within(day25).getByRole("button", { name: /^Abrir\s*Clube.*pulada em novembro/ })).toBeInTheDocument();
+    expect(within(day25).queryByText("Clube")).not.toBeInTheDocument();
   });
 });
 

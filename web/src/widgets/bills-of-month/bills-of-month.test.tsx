@@ -1197,14 +1197,15 @@ describe("Contas a pagar", () => {
     const rent = BILLS_OF_MONTH[1].name;
 
     it("leaves a skipped month out of the counts and the total, and an adjusted one drops the estimate", async () => {
-      show([SKIPPED_RENT, ADJUSTED_LUZ]);
+      show([SKIPPED_RENT, ADJUSTED_LUZ, { ...BILLS_OF_MONTH[1], bill_id: "b-agua", name: "Água", amount: "50.00" }]);
       await loaded();
 
-      expect(card()).toHaveTextContent("Contas a pagar0 de 1 paga");
+      expect(card()).toHaveTextContent("Contas a pagar0 de 2 pagas");
       expect(screen.getByRole("button", { name: /^Valor variável/ })).toHaveTextContent(
         "0 de 1 paga · falta R$ 180,00",
       );
-      expect(card()).toHaveTextContent("Próxima: dia 25 · R$ 180,00");
+      expect(card()).toHaveTextContent("0 de 1 paga · falta R$ 50,00");
+      expect(card()).toHaveTextContent("Próxima: dia 10 · R$ 50,00");
 
       const luz = rowOf("Luz");
       expect(luz).toHaveTextContent("Luz · valor ajustado");
@@ -1212,12 +1213,19 @@ describe("Contas a pagar", () => {
       expect(luz).not.toHaveTextContent("≈");
     });
 
-    it("strikes a skipped month through, says so, and leaves no way to pay it", async () => {
+    const openRemoved = (count: number) =>
+      userEvent.click(screen.getByRole("button", { name: `Fora do saldo de novembro (${count})` }));
+
+    it("hides a deleted month behind a closed line, which opens it with no way to tick it", async () => {
       show([SKIPPED_RENT, ADJUSTED_LUZ]);
       await loaded();
 
+      expect(screen.queryByRole("listitem", { name: rent })).not.toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: /^dia 10/ })).not.toBeInTheDocument();
+      await openRemoved(1);
+
       const row = rowOf(rent);
-      expect(within(row).getAllByText("pulada em novembro")).toHaveLength(2);
+      expect(within(row).getAllByText("fora do saldo de novembro")).toHaveLength(2);
       expect(within(row).getByText(rent)).toHaveClass("line-through", "text-muted-foreground");
       expect(within(row).getByText("R$ 2.259,56")).toHaveClass("line-through");
       expect(within(row).queryByRole("button", { name: `Marcar ${rent} como paga` })).not.toBeInTheDocument();
@@ -1246,10 +1254,11 @@ describe("Contas a pagar", () => {
         { ...ADJUSTED_LUZ, name: "Gás", skipped: true, adjusted: false, lands_on: null },
       ]);
       await loaded();
+      await openRemoved(2);
 
       for (const name of ["Luz", "Gás"]) {
         const row = rowOf(name);
-        expect(row).toHaveTextContent("pulada em novembro");
+        expect(row).toHaveTextContent("fora do saldo de novembro");
         expect(row).not.toHaveTextContent("valor ajustado");
         expect(row).not.toHaveTextContent("valor variável");
         expect(row).not.toHaveTextContent("≈");
@@ -1259,8 +1268,9 @@ describe("Contas a pagar", () => {
     it("says a skipped parcela is skipped", async () => {
       show([{ ...SKIPPED_RENT, installment: 3, installments: 10 }]);
       await loaded();
+      await openRemoved(1);
 
-      expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · pulada");
+      expect(rowOf(rent)).toHaveTextContent("Parcela 3/10 · fora do saldo");
     });
   });
 });

@@ -20,7 +20,6 @@ import { askMonth, MonthQuestion, PaidMonthNote, paymentRefusal } from "@/entiti
 import { billKey } from "@/entities/month/forecast-alert";
 import { monthQuery } from "@/entities/month/month-query";
 import { useCachedSettings } from "@/entities/settings/settings-query";
-import { cn } from "@/lib/utils";
 import { hasProblem } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
 import { dayMonth, monthName, nearDay, nearMonth, todayISO } from "@/shared/lib/date";
@@ -162,7 +161,7 @@ const PayForm = ({
             onEditBill={actions.onEditBill}
             left={
               <Button type="button" variant="ghost" className={textButton} disabled={busy} onClick={actions.onSkip}>
-                Pular {actions.mes}
+                Excluir só de {actions.mes}
               </Button>
             }
           />
@@ -174,11 +173,9 @@ const PayForm = ({
 
 const descriptionOf = (bill: BillOfMonth) => {
   const due = dayMonth(bill.due_date);
-  if (bill.overdue) return `Venceu dia ${due}`;
   if (bill.variable) return "Valor variável · confira o boleto";
-  if (bill.installment && bill.installments)
-    return `Parcela ${bill.installment}/${bill.installments} · vence dia ${due}`;
-  return `Conta fixa · vence dia ${due}`;
+  if (bill.installment && bill.installments) return `Parcela ${bill.installment}/${bill.installments} · dia ${due}`;
+  return `Conta fixa · dia ${due}`;
 };
 
 type PayBillSheetProps = {
@@ -197,7 +194,6 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
   const setMonth = useSetBillMonth();
   const normal = useBills({ includeInactive: true }).data?.find(({ id }) => id === bill?.bill_id)?.amount ?? undefined;
   const mes = monthName(month, month);
-  const Mes = `${mes[0].toUpperCase()}${mes.slice(1)}`;
   const openingDate = useCachedSettings().data?.opening_date;
 
   const confirm = (paid: BillOfMonth, payment: Payment) => {
@@ -270,7 +266,7 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
       onOpenChange(false);
       onEditBill();
     });
-  const description = bill.skipped ? `${Mes} pulado: esta conta não cobra neste mês.` : descriptionOf(bill);
+  const description = bill.skipped ? `Fora do saldo de ${mes}.` : descriptionOf(bill);
 
   return (
     <ResponsiveSheet
@@ -280,13 +276,7 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
       description={description}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      <p
-        aria-hidden
-        className={cn(
-          "text-muted-foreground -mt-4 text-sm",
-          !bill.skipped && bill.overdue && "text-expense font-medium",
-        )}
-      >
+      <p aria-hidden className="text-muted-foreground -mt-4 text-sm">
         {description}
       </p>
       {bill.skipped ? (
@@ -297,12 +287,12 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
             onClick={() =>
               change(
                 { amount: own, skipped: false },
-                `${bill.name} volta a cobrar em ${mes}`,
-                "Não foi possível voltar a cobrar. Tente de novo.",
+                `${bill.name} voltou para ${mes}`,
+                "Não foi possível colocar de volta. Tente de novo.",
               )
             }
           >
-            Voltar a cobrar
+            Colocar de volta
           </BrandButton>
           <Tertiary busy={setMonth.isPending} onEditBill={editBill} />
         </ResponsiveSheetFooter>
@@ -332,8 +322,8 @@ export const PayBillSheet = ({ month, bill, open, onOpenChange, onEditBill, onCl
             onSkip: () =>
               change(
                 { amount: own, skipped: true },
-                `${Mes} pulado`,
-                "Não foi possível pular este mês. Tente de novo.",
+                `${bill.name} saiu de ${mes}`,
+                "Não foi possível excluir deste mês. Tente de novo.",
               ),
             onEditBill: editBill,
           }}
