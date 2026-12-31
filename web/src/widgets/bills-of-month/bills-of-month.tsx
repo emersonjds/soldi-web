@@ -495,6 +495,13 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     };
   };
 
+  /** Once its row is hidden, a closing sheet has nowhere to return the focus to. */
+  const focusTitle = (billId: string | null | undefined) => (event: Event) => {
+    if (!billId || !hidden.includes(billId)) return;
+    event.preventDefault();
+    title.current?.focus();
+  };
+
   if (kept.length === 0) return null;
 
   const list = (rows: BillOfMonth[], label?: string) => (
@@ -641,11 +648,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         onOpenChange={setEditOpen}
         bill={editing}
         onArchive={archiveLater}
-        onCloseAutoFocus={(event) => {
-          if (!editing || !hidden.includes(editing.id)) return;
-          event.preventDefault();
-          title.current?.focus();
-        }}
+        onCloseAutoFocus={focusTitle(editing?.id)}
       />
       <FaturaSheet
         bill={fatura}
@@ -658,7 +661,17 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
           open={paymentOpen}
           onOpenChange={setPaymentOpen}
           transaction={payment}
-          billSheet={(props) => <EditBillSheet open {...props} />}
+          billSheet={(props) => (
+            <EditBillSheet
+              open
+              {...props}
+              onArchive={(bill) => {
+                setPaymentOpen(false);
+                archiveLater(bill);
+              }}
+            />
+          )}
+          onCloseAutoFocus={focusTitle(payment.recurring_bill_id)}
           onDelete={removal?.remove}
           deleteLabel={removal?.label}
         />
