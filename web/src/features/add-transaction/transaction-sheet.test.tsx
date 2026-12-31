@@ -1178,7 +1178,7 @@ describe("TransactionSheet", () => {
       await pickDate("Outra data", "2027-01-04");
       expect(await month("janeiro")).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByRole("group", question)).toBeInTheDocument();
-      expect(screen.queryByText(/^Paga a conta/)).not.toBeInTheDocument();
+      expect(screen.getByText(/^Paga a conta de janeiro/)).toHaveClass("sr-only");
       await userEvent.click(saveButton());
       expect(await sent("PATCH")).toMatchObject({ date: "2027-01-04", bill_month: "2027-01" });
     });

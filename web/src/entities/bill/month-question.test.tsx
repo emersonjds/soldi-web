@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BILLS_OF_MONTH } from "@/test/stub-api";
 
-import { askMonth, MonthQuestion } from "./month-question";
+import { askMonth, MonthQuestion, PaidMonthNote } from "./month-question";
 
 const DECEMBER = "2026-12-28";
 const JANUARY = { ...BILLS_OF_MONTH[1], due_date: "2027-01-28" };
@@ -61,6 +61,9 @@ describe("askMonth", () => {
     expect(settled({ skipped: true })?.options[1].settled).toBe("pulada");
     expect(settled({ paid: true, skipped: true })?.options[1].settled).toBe("já paga");
     expect(settled({ skipped: true })?.month).toBe("2026-12");
+    const scheduled = settled({ paid: true, payment_date: "2099-01-04" });
+    expect(scheduled?.options[1].settled).toBe("já marcada");
+    expect(scheduled?.month).toBe("2026-12");
   });
 
   it("names the year of a month a year or more away", () => {
@@ -71,6 +74,21 @@ describe("askMonth", () => {
       other: { ...JANUARY, due_date: "2027-12-28" },
     });
     expect(far?.options.map(({ label }) => label)).toEqual(["dezembro", "dezembro de 2027"]);
+  });
+});
+
+describe("PaidMonthNote", () => {
+  it("keeps one status region mounted and says the month out loud only when the date already shows it", () => {
+    const note = (month?: string) => <PaidMonthNote kind="conta" month={month} date="2027-01-04" />;
+    const { rerender } = render(note());
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+    rerender(note("2027-01"));
+    expect(region).toHaveTextContent("Paga a conta de janeiro. O dinheiro sai em 04/01/2027.");
+    expect(region).toHaveClass("sr-only");
+    rerender(note("2026-12"));
+    expect(region).toHaveTextContent("Paga a conta de dezembro");
+    expect(region).not.toHaveClass("sr-only");
   });
 });
 

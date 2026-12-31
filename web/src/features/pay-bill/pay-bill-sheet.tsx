@@ -135,11 +135,12 @@ const PayForm = ({
       {question && (
         <MonthQuestion kind={kind} options={question.options} chosen={question.month} onChoose={setChosen} />
       )}
-      {dated !== target && !waiting && (
-        <div className="-mt-3">
-          <PaidMonthNote kind={kind} month={target} date={date} />
-        </div>
-      )}
+      <PaidMonthNote
+        kind={kind}
+        month={(question || dated !== target) && !waiting ? target : undefined}
+        date={date}
+        className="-mt-3"
+      />
       <ResponsiveSheetFooter>
         <BrandButton type="submit" disabled={busy || waiting} aria-busy={waiting}>
           {ahead ? `Marcar para ${nearDay(date, month)}` : "Pagar"}

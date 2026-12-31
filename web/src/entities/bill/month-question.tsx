@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 
+import { isScheduled } from "@/entities/month/schedule";
 import { cn } from "@/lib/utils";
 import { hasProblem } from "@/shared/api/client";
 import { nearMonth, slashDate } from "@/shared/lib/date";
@@ -10,11 +11,12 @@ import type { BillOfMonth } from "./bill-queries";
 export type PaymentKind = "conta" | "fatura";
 
 /** `settled`: why the month cannot be chosen. */
-export type MonthOption = { month: string; label: string; settled?: "já paga" | "pulada" };
+export type MonthOption = { month: string; label: string; settled?: "já paga" | "já marcada" | "pulada" };
 
-const settledOf = ({ paid, skipped }: BillOfMonth): MonthOption["settled"] => {
-  if (paid) return "já paga";
-  return skipped ? "pulada" : undefined;
+const settledOf = (bill: BillOfMonth): MonthOption["settled"] => {
+  if (isScheduled(bill)) return "já marcada";
+  if (bill.paid) return "já paga";
+  return bill.skipped ? "pulada" : undefined;
 };
 
 const daysApart = (one: string, other: string) => Math.abs(Date.parse(one) - Date.parse(other));
@@ -82,10 +84,23 @@ export const MonthQuestion = ({
   </fieldset>
 );
 
-/** A payment dated outside the month it settles. */
-export const PaidMonthNote = ({ kind, month, date }: { kind: PaymentKind; month: string; date: string }) => (
-  <p role="status" className="text-muted-foreground text-sm">
-    Paga a {kind} de {nearMonth(month, date)}. O dinheiro sai em {slashDate(date)}.
+/** The month a payment settles: shown when it is not the month of `date`, otherwise only announced. */
+export const PaidMonthNote = ({
+  kind,
+  month,
+  date,
+  className,
+}: {
+  kind: PaymentKind;
+  month: string | undefined;
+  date: string;
+  className?: string;
+}) => (
+  <p
+    role="status"
+    className={month && !date.startsWith(month) ? cn("text-muted-foreground text-sm", className) : "sr-only"}
+  >
+    {month && `Paga a ${kind} de ${nearMonth(month, date)}. O dinheiro sai em ${slashDate(date)}.`}
   </p>
 );
 

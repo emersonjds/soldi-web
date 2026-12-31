@@ -330,7 +330,7 @@ describe("PayBillSheet", () => {
       expect(within(dialog).getByLabelText("Valor de janeiro")).toHaveValue("2.400,00");
       expect(within(dialog).queryByText(/^Valor ajustado/)).not.toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: /^Salvar valor/ })).not.toBeInTheDocument();
-      expect(within(dialog).queryByText(/^Paga a conta/)).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/^Paga a conta de janeiro/)).toHaveClass("sr-only");
       await userEvent.click(within(dialog).getByRole("button", { name: "Marcar para 04/01" }));
       expect(await posted(requests)).toEqual({ month: "2027-01", body: { date: "2027-01-04", amount: "2400.00" } });
       expect(await screen.findByText("Aluguel Residencial de janeiro marcada para 04/01")).toBeInTheDocument();
