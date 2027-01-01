@@ -14,6 +14,7 @@ import { firstMonth, installmentOf, lastMonthOf } from "@/entities/bill/bill-pla
 import { type Bill, useArchiveBill, useCreateBill, useUpdateBill } from "@/entities/bill/bill-queries";
 import { categoryLabel } from "@/entities/category/categories-query";
 import { useCategoryChips } from "@/entities/category/category-chips";
+import { useFeature } from "@/entities/user/session";
 import { cn } from "@/lib/utils";
 import { ApiError, problemMessage, type Schemas } from "@/shared/api/client";
 import { monthAbbrev, todayISO } from "@/shared/lib/date";
@@ -27,6 +28,7 @@ type Draft = {
   amount: string;
   dueDay: string;
   closingDay: string;
+  creditLimit: string;
   card: boolean;
   categoryId?: string;
   active: boolean;
@@ -95,11 +97,26 @@ const LabeledDay = ({
   </Field>
 );
 
+const LimitField = ({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) => (
+  <Field className="gap-1.5">
+    <FieldLabel htmlFor={id}>Limite (opcional)</FieldLabel>
+    <AmountInput
+      id={id}
+      value={value}
+      onValueChange={onChange}
+      placeholder="Ex.: 5.000,00"
+      className={`${input} tabular-nums`}
+    />
+    <FieldDescription>Só um lembrete. O Soldi não calcula quanto sobra.</FieldDescription>
+  </Field>
+);
+
 const DAY_ERROR = "Escolha um dia de 1 a 31.";
 
 /** SOL-177: a new card asks only its name and the fatura's days; the API files it in the Cartão group. */
 const CardForm = ({ error, onSave }: { error?: string; onSave: (fields: Schemas["CreateBill"]) => void }) => {
-  const [draft, setDraft] = useState({ name: "", closingDay: "", dueDay: "" });
+  const [draft, setDraft] = useState({ name: "", closingDay: "", dueDay: "", creditLimit: "" });
+  const withLimit = useFeature("cards");
   const [submitted, setSubmitted] = useState(false);
   const name = draft.name.trim();
   const closingDay = asDay(draft.closingDay);
@@ -112,7 +129,12 @@ const CardForm = ({ error, onSave }: { error?: string; onSave: (fields: Schemas[
     event.preventDefault();
     setSubmitted(true);
     if (!name || !closingDay || !dueDay) return;
-    onSave({ name, due_day: dueDay, closing_day: closingDay });
+    onSave({
+      name,
+      due_day: dueDay,
+      closing_day: closingDay,
+      ...(withLimit && { credit_limit: positiveAmount(draft.creditLimit) }),
+    });
   };
 
   return (
@@ -147,6 +169,9 @@ const CardForm = ({ error, onSave }: { error?: string; onSave: (fields: Schemas[
         error={submitted && !dueDay ? DAY_ERROR : undefined}
         onChange={(dueDay) => set({ dueDay })}
       />
+      {withLimit && (
+        <LimitField id="card-limit" value={draft.creditLimit} onChange={(creditLimit) => set({ creditLimit })} />
+      )}
       {error && <FieldError>{error}</FieldError>}
       <ResponsiveSheetFooter>
         <BrandButton type="submit">
@@ -167,6 +192,7 @@ const emptyDraft: Draft = {
   amount: "",
   dueDay: "",
   closingDay: "",
+  creditLimit: "",
   card: false,
   active: true,
   parcelado: false,
@@ -189,6 +215,7 @@ const draftOf = (bill?: Bill, prefill?: Schemas["CreateBill"], parcelado?: boole
     amount: from.amount ?? "",
     dueDay: String(from.due_day),
     closingDay: from.closing_day ? String(from.closing_day) : "",
+    creditLimit: from.credit_limit ?? "",
     card: from.closing_day != null,
     categoryId: from.category_id ?? undefined,
     active: bill?.active ?? true,
@@ -222,6 +249,7 @@ export const BillForm = ({
 }) => {
   const [draft, setDraft] = useState<Draft>(() => draftOf(bill, prefill, parcelado));
   const [submitted, setSubmitted] = useState(false);
+  const withLimit = useFeature("cards");
   const categories = useCategoryChips("bill");
   const found = categories.data?.find((each) => each.id === draft.categoryId);
   const archived = Boolean(draft.categoryId && categories.data && !found);
@@ -274,7 +302,10 @@ export const BillForm = ({
     const fields = { name, due_day: day, category_id: categoryId, active };
     const variable = draft.variable !== (bill?.variable ?? false) ? { variable: draft.variable } : {};
     if (draft.card) {
-      if (closingDay) onSave({ ...fields, closing_day: closingDay });
+      const creditLimit = positiveAmount(draft.creditLimit);
+      const limitChanged = withLimit && creditLimit !== positiveAmount(initial.creditLimit);
+      if (closingDay)
+        onSave({ ...fields, closing_day: closingDay, ...(limitChanged && { credit_limit: creditLimit }) });
       return;
     }
     if (!amount) return;
@@ -419,8 +450,16 @@ export const BillForm = ({
             onChange={(dueDay) => set({ dueDay })}
           />
         </div>
+        {bill && draft.card && (
+          <FieldDescription>
+            Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.
+          </FieldDescription>
+        )}
         {errors.day && <FieldError>{errors.day}</FieldError>}
       </Field>
+      {draft.card && withLimit && (
+        <LimitField id="bill-limit" value={draft.creditLimit} onChange={(creditLimit) => set({ creditLimit })} />
+      )}
       {draft.parcelado && (
         <>
           <Field className="gap-1.5" data-invalid={Boolean(errors.installments)}>
