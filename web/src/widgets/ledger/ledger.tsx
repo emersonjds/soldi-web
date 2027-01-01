@@ -387,7 +387,7 @@ export const Ledger = ({
             Lista
           </ToggleGroupItem>
           <ToggleGroupItem value="planilha" className={VIEW_ITEM}>
-            Planilha
+            Tabela
           </ToggleGroupItem>
         </ToggleGroup>
         {expanded && !planilha && any && (

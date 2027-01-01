@@ -317,18 +317,18 @@ test.describe("a fresh account (SOL-271)", () => {
   }) => {
     await requireServer(request);
     await signUp(page, "views");
-    const intro = page.getByRole("dialog", { name: "Lista ou planilha: você escolhe" });
+    const intro = page.getByRole("dialog", { name: "Lista ou tabela: você escolhe" });
     await expect(intro).toBeVisible();
     await expectNoClipped(page);
 
-    await intro.getByRole("button", { name: "Ver em planilha" }).click();
+    await intro.getByRole("button", { name: "Ver em tabela" }).click();
     await expect(intro).toBeHidden();
     const ledger = page.getByRole("region", { name: "Lançamentos" });
-    await expect(ledger.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+    await expect(ledger.getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
     await expect(ledger.locator("table[data-month]").first()).toBeVisible();
 
     await page.reload();
-    await expect(ledger.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+    await expect(ledger.getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
     await expect(intro).toHaveCount(0);
     await ledger.getByRole("radio", { name: "Lista" }).click();
     await expect(ledger).toContainText("Nenhum lançamento neste mês ainda.");
