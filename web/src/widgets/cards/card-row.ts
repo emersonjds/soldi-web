@@ -38,20 +38,23 @@ const isWaiting = ({ due, fatura }: Slot, today: string) => {
   return cents(fatura.total) > 0 && !fatura.row?.skipped && !(paid && paid <= today);
 };
 
-const movement = ({ due, fatura }: Slot, today: string) => {
+const isPartPaid = ({ paid, total }: Fatura) => cents(paid) > 0 && cents(paid) < cents(total);
+
+const movement = ({ due, fatura }: Slot, today: string, money: (amount: string) => string) => {
   const paid = paymentDate(fatura?.row);
   const date = paid ?? due;
-  let verb = "Sai do saldo dia";
-  if (paid) verb = paid > today ? "Marcada para" : "Saiu do saldo dia";
-  return { date, text: `${verb} ${nearDay(date, today)}` };
+  let verb = "sai do saldo dia";
+  if (paid) verb = paid > today ? "marcada para" : "saiu do saldo dia";
+  if (fatura && paid && paid <= today && isPartPaid(fatura)) verb = `${money(fatura.paid)} ${verb}`;
+  const spoken = `${verb} ${nearDay(date, today)}`;
+  return { date, spoken, text: `${spoken[0].toUpperCase()}${spoken.slice(1)}` };
 };
 
 const passedOn = ({ month, fatura }: Slot, today: string, money: (amount: string) => string) => {
   if (!fatura) return [];
   const next = nearMonth(addMonths(month, 1), today);
   if (fatura.row?.skipped) return [`Fatura de ${nearMonth(month, today)} fora do saldo · passou para ${next}`];
-  const partPaid = cents(fatura.paid) > 0 && cents(fatura.paid) < cents(fatura.total);
-  return partPaid ? [`${money(minusMoney(fatura.total, fatura.paid))} foi para a fatura de ${next}`] : [];
+  return isPartPaid(fatura) ? [`${money(minusMoney(fatura.total, fatura.paid))} foi para a fatura de ${next}`] : [];
 };
 
 const billOf = (card: Card, { due, total, fatura }: Slot): BillOfMonth =>
@@ -88,12 +91,11 @@ export const cardRow = (
     : open;
   const closedLeads = isWaiting(closed, today);
   const leading = closedLeads ? closed : gathering;
-  const { date, text } = movement(leading, today);
+  const { date, spoken, text } = movement(leading, today, money);
   const left = !closedLeads && closed.fatura && paymentDate(closed.fatura.row);
   const gatheringDay = nearDay(gathering.due, today);
   const amountText = leading.total === undefined ? "valor indisponível" : money(leading.total);
   const gatheringText = gathering.total === undefined ? "valor indisponível" : money(gathering.total);
-  const spoken = `${card.name}: ${amountText}, ${text[0].toLowerCase()}${text.slice(1)}`;
   return {
     card,
     bill: billOf(card, leading),
@@ -112,7 +114,7 @@ export const cardRow = (
       ...passedOn(open, today, money),
     ],
     incomplete: leading.total === undefined || gathering.total === undefined,
-    label: `${spoken}${closedLeads ? `, fatura fechada; juntando ${gatheringText} para ${gatheringDay}` : ""}. Abrir fatura`,
+    label: `${card.name}: ${amountText}, ${spoken}${closedLeads ? `, fatura fechada; juntando ${gatheringText} para ${gatheringDay}` : ""}. Abrir fatura`,
   };
 };
 

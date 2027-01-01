@@ -139,6 +139,22 @@ describe("cardRow", () => {
     });
   });
 
+  it("says what left early and what passed on while a part paid fatura still gathers", () => {
+    const faturas = {
+      "2026-12": fatura("0.00"),
+      "2027-01": paidOn("2027-01-15", "2027-01-02", "500.00", "200.00"),
+    };
+
+    expect(rowOf("2027-01-04", faturas, { closing_day: 5, due_day: 15 })).toMatchObject({
+      amount: "500.00",
+      date: "2027-01-02",
+      when: "R$ 200,00 saiu do saldo dia 02/01",
+      until: "Entram compras até 04/01",
+      notes: ["R$ 300,00 foi para a fatura de fevereiro"],
+      label: "Nubank: R$ 500,00, R$ 200,00 saiu do saldo dia 02/01. Abrir fatura",
+    });
+  });
+
   it("orders and words a payment dated ahead by its own date", () => {
     const faturas = { "2027-01": paidOn("2027-01-10", "2027-01-08", "240.00"), "2027-02": fatura("80.00") };
 
