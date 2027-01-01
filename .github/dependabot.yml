@@ -29,6 +29,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Production runs PostgreSQL 18; the major version changes there first.
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
