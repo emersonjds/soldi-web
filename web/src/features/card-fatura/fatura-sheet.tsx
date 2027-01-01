@@ -7,10 +7,12 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 
-import { type BillOfMonth, billTitle } from "@/entities/bill/bill-queries";
+import { Button } from "@/components/ui/button";
+import { type Bill, type BillOfMonth, billTitle, useCards } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { isScheduled } from "@/entities/month/schedule";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { useFeature } from "@/entities/user/session";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
 import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, nearMonth, todayISO } from "@/shared/lib/date";
@@ -27,6 +29,8 @@ type EntrySheet = (props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => ReactNode;
+
+type CardSheet = (props: { bill: Bill; open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode;
 
 const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amount: string) => string) => {
   const paid = cents(fatura.paid);
@@ -137,20 +141,43 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
   );
 };
 
+/** SOL-297: nothing for a deleted card, which `GET /bills` no longer lists. */
+const EditCard = ({ cardId, cardSheet }: { cardId: string; cardSheet: CardSheet }) => {
+  const card = useCards().data?.find(({ id }) => id === cardId);
+  const [editing, setEditing] = useState(false);
+  if (!card) return null;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-primary min-h-11 self-center text-base"
+        onClick={() => setEditing(true)}
+      >
+        Editar cartão
+      </Button>
+      {cardSheet({ bill: card, open: editing, onOpenChange: setEditing })}
+    </>
+  );
+};
+
 /** SOL-119. */
 export const FaturaSheet = ({
   bill,
   open,
   onOpenChange,
   entrySheet,
+  cardSheet,
   onCloseAutoFocus,
 }: {
   bill: BillOfMonth | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entrySheet: EntrySheet;
+  cardSheet: CardSheet;
   onCloseAutoFocus?: (event: Event) => void;
 }) => {
+  const cardsPage = useFeature("cards");
   const [entry, setEntry] = useState<Transaction>();
   const [editing, setEditing] = useState(false);
   return (
@@ -170,6 +197,7 @@ export const FaturaSheet = ({
           }}
         />
       )}
+      {bill && cardsPage && <EditCard key={bill.bill_id} cardId={bill.bill_id} cardSheet={cardSheet} />}
       {entry && entrySheet({ transaction: entry, open: editing, onOpenChange: setEditing })}
     </ResponsiveSheet>
   );

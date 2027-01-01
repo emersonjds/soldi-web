@@ -1029,6 +1029,7 @@ export const Planilha = ({
         open={faturaOpen}
         onOpenChange={setFaturaOpen}
         entrySheet={(props) => <TransactionSheet {...props} />}
+        cardSheet={(props) => <EditBillSheet {...props} />}
         onCloseAutoFocus={focusBack}
       />
     </div>

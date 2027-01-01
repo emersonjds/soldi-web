@@ -720,6 +720,27 @@ describe("Contas a pagar", () => {
       expect(link.closest("button")).toBeNull();
     });
 
+    it("links Cartões beside the title when the month has only faturas", async () => {
+      const on = { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } };
+      show([PORTO], on);
+      const link = await screen.findByRole("link", { name: "Ver cartões" });
+      expect(link).toHaveAttribute("href", "/cartoes");
+      expect(link).toHaveClass("min-h-11");
+      expect(link.closest("h2")).toBeNull();
+      expect(link.closest('[data-slot="card-header"]')).not.toBeNull();
+      expect(headers()).toHaveLength(0);
+      cleanup();
+
+      show([PORTO]);
+      await loaded();
+      expect(screen.queryByRole("link", { name: "Ver cartões" })).not.toBeInTheDocument();
+      cleanup();
+
+      show([AGUA], on);
+      await loaded();
+      expect(screen.queryByRole("link", { name: "Ver cartões" })).not.toBeInTheDocument();
+    });
+
     it("hides a group's rows when its header closes and keeps its summary", async () => {
       show(MIXED);
       await loaded();

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
-import { BILL_ALUGUEL, CATEGORIES, MONTH, problem, SETTINGS, signedIn } from "@/test/stub-api";
+import { ANA, BILL_ALUGUEL, CATEGORIES, MERCADO, MONTH, problem, SETTINGS, signedIn } from "@/test/stub-api";
 
 import { Cards } from "./cards";
 
@@ -132,6 +132,55 @@ describe("Cards", () => {
     const sheet = await screen.findByRole("dialog", { name: "Lançar" });
     expect(await within(sheet).findByRole("button", { name: "Inter" })).toHaveAttribute("aria-pressed", "true");
     expect(within(sheet).getByRole("button", { name: "Saldo" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the limit as the row's last line, only on the card that has one", async () => {
+    signedIn({ ...REPLIES, ...bills({ ...NUBANK, credit_limit: "5000.00" }, INTER) });
+    renderWithQuery(<Cards />);
+
+    const [nubank, inter] = within(await list()).getAllByRole("listitem");
+    const row = within(nubank).getByRole("button", { name: /^Nubank/ });
+    expect(text(row)).toMatch(/Limite R\$ 5\.000,00$/);
+    expect(row).toHaveAccessibleDescription(/Limite R\$\s5\.000,00$/);
+    expect(row).not.toHaveAccessibleName(/Limite/);
+    expect(within(nubank).getByText(/^Limite/)).toHaveClass("text-xs");
+    expect(text(inter)).not.toContain("Limite");
+  });
+
+  it("opens the card's edit and a purchase from the fatura", async () => {
+    const entry = { id: "t1", date: "2027-01-02", amount: "240.00", kind: "daily", category: MERCADO, note: "Feira" };
+    const january = { month: "2027-01", total: "240.00", paid: "0.00", carried: "0.00", entries: [entry], ahead: [] };
+    signedIn({
+      ...REPLIES,
+      "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } },
+      "GET /api/months/2027-01/faturas/nubank": { status: 200, body: january },
+    });
+    renderWithQuery(<Cards />);
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Nubank: / }));
+    const sheet = await screen.findByRole("dialog", { name: "Fatura Nubank" });
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Editar cartão" }));
+    const edit = await screen.findByRole("dialog", { name: "Editar conta" });
+    expect(within(edit).getByLabelText("Nome da conta fixa")).toHaveValue("Nubank");
+    expect(await within(edit).findByLabelText("Limite (opcional)")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(await within(sheet).findByRole("button", { name: /Feira/ }));
+    expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
+  });
+
+  it("turns a Conta typed from a card into a conta fixa", async () => {
+    signedIn(REPLIES);
+    renderWithQuery(<Cards />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Lançar compra no Inter" }));
+    const sheet = await screen.findByRole("dialog", { name: "Lançar" });
+    await userEvent.click(await within(sheet).findByRole("radio", { name: "Conta" }));
+    await userEvent.type(within(sheet).getByLabelText(/^Valor d/), "2000");
+    await userEvent.click(await within(sheet).findByRole("radio", { name: "Aluguel" }));
+    await userEvent.click(within(sheet).getByRole("switch", { name: "Conta fixa" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Salvar Lançamento" }));
+    expect(await screen.findByRole("dialog", { name: "Nova conta" })).toBeInTheDocument();
   });
 
   it("opens Novo cartão from the header", async () => {
