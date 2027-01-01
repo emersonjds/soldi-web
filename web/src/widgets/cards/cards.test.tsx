@@ -94,6 +94,42 @@ describe("Cards", () => {
     ]);
   });
 
+  it("shows the amount of a payment the fatura has not caught up with", async () => {
+    const paid = {
+      bill_id: "nubank",
+      amount: "240.00",
+      due_date: "2027-01-10",
+      paid: true,
+      payment_date: "2027-01-05",
+    };
+    signedIn({ ...REPLIES, ...bills(NUBANK), ...month("2027-01", [paid]) });
+    renderWithQuery(<Cards />);
+
+    expect(text(await list())).toContain("Fatura de janeiro saiu dia 05/01: R$ 240,00");
+  });
+
+  it("offers a retry when only the current month failed, and brings back the earlier fatura", async () => {
+    vi.setSystemTime(new Date(2027, 0, 26, 12));
+    const late = card("nubank", "Nubank", 25, 10);
+    const scheduled = {
+      bill_id: "nubank",
+      amount: "50.00",
+      due_date: "2027-01-10",
+      paid: true,
+      payment_date: "2027-01-30",
+    };
+    const replies = { ...REPLIES, ...bills(late), ...month("2027-03"), ...fatura("2027-03", "nubank", "0.00") };
+    signedIn({ ...replies, "GET /api/months/2027-01": { status: 500, body: problem(500, "Erro.") } });
+    renderWithQuery(<Cards />);
+    const retry = await screen.findByRole("button", { name: "Tentar de novo" });
+
+    signedIn({ ...replies, ...month("2027-01", [scheduled]) });
+    await userEvent.click(retry);
+
+    await waitFor(() => expect(text(screen.getByRole("list", { name: "Cartões" }))).toContain("R$ 50,00"));
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+  });
+
   it("asks for no month before the opening one", async () => {
     vi.setSystemTime(new Date(2027, 0, 2, 12));
     const opened = { ...SETTINGS, opening_date: "2027-01-01" };
