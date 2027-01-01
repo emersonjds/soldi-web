@@ -20,6 +20,11 @@ versions. This file covers the server and the web app together.
 - Saving a conta or a subcategory under `Cartão` asks whether it is a credit card and offers `Cadastrar cartão`, which
   opens the new card with that name filled in. Nothing is converted or deleted (SOL-298).
 
+### Fixed
+
+- A cofrinho's history calls a deposit still ahead `Previsto`, and Reserva Livre's names the cofrinho of each movement.
+  A back-dated resgate that the date refuses blames the date, and a Guardar dated ahead says why it is refused (SOL-293).
+
 ## 0.104.1
 
 ### Fixed
