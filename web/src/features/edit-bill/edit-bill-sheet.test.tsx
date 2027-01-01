@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
-import { ALUGUEL, BILL_ALUGUEL, CATEGORIES, problem, stubApi } from "@/test/stub-api";
+import { ALUGUEL, ANA, BILL_ALUGUEL, CATEGORIES, problem, stubApi } from "@/test/stub-api";
 
 import { EditBillSheet, useArchiveLater } from "./edit-bill-sheet";
 
@@ -485,5 +485,102 @@ describe("EditBillSheet for a new card (SOL-177)", () => {
 
     expect(await screen.findByText("Não foi possível salvar a conta.")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("EditBillSheet limit of a card (SOL-297)", () => {
+  beforeEach(() => {
+    window.innerWidth = 375;
+  });
+
+  const LIMIT = "Limite (opcional)";
+  const MOVES = "Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.";
+  const NUBANK: Schemas["Bill"] = { ...BILL_ALUGUEL, name: "Nubank", amount: null, closing_day: 3 };
+  const withCards = { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } };
+
+  const open = async (bill?: Schemas["Bill"], replies: Parameters<typeof stubApi>[0] = withCards) => {
+    const requests = stubApi({
+      "GET /api/categories": { status: 200, body: CATEGORIES },
+      "POST /api/bills": { status: 201, body: NUBANK },
+      [`PATCH /api/bills/${BILL_ALUGUEL.id}`]: { status: 200, body: NUBANK },
+      ...replies,
+    });
+    renderWithQuery(<EditBillSheet open onOpenChange={vi.fn()} bill={bill} card={!bill} />);
+    const form = await screen.findByRole("dialog");
+    const save = async () => {
+      await userEvent.click(within(form).getByRole("button", { name: /^Salvar/ }));
+      const sent = () => requests.find(({ method }) => method === "POST" || method === "PATCH");
+      await waitFor(() => expect(sent()).toBeDefined());
+      return sent()?.json();
+    };
+    return { form, requests, save };
+  };
+  const limitOf = (form: HTMLElement) => within(form).findByLabelText(LIMIT);
+  const profileRead = (requests: Request[]) =>
+    waitFor(() => expect(requests.some(({ url }) => url.endsWith("/api/auth/me"))).toBe(true));
+
+  it.each([
+    ["500000", "5000.00"],
+    ["0", null],
+    ["", null],
+  ])("creates a card with %j typed as %j", async (typed, credit_limit) => {
+    const { form, save } = await open();
+
+    const limit = await limitOf(form);
+    expect(within(form).getAllByRole("textbox").at(-1)).toBe(limit);
+    expect(limit).toHaveAttribute("placeholder", "Ex.: 5.000,00");
+    expect(limit).toHaveClass("text-base", "h-12");
+    expect(within(form).getByText("Só um lembrete. O Soldi não calcula quanto sobra.")).toBeInTheDocument();
+    expect(within(form).queryByText(MOVES)).not.toBeInTheDocument();
+    await userEvent.type(within(form).getByLabelText("Nome"), "Nubank");
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+    if (typed) await userEvent.type(limit, typed);
+
+    expect(await save()).toEqual({ name: "Nubank", closing_day: 3, due_day: 10, credit_limit });
+  });
+
+  it.each([
+    ["800000", "8000.00"],
+    ["0", null],
+    ["", null],
+  ])("changes a stored limit to %j as %j", async (typed, credit_limit) => {
+    const { form, save } = await open({ ...NUBANK, credit_limit: "5000.00" });
+
+    const limit = await limitOf(form);
+    expect(limit).toHaveValue("5.000,00");
+    await userEvent.clear(limit);
+    if (typed) await userEvent.type(limit, typed);
+
+    expect(await save()).toMatchObject({ closing_day: 3, credit_limit });
+  });
+
+  it.each(["5000.00", null])("leaves an untouched limit of %j out of the edit", async (credit_limit) => {
+    const { form, save } = await open({ ...NUBANK, credit_limit });
+    await limitOf(form);
+
+    expect(await save()).not.toHaveProperty("credit_limit");
+  });
+
+  it("leaves a stored limit alone while the feature is off", async () => {
+    const { form, requests, save } = await open({ ...NUBANK, credit_limit: "5000.00" }, {});
+    await profileRead(requests);
+
+    expect(within(form).queryByLabelText(LIMIT)).not.toBeInTheDocument();
+    expect(await save()).not.toHaveProperty("credit_limit");
+  });
+
+  it("warns on the edit of a card that its days move purchases already typed", async () => {
+    const { form } = await open(NUBANK);
+    expect(within(form).getByText(MOVES)).toBeInTheDocument();
+  });
+
+  it("has neither the limit nor the warning on a conta fixa", async () => {
+    const { form, requests } = await open(BILL_ALUGUEL);
+    await profileRead(requests);
+    await within(form).findByRole("option", { name: /Aluguel$/ });
+
+    expect(within(form).queryByLabelText(LIMIT)).not.toBeInTheDocument();
+    expect(within(form).queryByText(MOVES)).not.toBeInTheDocument();
   });
 });
