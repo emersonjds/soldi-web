@@ -1613,12 +1613,29 @@ describe("Mês", () => {
       expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["2027", "2026"]);
 
       await userEvent.click(screen.getByRole("option", { name: "2027" }));
-      expect(window.location.search).toBe("?m=2027-01");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
       show("2027-01");
       await waitFor(() => expect(year()).toHaveTextContent("2027"));
 
       await pick("2026");
-      expect(window.location.search).toBe("?m=2026-11");
+      await waitFor(() => expect(window.location.search).toBe("?m=2026-11"));
+    });
+
+    it("keeps Lançamentos on the page while the other year loads, so the scroll stays", async () => {
+      open(JANUARY);
+      const region = await screen.findByRole("region", { name: "Lançamentos" });
+      await screen.findByRole("combobox", { name: "Ano dos lançamentos" });
+      const removed = vi.fn();
+      const watcher = new MutationObserver(() => region.isConnected || removed());
+      watcher.observe(document.body, { childList: true, subtree: true });
+
+      await pick("2027");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
+      show("2027-01");
+      await waitFor(() => expect(year()).toHaveTextContent("2027"));
+
+      watcher.disconnect();
+      expect(removed).not.toHaveBeenCalled();
     });
 
     it("opens from the keyboard and gives the focus back", async () => {
@@ -1627,7 +1644,7 @@ describe("Mês", () => {
 
       await userEvent.keyboard("{Enter}{ArrowUp}{Enter}");
 
-      expect(window.location.search).toBe("?m=2027-01");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
       await waitFor(() => expect(year()).toHaveFocus());
     });
 
@@ -1657,7 +1674,7 @@ describe("Mês", () => {
         scroller.scrollLeft = 0;
         fireEvent.scroll(scroller);
         expect(year()).toHaveTextContent("2026");
-        expect(window.location.search).toBe("?m=2027-01");
+        await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
         const calls = moved.mock.calls.length;
 
         await pick("2027");
