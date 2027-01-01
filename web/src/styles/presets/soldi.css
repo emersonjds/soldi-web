@@ -103,6 +103,50 @@ value: soldi
   --cat-23: #6a7ebd;
   --cat-24: #be7eaa;
 
+  /* SOL-311: a card's bank, the same in light and dark. Approximations by eye, not brand values. */
+  --bank-nubank: #820ad1;
+  --bank-nubank-foreground: #ffffff;
+  --bank-inter: #ff7a00;
+  --bank-inter-foreground: #1f2328;
+  --bank-itau: #ec7000;
+  --bank-itau-foreground: #1f2328;
+  --bank-bradesco: #b1063a;
+  --bank-bradesco-foreground: #ffffff;
+  --bank-santander: #cc0000;
+  --bank-santander-foreground: #ffffff;
+  --bank-bb: #fae128;
+  --bank-bb-foreground: #1f2328;
+  --bank-caixa: #005ca9;
+  --bank-caixa-foreground: #ffffff;
+  --bank-porto: #0047bb;
+  --bank-porto-foreground: #ffffff;
+  --bank-c6: #242424;
+  --bank-c6-foreground: #ffffff;
+  --bank-btg: #05132a;
+  --bank-btg-foreground: #ffffff;
+  --bank-xp: #111111;
+  --bank-xp-foreground: #ffffff;
+  --bank-picpay: #21c25e;
+  --bank-picpay-foreground: #1f2328;
+  --bank-mercado-pago: #00b1ea;
+  --bank-mercado-pago-foreground: #1f2328;
+  --bank-neon: #00d2e0;
+  --bank-neon-foreground: #1f2328;
+  --bank-will: #ffd900;
+  --bank-will-foreground: #1f2328;
+  --bank-pagbank: #0f7a4b;
+  --bank-pagbank-foreground: #ffffff;
+  --bank-sicredi: #2f7d1f;
+  --bank-sicredi-foreground: #ffffff;
+  --bank-sicoob: #003641;
+  --bank-sicoob-foreground: #ffffff;
+  --bank-pan: #0077c8;
+  --bank-pan-foreground: #ffffff;
+  --bank-digio: #13294b;
+  --bank-digio-foreground: #ffffff;
+  --bank-neutral: #5f6670;
+  --bank-neutral-foreground: #ffffff;
+
   /* Mobile tab bar: 64px pill + 12px gap below it + safe area + 16px air (spec 2026-11-10 §3.1). */
   --tabbar-space: calc(5.75rem + env(safe-area-inset-bottom));
   /* Sonner's own offset rules from 601px; the tab bar stays until lg. */
