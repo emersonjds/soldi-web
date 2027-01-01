@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { type BillOfMonth, type Card, useCards } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { monthQuery } from "@/entities/month/month-query";
+import { isScheduled } from "@/entities/month/schedule";
 import { useSettings } from "@/entities/settings/settings-query";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
@@ -35,7 +36,8 @@ const useCardRows = () => {
   const currency = useCurrency();
   const cards = useCards();
   const settings = useSettings();
-  const opening = settings.data?.opening_date.slice(0, 7) ?? "";
+  const openingDate = settings.data?.opening_date ?? "";
+  const opening = openingDate.slice(0, 7);
   const needed = isFirstLoad(settings)
     ? []
     : (cards.data ?? []).flatMap((card) =>
@@ -43,7 +45,8 @@ const useCardRows = () => {
           .filter((month) => month >= opening)
           .map((month) => ({ cardId: card.id, month })),
       );
-  const months = [...new Set(needed.map(({ month }) => month))];
+  const thisMonth = today.slice(0, 7);
+  const months = [...new Set(needed.flatMap(({ month }) => [thisMonth, month]))];
   const views = useQueries({ queries: months.map((month) => monthQuery(month)) });
   const faturas = useQueries({ queries: needed.map(({ cardId, month }) => faturaQuery(month, cardId)) });
 
@@ -60,6 +63,12 @@ const useCardRows = () => {
     };
   };
 
+  /** SOL-290: only this month's view lists the payments of earlier months still ahead. */
+  const earlier = (card: Card) =>
+    (views[months.indexOf(thisMonth)]?.data?.bills_of_month ?? []).filter(
+      (bill) => bill.bill_id === card.id && bill.due_date.slice(0, 7) < cardMonths(card, today)[0] && isScheduled(bill),
+    );
+
   return {
     cards,
     loading: [cards, settings, ...views, ...faturas].some(isFirstLoad),
@@ -67,7 +76,7 @@ const useCardRows = () => {
       .map((card) =>
         cardRow(
           card,
-          (month) => read(card.id, month),
+          { read: (month) => read(card.id, month), earlier: earlier(card), opening: openingDate },
           today,
           (amount) => formatMoney(amount, currency),
         ),
