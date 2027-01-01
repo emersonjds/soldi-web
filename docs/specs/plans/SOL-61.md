@@ -51,7 +51,7 @@ Acceptance:
 - No raw hex outside the preset.
 - Screenshots of Mês and Ajustes at 375 and 1440: the top bar at 1440, the header card and switcher card at 375, no horizontal scroll.
 
-Review: `pixel` (sonnet), because of the new token and components.
+Review: visual review, because of the new token and components.
 
 ## Card 2 — Mês as a dashboard grid (`web`, opus)
 
@@ -89,7 +89,7 @@ Acceptance:
 - e2e `mes.spec.ts`: the hero, the split legend values, the glance links navigate.
 - Screenshots of Mês at 375, 768 and 1440: seeded, then empty account, then the error of one card.
 
-Review: `qa` (opus), for a diff over 200 lines.
+Review: adversarial review, for a diff over 200 lines.
 
 ## Card 3 — Contas a pagar and Lançamentos (`web`, opus)
 
@@ -125,7 +125,7 @@ Acceptance:
 - e2e: pay from the round check, the red-day jump still lands on the day.
 - Screenshots of Mês at 375 and 1440: chips, an overdue row, the ledger collapsed and expanded.
 
-Review: `pixel` (sonnet), because the round check and the chips are new components.
+Review: visual review, because the round check and the chips are new components.
 
 ## Card 4 — Mobile polish: tab bar, FAB, sheet, dates (`designer` then `web`, opus)
 
@@ -163,7 +163,7 @@ Acceptance:
 - The existing e2e selectors pass unchanged.
 - Screenshots at 375 of Ajustes scrolled to the end, the Lançar sheet, and the series edit sheet with `DateField`; and at 1440 of the Lançar dialog with the pinned `Salvar`.
 
-Review: `pixel` (sonnet), then `qa` (opus), for a diff over 200 lines.
+Review: visual review, then adversarial review, for a diff over 200 lines.
 
 ## Card 5 — Para onde vai and Cofrinhos on the new cards (`web`, opus)
 

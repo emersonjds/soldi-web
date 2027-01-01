@@ -363,7 +363,7 @@ Soldi reads no bank feed, so a card limit "used" built from typed rows is wrong 
 
 One Sentry project for server and web (tag `side`), DSN from Railway variables, off without it. Events carry the error, stack, route, release and environment only: no amounts, e-mails, notes, bodies, cookies or user id; UI breadcrumbs dropped; no tracing or replay. Only bugs are reported: server 5xx and panics, web render errors, unhandled rejections and API failures that are network errors or ≥ 500, never 4xx. Uptime by a Sentry monitor on `/api/health`; silent failures by a Playwright smoke run against production after each release (and on demand) on a dedicated account. Detail: `docs/specs/cards/SOL-129.md`.
 
-## D39 — Rate-limit keys and ceilings degrade only the flooder (2026-11-14, orchestrator, SOL-131..133 from the Lagune scan)
+## D39 — Rate-limit keys and ceilings degrade only the flooder (2026-11-14, maintainer, SOL-131..133 from the security scan)
 
 The in-process limiter keeps at most 100,000 windows. Every O(n) pass (the 10-minute sweep, or a fresh key arriving at a full map) drops expired windows, then evicts the lowest counts, nearest their end among equals, until 10,000 slots are free; a fresh key is always admitted, since refusing every new key would let one flood lock everybody out. Throwaway count-1 keys go first, so a counter that is refusing someone survives key churn. Measured in release on the dev machine: one pass over a full map takes about 3 ms under the lock, and a flood of fresh keys costs about 0.4 µs per key amortized, the pass included, because a pass runs at most once per 10,000 fresh keys even when windows expire one at a time. IPv6 clients are keyed by /56, a residential allocation, IPv4 by the full address.
 
@@ -373,7 +373,7 @@ Password-reset requests: 10 per address, 3 per (e-mail, address) and 10 per e-ma
 
 Accepted: an attacker spending the per-e-mail reset budget (10 an hour from 4 addresses) blocks the owner from asking for a new link for the rest of the hour, though a link already mailed keeps working; an attacker with 10 addresses can keep an owner without a trusted device (new browser, cleared cookies, after a password change) out for 15 minutes at a time; a device cookie stolen from the owner's browser bypasses the e-mail ceiling for that account until a password change; eviction resets low counters, which only matters to someone churning 10,000 keys. One process only; a restart clears the counters and a second instance needs a shared store (Redis or Postgres).
 
-## D40 — Pages run only the scripts the export ships (2026-11-14, orchestrator, SOL-134 from the Lagune scan)
+## D40 — Pages run only the scripts the export ships (2026-11-14, maintainer, SOL-134 from the security scan)
 
 Pages, static files and the API docs (`/api/docs`) carry one Content-Security-Policy, built at boot:
 
@@ -389,7 +389,7 @@ Every other `/api` answer is JSON and carries `default-src 'none'; frame-ancesto
 - `interest-cohort` is left out of Permissions-Policy: FLoC is gone and Chrome logs the unknown feature; `browsing-topics` replaces it.
 - A Playwright check (`web/e2e/csp.spec.ts`) loads the pages and the API docs against the production export and fails on any CSP console message; it also proves other hosts are blocked, and `web/scripts/csp-hashes.test.ts` covers the Sentry host.
 
-## D41 — Sign-up keeps `email-taken`; probing for accounts is slow instead (2026-11-14, orchestrator, SOL-135..136 from the Lagune scan; waiver of charter III)
+## D41 — Sign-up keeps `email-taken`; probing for accounts is slow instead (2026-11-14, maintainer, SOL-135..136 from the security scan; waiver of charter III)
 
 Charter III says no answer may reveal whether an e-mail has an account. Sign-up still answers 409 `email-taken`: the owner wants sign-up to land in onboarding at once, and a non-revealing answer needs verify-before-account (mail a link, create the account on confirm), a large UX change for a personal-finance app with no public profile behind an e-mail.
 
@@ -403,7 +403,7 @@ Accepted limits of the daily ceilings (sign-up and verification mail): they live
 
 Revisit when Soldi adds verify-before-account (then sign-up answers the same 202 for both cases and the 409 goes), when sign-up gets an invite or captcha step, or if the logs show distributed probing (many addresses each under the ceiling).
 
-## D42 — Per-account write budget, an entry ceiling, and fixed error text for Sentry (2026-11-14, orchestrator, SOL-137 and SOL-139 from the Lagune scan)
+## D42 — Per-account write budget, an entry ceiling, and fixed error text for Sentry (2026-11-14, maintainer, SOL-137 and SOL-139 from the security scan)
 
 **Writes.** Every signed-in write (any method but GET, HEAD, OPTIONS and TRACE, checked in the `CurrentUser` extractor right after the session) spends two per-account budgets: 120 a minute and 2,000 an hour. Past either, the usual 429 `rate-limited` with `Retry-After`; reads never spend them and other accounts are untouched. Generous for a person clicking, bounded for a script. Same in-process limiter and caveats as D39.
 
@@ -417,7 +417,7 @@ Revisit when Soldi adds verify-before-account (then sign-up answers the same 202
 
 **Categories in Lançar.** One sheet: search, the pinned row, every group of the kind with a `+` for a sub (D26 header-only parents included), `Novo grupo`; `Ver todas` and its nested dialog are gone. Duplicate names: same kind stays the server's 409 (`lower(name)` per kind); another outflow kind is matched client-side over the loaded list and offers `Usar esta categoria`; archived names are not flagged (no unarchive exists; the index allows the name again). Copy: `Tipo de Fluxo` reads `Quando acontece`, `Categoria Pai`/`Subcategoria` read `Grupo novo`/`Dentro de um grupo`, everywhere. Detail: `docs/specs/cards/SOL-140.md` "Technical design".
 
-## D44 — A monthly Conta series becomes a conta fixa; a conta fixa may vary (2026-11-22, owner + SOL-152, orchestrator; extends R8, keeps D35)
+## D44 — A monthly Conta series becomes a conta fixa; a conta fixa may vary (2026-11-22, owner + SOL-152, maintainer; extends R8, keeps D35)
 
 **Variable.**
 

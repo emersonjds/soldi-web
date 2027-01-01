@@ -32,17 +32,16 @@ Screenshots for every card (spec §13):
 Fidelity check for every card:
 
 - a side-by-side of each Stitch frame it touches against the real screen: 1440 for desktop frames, 390 for mobile frames;
-- `pixel` (sonnet) walks the frame's FIDELITY rows and marks each B row done or names the deviation;
+- visual review walks the frame's FIDELITY rows and marks each B row done or names the deviation;
 - an unlisted deviation is a finding, fixed on the same branch.
 
 Review:
 
-- `qa` (opus) when the card changes a contract or the diff is over 200 lines;
+- adversarial review when the card changes a contract or the diff is over 200 lines;
 - the fidelity check above, always.
 
 Agents:
 
-- Every prompt carries the absolute path and the branch, the `tdd` skill, caveman lite and ponytail. It names the graph (`search_graph`, `get_code_snippet`), context-mode for all output, this card, the spec section, and the model files below.
 - Each prompt ends with "Retorne dados brutos/síntese direta, sem preâmbulo nem narração".
 - One agent at a time.
 

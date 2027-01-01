@@ -13,7 +13,7 @@ Rejected: swipe-to-reveal (no desktop parity, fights vertical scroll) · context
 1. Row renders: icon, name, (top-level) savings chip if `is_savings`, kebab.
 2. Tap/click row body → edit sheet opens (existing `CategorySheet`), unchanged.
 3. Tap/click kebab → dropdown: **Editar** (opens the same sheet) · **Nova subcategoria em {name}** / **Novo cofrinho em {name}** (top-level only, same preset-parent sheet SOL-34's shortcut also opens) · **Excluir** (destructive style, red text).
-4. Excluir → immediate soft-delete + 5 s toast with **Desfazer**; closing the tab inside those 5 s keeps the undo (ponytail, no unarchive endpoint).
+4. Excluir → immediate soft-delete + 5 s toast with **Desfazer**; closing the tab inside those 5 s keeps the undo (no unarchive endpoint).
 5. Economia/Resgate (`is_savings`): kebab has **Editar** only — no Excluir, no "Nova subcategoria" item swap for cofrinho wording is unchanged from today.
 
 ## Copy (pt-BR, exact)
@@ -50,7 +50,7 @@ Rejected: swipe-to-reveal (no desktop parity, fights vertical scroll) · context
 - [ ] Kebab, menu and items are reachable and operable by keyboard alone; focus returns to the kebab on close.
 - [ ] No ghost "+" icon remains on any row at 375px or 1440px.
 
-## Orchestrator notes (override the text above where they differ)
+## Maintainer notes (override the text above where they differ)
 
 - `Economia`'s kebab: `Editar` and `Novo cofrinho em Economia`, no `Excluir`. `Resgate` never appears in this list (`GET /api/categories` leaves it out).
 - A cofrinho (child of Economia) has `Editar` and `Excluir`; its toast is `Cofrinho excluído`, and the `cofrinho-not-empty` error reads `Resgate tudo antes de excluir.`
