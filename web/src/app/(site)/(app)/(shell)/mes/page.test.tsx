@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1282,7 +1282,7 @@ describe("Mês", () => {
   });
 
   describe("Lista ou planilha explained (SOL-271)", () => {
-    const TITLE = "Lista ou planilha: você escolhe";
+    const TITLE = "Lista ou tabela: você escolhe";
     const intro = () => screen.findByRole("dialog", { name: TITLE });
 
     beforeEach(() => {
@@ -1299,8 +1299,8 @@ describe("Mês", () => {
       expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveAccessibleDescription(
         "Cada lançamento agrupado por dia, com filtros por tipo.",
       );
-      expect(within(dialog).getByRole("button", { name: "Ver em planilha" })).toHaveAccessibleDescription(
-        "O mês inteiro em colunas: Entrada, Saída, Diário e Saldo, como numa planilha.",
+      expect(within(dialog).getByRole("button", { name: "Ver em tabela" })).toHaveAccessibleDescription(
+        "O mês inteiro em colunas: Entrada, Saída, Diário e Saldo.",
       );
       expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveClass("min-h-11");
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
@@ -1320,7 +1320,7 @@ describe("Mês", () => {
     it("switches an empty month to Planilha from the explanation, remembered, and marks it seen", async () => {
       open(FRESH);
 
-      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em planilha" }));
+      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em tabela" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(await within(ledger()).findAllByRole("table")).not.toHaveLength(0);
       expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("open");
@@ -1406,7 +1406,7 @@ describe("Mês", () => {
       const address = window.location.href;
       await userEvent.click(within(filter()).getByRole("radio", { name: "Diário" }));
 
-      await userEvent.click(within(views()).getByRole("radio", { name: "Planilha" }));
+      await userEvent.click(within(views()).getByRole("radio", { name: "Tabela" }));
       expect(await within(ledger()).findAllByRole("table")).toHaveLength(12);
       expect(within(ledger()).queryByRole("radiogroup", { name: "Filtrar lançamentos" })).not.toBeInTheDocument();
       expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("open");
@@ -1432,7 +1432,7 @@ describe("Mês", () => {
       const rail = ["Termômetro do Mês", "Próximos meses", "Cofrinhos", "Para Onde Vai"];
       for (const name of rail) await screen.findByRole("region", { name });
 
-      await userEvent.click(within(views()).getByRole("radio", { name: "Planilha" }));
+      await userEvent.click(within(views()).getByRole("radio", { name: "Tabela" }));
       expect(await within(ledger()).findAllByRole("table")).not.toHaveLength(0);
       for (const name of rail) expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
       for (const name of ["Saldo hoje", "Contas a pagar"])
@@ -1452,7 +1452,7 @@ describe("Mês", () => {
       expect(
         await within(await screen.findByRole("region", { name: "Lançamentos" })).findAllByRole("table"),
       ).toHaveLength(12);
-      expect(within(views()).getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+      expect(within(views()).getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
     });
 
     it("shows the planilha's own failure when its one request fails, with no Lista error (SOL-253)", async () => {
@@ -1478,7 +1478,7 @@ describe("Mês", () => {
           await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("radiogroup", {
             name: "Ver lançamentos como",
           }),
-        ).getByRole("radio", { name: "Planilha" }),
+        ).getByRole("radio", { name: "Tabela" }),
       );
 
       expect(within(ledger()).getByRole("button", { name: "Lançamentos" })).toHaveAttribute("aria-expanded", "true");
@@ -1518,6 +1518,119 @@ describe("Mês", () => {
       expect(day).toHaveClass("ring-expense", "ring-2");
       act(() => vi.advanceTimersByTime(2000));
       expect(day).not.toHaveClass("ring-2");
+    });
+  });
+
+  describe("the year dropdown (SOL-307)", () => {
+    const TABLE = 400;
+    const JANUARY = { "GET /api/months/2027-01": { status: 200, body: { ...MONTH, month: "2027-01" } } };
+    const year = () => screen.getByRole("combobox", { name: "Ano dos lançamentos" });
+    const pick = async (name: string) => {
+      await userEvent.click(year());
+      await userEvent.click(screen.getByRole("option", { name }));
+    };
+    const show = (month: string) => {
+      setSearch(`m=${month}`);
+      rerender(<QueryClientProvider client={client}>{page()}</QueryClientProvider>);
+    };
+    const tables = () => within(ledger()).findAllByRole("table");
+
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("moves the month in Lista: another year opens at January, today's at today's month", async () => {
+      open(JANUARY);
+      expect(await screen.findByRole("combobox", { name: "Ano dos lançamentos" })).toHaveTextContent("2026");
+      await userEvent.click(year());
+      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["2027", "2026"]);
+
+      await userEvent.click(screen.getByRole("option", { name: "2027" }));
+      expect(window.location.search).toBe("?m=2027-01");
+      show("2027-01");
+      await waitFor(() => expect(year()).toHaveTextContent("2027"));
+
+      await pick("2026");
+      expect(window.location.search).toBe("?m=2026-11");
+    });
+
+    it("opens from the keyboard and gives the focus back", async () => {
+      open(JANUARY);
+      (await screen.findByRole("combobox", { name: "Ano dos lançamentos" })).focus();
+
+      await userEvent.keyboard("{Enter}{ArrowUp}{Enter}");
+
+      expect(window.location.search).toBe("?m=2027-01");
+      await waitFor(() => expect(year()).toHaveFocus());
+    });
+
+    describe("in Tabela", () => {
+      const scrollTo = () => vi.spyOn(Element.prototype, "scrollTo");
+
+      beforeEach(() => {
+        vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+          return this instanceof HTMLTableElement ? [...document.querySelectorAll("table")].indexOf(this) * TABLE : 0;
+        });
+        vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(12 * TABLE);
+      });
+
+      it("follows the scroll with m untouched, and the same year picked again brings its month back", async () => {
+        localStorage.setItem("soldi:open:ledger-planilha", "open");
+        const moved = scrollTo();
+        open(JANUARY);
+        expect(await screen.findByRole("combobox", { name: "Ano dos lançamentos" })).toHaveTextContent("2026");
+        await tables();
+
+        await pick("2027");
+        show("2027-01");
+        await waitFor(() => expect(year()).toHaveTextContent("2027"));
+        expect(moved.mock.lastCall?.[0]).toMatchObject({ left: 2 * TABLE });
+
+        const [scroller] = (await tables()).flatMap((table) => table.parentElement ?? []);
+        scroller.scrollLeft = 0;
+        fireEvent.scroll(scroller);
+        expect(year()).toHaveTextContent("2026");
+        expect(window.location.search).toBe("?m=2027-01");
+        const calls = moved.mock.calls.length;
+
+        await pick("2027");
+        expect(year()).toHaveTextContent("2027");
+        expect(moved.mock.calls.length).toBeGreaterThan(calls);
+        expect(moved.mock.lastCall?.[0]).toMatchObject({ left: 2 * TABLE });
+
+        await userEvent.click(screen.getByRole("button", { name: "Ir pra hoje" }));
+        expect(year()).toHaveTextContent("2026");
+      });
+
+      it("opens at the page's month after a year picked in Lista and another month in the hero", async () => {
+        const moved = scrollTo();
+        open(JANUARY);
+        await screen.findByRole("combobox", { name: "Ano dos lançamentos" });
+        await pick("2027");
+        show("2027-01");
+        await waitFor(() => expect(year()).toHaveTextContent("2027"));
+        show("2026-11");
+        await waitFor(() => expect(year()).toHaveTextContent("2026"));
+
+        await userEvent.click(within(ledger()).getByRole("radio", { name: "Tabela" }));
+
+        await tables();
+        expect(moved.mock.lastCall?.[0]).toMatchObject({ left: 0 });
+        expect(year()).toHaveTextContent("2026");
+      });
+    });
+
+    it("stays out with a single year, and while the opening date is missing", async () => {
+      vi.setSystemTime(new Date(2027, 0, 5, 12));
+      const settings = { ...SETTINGS, opening_date: "2027-01-01" };
+      open({ ...JANUARY, "GET /api/settings": { status: 200, body: settings } });
+      await screen.findByRole("region", { name: "Lançamentos" });
+      await waitFor(() => expect(client.getQueryData(["settings"])).toEqual(settings));
+      expect(screen.queryByRole("combobox", { name: "Ano dos lançamentos" })).not.toBeInTheDocument();
+
+      cleanup();
+      vi.setSystemTime(new Date(2026, 10, 5, 12));
+      open({ "GET /api/settings": { status: 500, body: problem(500, "Erro") } });
+      await screen.findByRole("region", { name: "Lançamentos" });
+      expect(screen.queryByRole("combobox", { name: "Ano dos lançamentos" })).not.toBeInTheDocument();
     });
   });
 

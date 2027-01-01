@@ -18,7 +18,7 @@ import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { LedgerViewsIntro, useViewsIntro } from "@/features/ledger-views-intro/ledger-views-intro";
 import { cn } from "@/lib/utils";
 import { PLANILHA_OPEN } from "@/shared/api/month-range";
-import { monthParam } from "@/shared/lib/date";
+import { monthParam, todayISO } from "@/shared/lib/date";
 import { replaceUrl } from "@/shared/lib/url";
 import { useStoredOpen } from "@/shared/lib/use-stored-open";
 import { PageError } from "@/shared/ui/page-state";
@@ -27,6 +27,7 @@ import { BillsOfMonth } from "@/widgets/bills-of-month/bills-of-month";
 import { CofrinhosGlance } from "@/widgets/cofrinhos-glance/cofrinhos-glance";
 import { Ledger, type LedgerFilter } from "@/widgets/ledger/ledger";
 import { PlanilhaView } from "@/widgets/ledger/planilha";
+import { planilhaYears } from "@/widgets/ledger/planilha-rows";
 import { HeroSkeleton, MonthHero, ThermometerCard } from "@/widgets/month-overview/month-overview";
 import { MonthsAhead } from "@/widgets/months-ahead/months-ahead";
 import { RedDayAlert } from "@/widgets/red-day-alert/red-day-alert";
@@ -87,6 +88,8 @@ const MonthScreen = () => {
   const [filter, setFilter] = useState<LedgerFilter>("all");
   const ledgerOpen = useStoredOpen("ledger");
   const planilha = useStoredOpen(PLANILHA_OPEN, false);
+  const [tableYear, setTableYear] = useState(month.slice(0, 4));
+  const [yearJump, setYearJump] = useState<{ month: string } | null>(null);
   const [filterMonth, setFilterMonth] = useState(month);
   if (filterMonth !== month) {
     setFilterMonth(month);
@@ -197,9 +200,24 @@ const MonthScreen = () => {
               onFilterChange={setFilter}
               open={ledgerOpen.open}
               onOpenChange={ledgerOpen.choose}
-              planilha={planilha.open ? <PlanilhaView month={month} highlight={highlight?.date ?? null} /> : undefined}
+              planilha={
+                planilha.open ? (
+                  <PlanilhaView
+                    month={month}
+                    highlight={highlight?.date ?? null}
+                    yearJump={yearJump}
+                    onYear={setTableYear}
+                  />
+                ) : undefined
+              }
               onPlanilhaChange={planilha.choose}
               onExplainViews={viewsIntro.show}
+              years={settings.data && planilhaYears(todayISO(), settings.data.opening_date)}
+              year={planilha.open ? tableYear : month.slice(0, 4)}
+              onYearPick={(next) => {
+                replaceUrl(`/mes?m=${next}`);
+                setYearJump({ month: next });
+              }}
               estimate={estimate}
               className="max-lg:order-3"
             />

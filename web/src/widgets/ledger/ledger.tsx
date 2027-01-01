@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, CreditCard } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
@@ -284,6 +285,10 @@ type LedgerProps = {
   onPlanilhaChange?: (planilha: boolean) => void;
   /** SOL-271: given, `Como funciona?` beside the switch reopens the views' explanation. */
   onExplainViews?: (trigger: HTMLElement) => void;
+  /** SOL-307: the dropdown's years and the month each opens at; it stays out with fewer than two. */
+  years?: { year: string; month: string }[];
+  year?: string;
+  onYearPick?: (month: string) => void;
   /** The Diário previsto per day (SOL-164); absent when off. */
   estimate?: string | null;
   className?: string;
@@ -305,6 +310,9 @@ export const Ledger = ({
   planilha,
   onPlanilhaChange,
   onExplainViews,
+  years = [],
+  year,
+  onYearPick,
   estimate,
   className,
 }: LedgerProps) => {
@@ -349,6 +357,20 @@ export const Ledger = ({
     if (!expanded) onOpenChange(true);
   };
 
+  const yearShown = expanded && years.length > 1;
+  const explain = onExplainViews && (
+    <Button
+      variant="ghost"
+      className={cn(
+        "text-muted-foreground min-h-11 px-2 text-sm font-medium",
+        yearShown && "self-start lg:order-last lg:self-auto",
+      )}
+      onClick={(event) => onExplainViews(event.currentTarget)}
+    >
+      Como funciona?
+    </Button>
+  );
+
   return (
     <section
       aria-labelledby="ledger-title"
@@ -358,19 +380,27 @@ export const Ledger = ({
       )}
     >
       <div className="flex items-center justify-between gap-2 lg:contents">
-        <h2 id="ledger-title" className="text-lg leading-6 font-semibold">
-          Lançamentos
-        </h2>
-        <div className="flex items-center gap-1 lg:col-start-3 lg:row-start-1">
-          {onExplainViews && (
-            <Button
-              variant="ghost"
-              className="text-muted-foreground min-h-11 px-2 text-sm font-medium"
-              onClick={(event) => onExplainViews(event.currentTarget)}
-            >
-              Como funciona?
-            </Button>
+        <div className="flex items-center gap-2">
+          <h2 id="ledger-title" className="text-lg leading-6 font-semibold">
+            Lançamentos
+          </h2>
+          {yearShown && (
+            <Select value={years.find((each) => each.year === year)?.month ?? ""} onValueChange={onYearPick}>
+              <SelectTrigger aria-label="Ano dos lançamentos" className="min-h-11 text-base">
+                <SelectValue placeholder={year} />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((each) => (
+                  <SelectItem key={each.year} value={each.month} className="min-h-11 text-base">
+                    {each.year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
+        </div>
+        <div className="flex items-center gap-1 lg:col-start-3 lg:row-start-1">
+          {!yearShown && explain}
           <SectionToggle open={expanded} onOpenChange={onOpenChange} label="Lançamentos" />
         </div>
       </div>
@@ -387,9 +417,10 @@ export const Ledger = ({
             Lista
           </ToggleGroupItem>
           <ToggleGroupItem value="planilha" className={VIEW_ITEM}>
-            Planilha
+            Tabela
           </ToggleGroupItem>
         </ToggleGroup>
+        {yearShown && explain}
         {expanded && !planilha && any && (
           <ToggleGroup
             type="single"

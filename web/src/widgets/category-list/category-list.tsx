@@ -47,7 +47,7 @@ const deletedTitle = (parent?: Category) => {
 };
 
 const deletedDescription = (children: number, parent?: Category) => {
-  if (parent?.is_savings) return "Guardados e resgates saem da planilha.";
+  if (parent?.is_savings) return "Guardados e resgates saem da tabela.";
   if (children === 0) return "Lançamentos continuam com a categoria.";
   return `${subcategories(children)} também; lançamentos continuam com a categoria.`;
 };
