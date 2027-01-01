@@ -2,6 +2,7 @@ import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient }
 import { toast } from "sonner";
 
 import { api, dataOrThrow, hasProblem, okOrThrow, problemMessage, type Schemas } from "@/shared/api/client";
+import { announceSaved } from "@/shared/lib/saved-item";
 
 export const categoriesQuery = queryOptions({
   queryKey: ["categories"],
@@ -38,6 +39,7 @@ export const useCreateCategory = () => {
     mutationFn: async (body: Schemas["CreateCategory"]) => dataOrThrow(await api.POST("/api/categories", { body })),
     onSuccess: (created) => {
       client.setQueryData(categoriesQuery.queryKey, (list) => list && [...list, created]);
+      announceSaved({ name: created.name, groupId: created.parent_id, hasAmount: false });
       void refresh(client);
     },
   });
@@ -66,9 +68,15 @@ export const useUpdateCategory = () => {
             : category,
         ),
       );
-      return () => client.setQueryData(queryKey, previous);
+      return {
+        rollback: () => client.setQueryData(queryKey, previous),
+        before: previous?.find((category) => category.id === id),
+      };
     },
-    onError: (_error, _body, rollback) => rollback?.(),
+    onSuccess: ({ name, parent_id }, _body, { before }) => {
+      if (before) announceSaved({ name, groupId: parent_id, previousGroupId: before.parent_id, hasAmount: false });
+    },
+    onError: (_error, _body, context) => context?.rollback(),
     onSettled: (_data, _error, { kind }) => refresh(client, kind ? ["month", "transactions", "report"] : []),
   });
 };

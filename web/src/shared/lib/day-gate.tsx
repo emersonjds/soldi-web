@@ -8,9 +8,9 @@ import { todayISO } from "./date";
 
 const CHECK_MS = 1000;
 
-const isBusy = () =>
-  document.querySelector("[role=dialog], [role=alertdialog]") !== null ||
-  (document.activeElement?.matches("input, textarea") ?? false);
+export const isDialogOpen = () => document.querySelector("[role=dialog], [role=alertdialog]") !== null;
+
+const isBusy = () => isDialogOpen() || (document.activeElement?.matches("input, textarea") ?? false);
 
 /** Restarts its screens and refetches once the calendar day changes; React Compiler keeps the day a screen first read. */
 export const DayGate = ({ children }: { children: ReactNode }) => {
