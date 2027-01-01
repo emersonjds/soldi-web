@@ -17,6 +17,8 @@ versions. This file covers the server and the web app together.
 - A card may carry its limit, `Limite (opcional)`, shown on its row only as a reminder, and `Editar cartão` opens from
   its fatura. Editing a card says that new days also move purchases already typed (SOL-297). Needs API 0.31.0.
 - A purchase on a fatura already paid in full names the day that payment leaves while it is still ahead (SOL-297).
+- Saving a conta or a subcategory under `Cartão` asks whether it is a credit card and offers `Cadastrar cartão`, which
+  opens the new card with that name filled in. Nothing is converted or deleted (SOL-298).
 
 ## 0.104.1
 

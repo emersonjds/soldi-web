@@ -114,8 +114,16 @@ const LimitField = ({ id, value, onChange }: { id: string; value: string; onChan
 const DAY_ERROR = "Escolha um dia de 1 a 31.";
 
 /** SOL-177: a new card asks only its name and the fatura's days; the API files it in the Cartão group. */
-const CardForm = ({ error, onSave }: { error?: string; onSave: (fields: Schemas["CreateBill"]) => void }) => {
-  const [draft, setDraft] = useState({ name: "", closingDay: "", dueDay: "", creditLimit: "" });
+const CardForm = ({
+  initialName = "",
+  error,
+  onSave,
+}: {
+  initialName?: string;
+  error?: string;
+  onSave: (fields: Schemas["CreateBill"]) => void;
+}) => {
+  const [draft, setDraft] = useState({ name: initialName, closingDay: "", dueDay: "", creditLimit: "" });
   const withLimit = useFeature("cards");
   const [submitted, setSubmitted] = useState(false);
   const name = draft.name.trim();
@@ -682,6 +690,8 @@ type EditBillSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
   /** SOL-177: the short form for a new card. */
   card?: boolean;
+  /** With `card`: what Nome opens with. */
+  cardName?: string;
   onCardCreated?: (card: Bill) => void;
   /** An edit or a new bill was sent; its failure is a toast. */
   onSaved?: () => void;
@@ -718,6 +728,7 @@ export const EditBillSheet = ({
   hint,
   onCloseAutoFocus,
   card = false,
+  cardName,
   onCardCreated,
   onSaved,
 }: EditBillSheetProps) => {
@@ -736,7 +747,7 @@ export const EditBillSheet = ({
         description="Um cartão de crédito e os dias da fatura."
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <CardForm error={newCard.failure} onSave={newCard.save} />
+        <CardForm initialName={cardName} error={newCard.failure} onSave={newCard.save} />
       </ResponsiveSheet>
     );
 

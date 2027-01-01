@@ -36,6 +36,7 @@ import { SettingsCurrency } from "@/entities/settings/settings-currency";
 import { useCachedSettings, useSettings } from "@/entities/settings/settings-query";
 import { useFeature, useMe } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
+import { CardHint } from "@/features/edit-bill/card-hint";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { cn, getInitials } from "@/lib/utils";
 import { type MonthSpan, MonthSpanProvider, PLANILHA_OPEN, planilhaSpan } from "@/shared/api/month-range";
@@ -339,6 +340,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             onOpenChange={setLaunching}
             billSheet={(props) => <EditBillSheet open {...props} />}
           />
+          <CardHint />
         </SidebarProvider>
       </SettingsCurrency>
     </MonthSpanProvider>
