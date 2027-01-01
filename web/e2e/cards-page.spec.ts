@@ -116,7 +116,11 @@ test("Cartões lists each card with its fatura, launches a purchase on it and fi
   await expect(rows.filter({ hasText: "Nubank" })).toContainText(/Limite R\$\s9\.999\.999\.999,99/);
   await expectNoClipped(page);
 
-  await page.getByRole("button", { name: "Lançar compra no Nubank" }).click();
+  const buy = page.getByRole("button", { name: "Lançar compra no Nubank" });
+  // A mouse over the toast keeps it open, and Playwright does not scroll a button out from under the tab bar.
+  await page.mouse.move(0, 0);
+  await buy.evaluate((button) => button.scrollIntoView({ block: "center" }));
+  await buy.click();
   await expect(
     page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Nubank", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
