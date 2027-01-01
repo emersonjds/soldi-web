@@ -683,6 +683,8 @@ type EditBillSheetProps = {
   /** SOL-177: the short form for a new card. */
   card?: boolean;
   onCardCreated?: (card: Bill) => void;
+  /** An edit or a new bill was sent; its failure is a toast. */
+  onSaved?: () => void;
 };
 
 const useCreateCard = (onCreated: (card: Bill) => void) => {
@@ -717,6 +719,7 @@ export const EditBillSheet = ({
   onCloseAutoFocus,
   card = false,
   onCardCreated,
+  onSaved,
 }: EditBillSheetProps) => {
   const save = useSaveBill(bill, onCreate);
   const newCard = useCreateCard((created) => {
@@ -754,6 +757,7 @@ export const EditBillSheet = ({
         pinned
         onSave={(fields) => {
           onOpenChange(false);
+          onSaved?.();
           save(fields);
         }}
         onArchive={

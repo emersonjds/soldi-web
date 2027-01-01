@@ -50,10 +50,23 @@ const useCardRows = () => {
   const views = useQueries({ queries: months.map((month) => monthQuery(month)) });
   const faturas = useQueries({ queries: needed.map(({ cardId, month }) => faturaQuery(month, cardId)) });
 
+  const [shown, setShown] = useState(false);
+  const loading = [cards, settings].some(isFirstLoad) || (!shown && [...views, ...faturas].some(isFirstLoad));
+  if (!loading && cards.data && !shown) setShown(true);
+
+  const readsOf = (cardId: string, month: string) => ({
+    view: views[months.indexOf(month)],
+    fatura: faturas[needed.findIndex((each) => each.cardId === cardId && each.month === month)],
+  });
+  const isLoading = (card: Card) =>
+    cardMonths(card, today)
+      .flatMap((month) => Object.values(readsOf(card.id, month)))
+      .some((query) => query && isFirstLoad(query));
+
   const read = (cardId: string, month: string): Fatura | undefined => {
     if (month < opening) return NOTHING;
-    const view = views[months.indexOf(month)]?.data;
-    const fatura = faturas[needed.findIndex((each) => each.cardId === cardId && each.month === month)]?.data;
+    const reads = readsOf(cardId, month);
+    const [view, fatura] = [reads.view?.data, reads.fatura?.data];
     if (!view || !fatura) return undefined;
     return {
       total: fatura.total,
@@ -71,16 +84,17 @@ const useCardRows = () => {
 
   return {
     cards,
-    loading: [cards, settings, ...views, ...faturas].some(isFirstLoad),
+    loading,
     rows: (cards.data ?? [])
-      .map((card) =>
-        cardRow(
+      .map((card) => ({
+        ...cardRow(
           card,
           { read: (month) => read(card.id, month), earlier: earlier(card), opening: openingDate },
           today,
           (amount) => formatMoney(amount, currency),
         ),
-      )
+        loading: isLoading(card),
+      }))
       .sort(byDateThenName),
     retry: () => {
       for (const query of [...views, ...faturas]) if (!query.data) query.refetch();
@@ -94,7 +108,7 @@ const Row = ({
   onLaunch,
   onRetry,
 }: {
-  row: CardRow;
+  row: CardRow & { loading: boolean };
   onOpen: () => void;
   onLaunch: () => void;
   onRetry: () => void;
@@ -137,7 +151,7 @@ const Row = ({
         <Button variant="outline" className="min-h-11" aria-label={`Lançar compra no ${name}`} onClick={onLaunch}>
           Lançar compra
         </Button>
-        {row.incomplete && (
+        {row.incomplete && !row.loading && (
           <Button variant="ghost" className="text-primary min-h-11" onClick={onRetry}>
             Tentar de novo
           </Button>
