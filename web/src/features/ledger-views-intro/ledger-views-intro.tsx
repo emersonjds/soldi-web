@@ -1,45 +1,32 @@
 "use client";
 
-import { type ReactNode, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
+import { storeSeen, useStoredSeen } from "@/shared/lib/seen-once";
 import { ResponsiveSheet } from "@/shared/ui/responsive-sheet";
 
 const SEEN_KEY = "soldi-ledger-views-intro";
 const BODY = "Veja seus lançamentos do jeito que preferir. Dá para trocar quando quiser, no topo de Lançamentos.";
 
-/** Storage throws a SecurityError when the browser blocks site data; it then reads as seen, so the intro never nags. */
-const storedSeen = () => {
-  try {
-    return localStorage.getItem(SEEN_KEY) !== null;
-  } catch {
-    return true;
-  }
-};
-const storeSeen = () => {
-  try {
-    localStorage.setItem(SEEN_KEY, "1");
-  } catch {
-    // Seen for this visit only.
-  }
-};
-const subscribeNever = () => () => undefined;
 const SKETCH_COLUMNS = ["entrada", "saida", "diario", "saldo"];
 const SKETCH_ROWS = ["header", "first", "second", "third"];
 
 /** SOL-271: opens by itself once per device when `ready`, and again on `show`. */
 export const useViewsIntro = (ready: boolean) => {
-  const stored = useSyncExternalStore(subscribeNever, storedSeen, () => true);
+  const stored = useStoredSeen(SEEN_KEY);
   const [dismissed, setDismissed] = useState(false);
   const [shown, setShown] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   return {
+    /** Explained on an earlier visit, so another notice may open in this one. */
+    settled: stored && !dismissed,
     open: shown || (ready && !stored && !dismissed),
     show: (from: HTMLElement) => {
       trigger.current = from;
       setShown(true);
     },
     dismiss: () => {
-      storeSeen();
+      storeSeen(SEEN_KEY);
       setDismissed(true);
       setShown(false);
     },
@@ -130,7 +117,7 @@ export const LedgerViewsIntro = ({ open, onDismiss, onChoose, onCloseAutoFocus }
     <ResponsiveSheet
       open={open}
       onOpenChange={(next) => !next && onDismiss()}
-      title="Lista ou planilha: você escolhe"
+      title="Lista ou tabela: você escolhe"
       description={BODY}
       onCloseAutoFocus={onCloseAutoFocus}
     >
@@ -146,9 +133,9 @@ export const LedgerViewsIntro = ({ open, onDismiss, onChoose, onCloseAutoFocus }
           onChoose={() => choose(false)}
         />
         <Option
-          name="Planilha"
-          action="Ver em planilha"
-          text="O mês inteiro em colunas: Entrada, Saída, Diário e Saldo, como numa planilha."
+          name="Tabela"
+          action="Ver em tabela"
+          text="O mês inteiro em colunas: Entrada, Saída, Diário e Saldo."
           sketch={<PlanilhaSketch />}
           onChoose={() => choose(true)}
         />

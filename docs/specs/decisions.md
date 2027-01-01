@@ -609,3 +609,7 @@ The owner asked for an app that never tells a person they are in debt. Every con
 ## D73 — A card may carry its limit, only as a reminder (2027-01-01, owner decision, SOL-297; amends D37 and D71)
 
 The person may type the limit of a card and read it back on `/cartoes`. It is a note: Soldi never shows what is left, a used share or a warning, and it enters no sum, because Soldi reads no bank feed and "available" would be wrong after the first purchase not typed. Empty is the default. The page, for now, opens only for accounts with the `cards` menu on (SOL-301). Detail: `docs/specs/cards/SOL-297.md`.
+
+## D74 — The table reaches back to the opening month, and is called Tabela (2027-01-01, owner request, SOL-307; amends D48)
+
+The Lançamentos grid, `Planilha` until now, reads `Tabela` everywhere a person sees it. It starts at the opening month instead of twelve months back, and a year dropdown beside the title moves between its years: today's year opens at today's month, any other at its first month. Months older than the page's 24-month request load in blocks of twelve as they come near.

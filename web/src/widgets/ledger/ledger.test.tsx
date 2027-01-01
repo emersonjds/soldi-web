@@ -315,7 +315,17 @@ describe("Ledger opens a conta's month (SOL-173)", () => {
 });
 
 describe("Ledger view switch (SOL-163)", () => {
-  const view = (props: { planilha?: boolean; open?: boolean; transactions?: Schemas["Transaction"][] } = {}) => {
+  const YEARS = [
+    { year: "2027", month: "2027-01" },
+    { year: "2026", month: "2026-11" },
+  ];
+  type Props = {
+    planilha?: boolean;
+    open?: boolean;
+    transactions?: Schemas["Transaction"][];
+    years?: typeof YEARS;
+  };
+  const view = (props: Props = {}) => {
     stubApi({
       "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
       "GET /api/bills?include_inactive=true": { status: 200, body: [] },
@@ -325,6 +335,7 @@ describe("Ledger view switch (SOL-163)", () => {
       onFilterChange: vi.fn(),
       onOpenChange: vi.fn(),
       onExplainViews: vi.fn(),
+      onYearPick: vi.fn(),
     };
     renderWithQuery(
       <Ledger
@@ -333,6 +344,8 @@ describe("Ledger view switch (SOL-163)", () => {
         filter="daily"
         open={props.open ?? true}
         planilha={props.planilha ? <p>A planilha</p> : undefined}
+        years={props.years}
+        year="2026"
         {...callbacks}
       />,
     );
@@ -344,8 +357,8 @@ describe("Ledger view switch (SOL-163)", () => {
     view();
 
     expect(within(views()).getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
-    expect(within(views()).getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "false");
-    expect(within(views()).getByRole("radio", { name: "Planilha" })).toHaveClass("min-h-11", "text-base");
+    expect(within(views()).getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "false");
+    expect(within(views()).getByRole("radio", { name: "Tabela" })).toHaveClass("min-h-11", "text-base");
     expect(screen.getByRole("radiogroup", { name: "Filtrar lançamentos" })).toBeInTheDocument();
     expect(screen.queryByText("A planilha")).not.toBeInTheDocument();
   });
@@ -353,7 +366,7 @@ describe("Ledger view switch (SOL-163)", () => {
   it("puts the planilha in place of the filters and the days in Planilha mode", () => {
     view({ planilha: true });
 
-    expect(within(views()).getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+    expect(within(views()).getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText("A planilha")).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Filtrar lançamentos" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
@@ -372,7 +385,7 @@ describe("Ledger view switch (SOL-163)", () => {
     const { onPlanilhaChange, onOpenChange } = view({ open: false });
     expect(screen.queryByRole("radiogroup", { name: "Filtrar lançamentos" })).not.toBeInTheDocument();
 
-    await userEvent.click(within(views()).getByRole("radio", { name: "Planilha" }));
+    await userEvent.click(within(views()).getByRole("radio", { name: "Tabela" }));
     expect(onPlanilhaChange).toHaveBeenCalledWith(true);
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
@@ -407,6 +420,33 @@ describe("Ledger view switch (SOL-163)", () => {
     expect(explain).toHaveClass("min-h-11");
     await userEvent.click(explain);
     expect(onExplainViews).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])(
+    "picks a year beside the title, a 44 px target, with the table %s (SOL-307)",
+    async (planilha) => {
+      const { onYearPick } = view({ years: YEARS, planilha });
+
+      const year = screen.getByRole("combobox", { name: "Ano dos lançamentos" });
+      expect(year).toHaveTextContent("2026");
+      expect(year).toHaveClass("min-h-11", "text-base");
+      expect(screen.getByRole("heading", { name: "Lançamentos" }).nextElementSibling).toBe(year);
+      expect(views().nextElementSibling).toBe(screen.getByRole("button", { name: "Como funciona?" }));
+
+      await userEvent.click(year);
+      await userEvent.click(screen.getByRole("option", { name: "2027" }));
+      expect(onYearPick).toHaveBeenCalledExactlyOnceWith("2027-01");
+    },
+  );
+
+  it.each([
+    ["a single year", { years: YEARS.slice(1) }],
+    ["a collapsed section", { years: YEARS, open: false }],
+  ])("keeps the header as it was with %s (SOL-307)", (_case, props) => {
+    view(props);
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Como funciona?" }).nextElementSibling).toHaveAttribute("aria-expanded");
   });
 });
 

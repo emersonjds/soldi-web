@@ -119,10 +119,7 @@ test("Diário previsto: off changes nothing; on from Ajustes it shows in the her
   expect(await totals()).toEqual(before);
 
   // Planilha cell and day detail.
-  await ledger
-    .getByRole("radiogroup", { name: "Ver lançamentos como" })
-    .getByRole("radio", { name: "Planilha" })
-    .click();
+  await ledger.getByRole("radiogroup", { name: "Ver lançamentos como" }).getByRole("radio", { name: "Tabela" }).click();
   const cell = ledger.locator(`[data-day="${tomorrow}"]`);
   const row = ledger.locator("tr").filter({ has: page.locator(`[data-day="${tomorrow}"]`) });
   await expect(row).toContainText(/10\.000,00/);
@@ -160,10 +157,7 @@ test("Diário previsto: off changes nothing; on from Ajustes it shows in the her
   await expect(ahead).toBeVisible();
   await expect(page.getByText("Diário previsto")).toHaveCount(0);
   expect(await totals()).toEqual(before);
-  await ledger
-    .getByRole("radiogroup", { name: "Ver lançamentos como" })
-    .getByRole("radio", { name: "Planilha" })
-    .click();
+  await ledger.getByRole("radiogroup", { name: "Ver lançamentos como" }).getByRole("radio", { name: "Tabela" }).click();
   await expect(row).toContainText(/10,00/);
   await expect(row).not.toContainText("inclui Diário previsto");
 
