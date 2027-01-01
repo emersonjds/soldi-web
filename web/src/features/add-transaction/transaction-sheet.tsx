@@ -913,6 +913,8 @@ type TransactionSheetProps = {
   onOpenChange: (open: boolean) => void;
   transaction?: Transaction;
   initialKind?: Draft["kind"];
+  /** The card Pagar com starts on; absent, Saldo. */
+  initialCardId?: string;
   initialCategory?: Schemas["Category"];
   initialDate?: string;
   /** The cofrinho `initialCategory` is, as the screen names it: the sheet is Guardar em it (SOL-287). */
@@ -942,6 +944,7 @@ export const TransactionSheet = ({
   onOpenChange,
   transaction,
   initialKind = "daily",
+  initialCardId = "",
   initialCategory,
   initialDate = todayISO(),
   cofrinho,
@@ -1120,7 +1123,7 @@ export const TransactionSheet = ({
         kind: initialKind,
         amount: "",
         category: initialCategory,
-        cardId: "",
+        cardId: initialCardId,
         date: initialDate,
         note: "",
         ...repeat,
@@ -1148,7 +1151,7 @@ export const TransactionSheet = ({
     >
       {hint && <p className="bg-secondary text-primary rounded-xl px-4 py-3 text-sm font-medium">{hint}</p>}
       <TransactionForm
-        key={transaction?.id ?? `${initialKind}-${initialCategory?.id}-${initialDate}`}
+        key={transaction?.id ?? `${initialKind}-${initialCategory?.id}-${initialDate}-${initialCardId}`}
         initial={initial}
         transaction={transaction}
         inCofrinho={Boolean(cofrinho)}

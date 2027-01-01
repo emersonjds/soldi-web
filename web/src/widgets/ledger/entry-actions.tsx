@@ -15,12 +15,14 @@ import {
   type Transaction,
   useCreateTransaction,
   useDeleteTransaction,
+  useHiddenTransactions,
 } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { useFaturaChange } from "@/features/add-transaction/use-fatura-change";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { useRemovePayment } from "@/features/pay-bill/use-remove-payment";
 import { problemMessage } from "@/shared/api/client";
+import { usePendingDeletes } from "@/shared/lib/use-pending-deletes";
 
 /** `card`: the name of the card the entry went on (D28). */
 export type Entry = { label: string; caption: string; card?: string };
@@ -42,6 +44,8 @@ export const useEntryActions = (
   const create = useCreateTransaction();
   const withdraw = useWithdraw();
   const remove = useDeleteTransaction();
+  const pending = usePendingDeletes();
+  const { hide, restore } = useHiddenTransactions();
   const fatura = useFaturaChange();
   const cards = useCards({ includeInactive: true });
   const transaction = selected?.transaction;
@@ -54,26 +58,58 @@ export const useEntryActions = (
     setEditing(true);
   };
 
-  const recreate = ({ date, amount, kind, category, cofrinho_id: categoryId, card_id, note = null }: Transaction) => {
+  const recreate = ({ date, amount, kind, category, cofrinho_id: categoryId, note = null }: Transaction) => {
     const outcome = { onError: () => toast.error("Não foi possível desfazer. Lance de novo.") };
     // The API takes a resgate only through its cofrinho.
     if (categoryId) return withdraw.mutate({ categoryId, date, amount, note }, outcome);
-    create.mutate({ date, amount, kind, category_id: category.id, card_id, note, category }, outcome);
+    create.mutate({ date, amount, kind, category_id: category.id, note, category }, outcome);
+  };
+
+  const refused = (error: unknown) => toast.error(problemMessage(error) ?? "Não foi possível excluir o lançamento.");
+
+  // A new POST would not bring back what the DELETE takes from the fatura's payment (SOL-303).
+  const destroyLater = (purchase: Transaction) => {
+    hide(purchase.id);
+    const commit = async () => {
+      if (!pending.current.delete(purchase.id)) return;
+      toast.dismiss(toastId);
+      try {
+        // mutate's own callbacks do not run once this screen is gone or another delete starts.
+        await remove.mutateAsync({ id: purchase.id });
+      } catch (error) {
+        restore(purchase.id);
+        return refused(error);
+      }
+      const [message] = await fatura.changed(purchase);
+      if (message) toast(message);
+    };
+    pending.current.set(purchase.id, commit);
+    const toastId = toast("Lançamento excluído", {
+      duration: 5000,
+      action: {
+        label: "Desfazer",
+        onClick: () => {
+          if (pending.current.delete(purchase.id)) restore(purchase.id);
+        },
+      },
+      onAutoClose: commit,
+      onDismiss: commit,
+    });
   };
 
   // Desfazer would re-create a member outside its series.
   const destroy = (transaction: Transaction) => {
     setConfirming(false);
+    // The API never lists an archived card.
+    const archivedCard = cards.data && !cards.data.some(({ id }) => id === transaction.card_id);
+    if (transaction.card_id && !transaction.series && !archivedCard) return destroyLater(transaction);
     remove.mutate(
       { id: transaction.id, scope: transaction.series ? scope : undefined },
       {
         onSuccess: async () => {
           if (transaction.series && scope !== "this") return toast("Série excluída");
           const [message = "Lançamento excluído"] = await fatura.changed(transaction);
-          // The API takes no new entry on an archived card, and never lists one.
-          const archivedCard =
-            transaction.card_id && cards.data && !cards.data.some(({ id }) => id === transaction.card_id);
-          if (transaction.series || archivedCard) return toast(message);
+          if (transaction.series || transaction.card_id) return toast(message);
           toast(message, {
             duration: 5000,
             action: {
@@ -82,7 +118,7 @@ export const useEntryActions = (
             },
           });
         },
-        onError: (error) => toast.error(problemMessage(error) ?? "Não foi possível excluir o lançamento."),
+        onError: refused,
       },
     );
   };

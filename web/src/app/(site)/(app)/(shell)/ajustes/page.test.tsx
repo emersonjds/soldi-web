@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { setSearch } from "@/test/next-navigation";
 import { renderWithQuery } from "@/test/render";
-import { signedIn } from "@/test/stub-api";
+import { ANA, signedIn } from "@/test/stub-api";
 
 import AjustesPage from "./page";
 
@@ -39,6 +39,25 @@ describe("Ajustes", () => {
     expect(within(lastList).getByText("Apagar lançamentos")).toHaveClass("text-destructive");
     expect(document.querySelector("form")).toBeNull();
     expect(screen.getByText(/^Versão \d+\.\d+\.\d+$/)).toBeInTheDocument();
+  });
+
+  it("shows Administração only to the owner, last before Apagar", async () => {
+    signedIn({}, { ...ANA, admin: true });
+    renderWithQuery(<AjustesPage />);
+
+    const row = await within(await screen.findByRole("region", { name: "Administração" })).findByRole("link");
+    expect(row).toHaveTextContent("Menus em testeQuem vê cada menu");
+    expect(row).toHaveAttribute("href", "/ajustes/menus");
+    expect(screen.getAllByRole("link").at(-2)).toBe(row);
+  });
+
+  it("lists Cartões after Contas fixas only with the feature on", async () => {
+    signedIn({}, { ...ANA, features: ["cards"] });
+    renderWithQuery(<AjustesPage />);
+
+    const row = await screen.findByRole("link", { name: /^Cartões/ });
+    expect(row).toHaveAttribute("href", "/cartoes");
+    expect(screen.getAllByRole("link").indexOf(row)).toBe(1);
   });
 
   it("names the stored theme on Aparência", () => {

@@ -1,12 +1,13 @@
 import type { ComponentProps } from "react";
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { useHiddenTransactions } from "@/entities/transaction/transaction-queries";
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
-import { BILLS_OF_MONTH, MERCADO, problem, signedIn } from "@/test/stub-api";
+import { ANA, BILL_ALUGUEL, BILLS_OF_MONTH, MERCADO, problem, signedIn } from "@/test/stub-api";
 
 import { FaturaSheet } from "./fatura-sheet";
 
@@ -65,13 +66,111 @@ const show = (
 ) => {
   const requests = signedIn({ [ROUTE]: { status: 200, body: { ...FATURA, ...fatura } } });
   renderWithQuery(
-    <FaturaSheet bill={{ ...PORTO_ROW, ...bill }} open onOpenChange={() => undefined} entrySheet={entrySheet} />,
+    <FaturaSheet
+      bill={{ ...PORTO_ROW, ...bill }}
+      open
+      onOpenChange={() => undefined}
+      entrySheet={entrySheet}
+      cardSheet={() => null}
+    />,
   );
   return requests;
 };
 
 const sheet = () => screen.findByRole("dialog", { name: "Fatura Porto" });
 const total = async () => within(await sheet()).findByText("R$ 399,90");
+
+it("leaves out a purchase whose DELETE waits on Desfazer (SOL-303)", async () => {
+  const Hide = () => {
+    const { hide } = useHiddenTransactions();
+    return (
+      <button type="button" onClick={() => hide(BIG.id)}>
+        Esconder
+      </button>
+    );
+  };
+  show({}, {}, () => <Hide />);
+  await userEvent.click(await within(await sheet()).findByText("Padaria"));
+  await userEvent.click(screen.getByRole("button", { name: "Esconder", hidden: true }));
+
+  expect(within(await sheet()).queryByText("Mercado grande")).not.toBeInTheDocument();
+  expect(within(await sheet()).getByText("Padaria")).toBeInTheDocument();
+});
+
+describe("Editar cartão on the FaturaSheet (SOL-297)", () => {
+  const PORTO: Schemas["Bill"] = { ...BILL_ALUGUEL, id: "card-porto", name: "Porto", amount: null, closing_day: 3 };
+  const withCards = { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } };
+  const open = (bills: Schemas["Bill"][], replies = {}, onOpenChange = vi.fn()) => {
+    const requests = signedIn({
+      [ROUTE]: { status: 200, body: FATURA },
+      "GET /api/bills": { status: 200, body: bills },
+      ...replies,
+    });
+    renderWithQuery(
+      <FaturaSheet
+        bill={PORTO_ROW}
+        open
+        onOpenChange={onOpenChange}
+        entrySheet={() => null}
+        cardSheet={({ bill, open: editing, onOpenChange: onEditingChange, onSaved }) =>
+          editing && (
+            <>
+              <button type="button" onClick={() => onEditingChange(false)}>
+                Editando {bill.name}
+              </button>
+              <button type="button" onClick={onSaved}>
+                Salvar
+              </button>
+            </>
+          )
+        }
+      />,
+    );
+    return requests;
+  };
+
+  it("opens the card's edit from the last button", async () => {
+    open([BILL_ALUGUEL, PORTO], withCards);
+
+    const edit = await screen.findByRole("button", { name: "Editar cartão" });
+    expect(edit).toHaveClass("min-h-11");
+    await total();
+    expect(
+      within(await sheet())
+        .getByText("R$ 399,90")
+        .compareDocumentPosition(edit),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await userEvent.click(edit);
+    await userEvent.click(screen.getByRole("button", { name: "Editando Porto" }));
+    expect(screen.queryByRole("button", { name: "Editando Porto" })).not.toBeInTheDocument();
+  });
+
+  it("closes once the card is saved, not when its edit is only closed", async () => {
+    const onOpenChange = vi.fn();
+    open([PORTO], withCards, onOpenChange);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Editar cartão" }));
+    await userEvent.click(screen.getByRole("button", { name: "Editando Porto" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Editar cartão" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("offers no edit for a deleted card", async () => {
+    const requests = open([BILL_ALUGUEL], withCards);
+    await total();
+    await waitFor(() => expect(requests.some(({ url }) => url.includes("/api/bills"))).toBe(true));
+    expect(screen.queryByRole("button", { name: "Editar cartão" })).not.toBeInTheDocument();
+  });
+
+  it("offers no edit and reads no cards while the feature is off", async () => {
+    const requests = open([PORTO]);
+    await total();
+    expect(screen.queryByRole("button", { name: "Editar cartão" })).not.toBeInTheDocument();
+    expect(requests.some(({ url }) => url.includes("/api/bills"))).toBe(false);
+  });
+});
 
 describe("FaturaSheet", () => {
   it("shows the total, when it is due and what weighs on it, group by group", async () => {
@@ -172,7 +271,15 @@ describe("FaturaSheet", () => {
       if (calls === 1) return Response.json(problem(500, "boom from the server"), { status: 500 });
       return Response.json(FATURA);
     });
-    renderWithQuery(<FaturaSheet bill={PORTO_ROW} open onOpenChange={() => undefined} entrySheet={() => null} />);
+    renderWithQuery(
+      <FaturaSheet
+        bill={PORTO_ROW}
+        open
+        onOpenChange={() => undefined}
+        entrySheet={() => null}
+        cardSheet={() => null}
+      />,
+    );
 
     const dialog = await sheet();
     expect(await within(dialog).findByText("Não foi possível carregar.")).toBeInTheDocument();
@@ -183,7 +290,15 @@ describe("FaturaSheet", () => {
 
   it("shows only the title without a bill", () => {
     signedIn();
-    renderWithQuery(<FaturaSheet bill={undefined} open onOpenChange={() => undefined} entrySheet={() => null} />);
+    renderWithQuery(
+      <FaturaSheet
+        bill={undefined}
+        open
+        onOpenChange={() => undefined}
+        entrySheet={() => null}
+        cardSheet={() => null}
+      />,
+    );
     expect(screen.getByRole("dialog", { name: "Fatura" })).toBeInTheDocument();
   });
 });

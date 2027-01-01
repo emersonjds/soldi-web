@@ -277,6 +277,8 @@ const axeViolations = async (page: Page) => {
 };
 
 const settleWholePage = async (page: Page) => {
+  // A content-visibility section fades its colors in whenever it is first drawn; axe must read the final ones.
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator("#topo figure").getByText("R$ 1.248,90", { exact: true }).first()).toBeVisible();

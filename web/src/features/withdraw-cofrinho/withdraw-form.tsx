@@ -11,6 +11,7 @@ import { hasProblem, problemMessage } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
 import { todayISO } from "@/shared/lib/date";
 import { formatMoney, positiveAmount } from "@/shared/lib/money";
+import { cents } from "@/shared/lib/tier";
 import { BrandButton } from "@/shared/ui/brand-button";
 import { DateChips } from "@/shared/ui/date-chips";
 import { HeroAmount } from "@/shared/ui/hero-amount";
@@ -48,11 +49,13 @@ export const WithdrawForm = ({
     );
   };
 
-  const problem =
-    withdraw.error &&
-    (hasProblem(withdraw.error, "insufficient-cofrinho")
-      ? `Você só tem ${formatMoney(cofrinho.balance, currency)} guardado aqui`
-      : (problemMessage(withdraw.error) ?? "Não foi possível resgatar."));
+  const refusal = (error: Error) => {
+    if (!hasProblem(error, "insufficient-cofrinho")) return problemMessage(error) ?? "Não foi possível resgatar.";
+    if (valid && cents(valid) > cents(cofrinho.balance))
+      return `Você só tem ${formatMoney(cofrinho.balance, currency)} guardado aqui`;
+    return "Nessa data o cofrinho ficaria sem saldo suficiente. Escolha outra data ou um valor menor.";
+  };
+  const problem = withdraw.error && refusal(withdraw.error);
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-6">
