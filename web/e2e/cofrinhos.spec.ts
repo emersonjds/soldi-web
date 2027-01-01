@@ -296,7 +296,7 @@ test("money saved and taken back leaves Saída at 0,00 and Entrada alone; below 
 
   await nav.getByRole("link", { name: "Mês" }).click();
   const views = page.getByRole("region", { name: "Lançamentos" });
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   const today = serverToday();
   const table = page.locator(`[data-month="${today.slice(0, 7)}"]`);
   const cells = table.locator("tr", { has: page.locator(`[data-day="${today}"]`) }).getByRole("cell");

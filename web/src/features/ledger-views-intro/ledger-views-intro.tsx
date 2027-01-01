@@ -130,7 +130,7 @@ export const LedgerViewsIntro = ({ open, onDismiss, onChoose, onCloseAutoFocus }
     <ResponsiveSheet
       open={open}
       onOpenChange={(next) => !next && onDismiss()}
-      title="Lista ou planilha: você escolhe"
+      title="Lista ou tabela: você escolhe"
       description={BODY}
       onCloseAutoFocus={onCloseAutoFocus}
     >
@@ -146,9 +146,9 @@ export const LedgerViewsIntro = ({ open, onDismiss, onChoose, onCloseAutoFocus }
           onChoose={() => choose(false)}
         />
         <Option
-          name="Planilha"
-          action="Ver em planilha"
-          text="O mês inteiro em colunas: Entrada, Saída, Diário e Saldo, como numa planilha."
+          name="Tabela"
+          action="Ver em tabela"
+          text="O mês inteiro em colunas: Entrada, Saída, Diário e Saldo."
           sketch={<PlanilhaSketch />}
           onChoose={() => choose(true)}
         />

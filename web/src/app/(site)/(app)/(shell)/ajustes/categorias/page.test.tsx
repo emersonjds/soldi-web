@@ -416,7 +416,7 @@ describe("Ajustes › Categorias", () => {
 
       await archive("Reserva");
       await screen.findByText("Cofrinho excluído");
-      expect(screen.getByText("Guardados e resgates saem da planilha.")).toBeInTheDocument();
+      expect(screen.getByText("Guardados e resgates saem da tabela.")).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(6000));
 
       expect(

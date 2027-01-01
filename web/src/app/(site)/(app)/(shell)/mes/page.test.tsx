@@ -1282,7 +1282,7 @@ describe("Mês", () => {
   });
 
   describe("Lista ou planilha explained (SOL-271)", () => {
-    const TITLE = "Lista ou planilha: você escolhe";
+    const TITLE = "Lista ou tabela: você escolhe";
     const intro = () => screen.findByRole("dialog", { name: TITLE });
 
     beforeEach(() => {
@@ -1299,8 +1299,8 @@ describe("Mês", () => {
       expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveAccessibleDescription(
         "Cada lançamento agrupado por dia, com filtros por tipo.",
       );
-      expect(within(dialog).getByRole("button", { name: "Ver em planilha" })).toHaveAccessibleDescription(
-        "O mês inteiro em colunas: Entrada, Saída, Diário e Saldo, como numa planilha.",
+      expect(within(dialog).getByRole("button", { name: "Ver em tabela" })).toHaveAccessibleDescription(
+        "O mês inteiro em colunas: Entrada, Saída, Diário e Saldo.",
       );
       expect(within(dialog).getByRole("button", { name: "Ver em lista" })).toHaveClass("min-h-11");
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
@@ -1320,7 +1320,7 @@ describe("Mês", () => {
     it("switches an empty month to Planilha from the explanation, remembered, and marks it seen", async () => {
       open(FRESH);
 
-      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em planilha" }));
+      await userEvent.click(within(await intro()).getByRole("button", { name: "Ver em tabela" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(await within(ledger()).findAllByRole("table")).not.toHaveLength(0);
       expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("open");
@@ -1406,7 +1406,7 @@ describe("Mês", () => {
       const address = window.location.href;
       await userEvent.click(within(filter()).getByRole("radio", { name: "Diário" }));
 
-      await userEvent.click(within(views()).getByRole("radio", { name: "Planilha" }));
+      await userEvent.click(within(views()).getByRole("radio", { name: "Tabela" }));
       expect(await within(ledger()).findAllByRole("table")).toHaveLength(12);
       expect(within(ledger()).queryByRole("radiogroup", { name: "Filtrar lançamentos" })).not.toBeInTheDocument();
       expect(localStorage.getItem("soldi:open:ledger-planilha")).toBe("open");
@@ -1432,7 +1432,7 @@ describe("Mês", () => {
       const rail = ["Termômetro do Mês", "Próximos meses", "Cofrinhos", "Para Onde Vai"];
       for (const name of rail) await screen.findByRole("region", { name });
 
-      await userEvent.click(within(views()).getByRole("radio", { name: "Planilha" }));
+      await userEvent.click(within(views()).getByRole("radio", { name: "Tabela" }));
       expect(await within(ledger()).findAllByRole("table")).not.toHaveLength(0);
       for (const name of rail) expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
       for (const name of ["Saldo hoje", "Contas a pagar"])
@@ -1452,7 +1452,7 @@ describe("Mês", () => {
       expect(
         await within(await screen.findByRole("region", { name: "Lançamentos" })).findAllByRole("table"),
       ).toHaveLength(12);
-      expect(within(views()).getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+      expect(within(views()).getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
     });
 
     it("shows the planilha's own failure when its one request fails, with no Lista error (SOL-253)", async () => {
@@ -1478,7 +1478,7 @@ describe("Mês", () => {
           await within(await screen.findByRole("region", { name: "Lançamentos" })).findByRole("radiogroup", {
             name: "Ver lançamentos como",
           }),
-        ).getByRole("radio", { name: "Planilha" }),
+        ).getByRole("radio", { name: "Tabela" }),
       );
 
       expect(within(ledger()).getByRole("button", { name: "Lançamentos" })).toHaveAttribute("aria-expanded", "true");
