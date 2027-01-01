@@ -12,6 +12,16 @@ export const planilhaMonths = (today: string, openingDate: string) => {
   return months;
 };
 
+/** SOL-307: the years of the planilha, newest first, each with the month it opens at: today's, January or the opening month. */
+export const planilhaYears = (today: string, openingDate: string) =>
+  planilhaMonths(today, openingDate)
+    .filter((month, index) => index === 0 || month.endsWith("-01"))
+    .map((first) => {
+      const year = first.slice(0, 4);
+      return { year, month: today.startsWith(year) ? today.slice(0, 7) : first };
+    })
+    .reverse();
+
 /** SOL-307: the request that holds `month`: the page's span, or one of the twelve-month blocks before it. */
 export const planilhaRange = (month: string, today: string, openingDate: string): MonthSpan => {
   let range = planilhaSpan(today, openingDate);
