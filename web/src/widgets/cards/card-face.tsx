@@ -8,7 +8,7 @@ import { Money } from "@/shared/ui/money";
 import type { CardRow } from "./card-row";
 
 const Chip = ({ className }: { className: string }) => (
-  <span aria-hidden="true" className={cn("h-7 w-9 rounded-md opacity-85", className)}>
+  <span aria-hidden="true" className={cn("h-7 w-9 rounded-[6px] opacity-85", className)}>
     <svg viewBox="0 0 36 28" fill="none" stroke="currentColor" strokeWidth="1.25" className="size-full" aria-hidden>
       <path d="M0 9.5h11.5M0 18.5h11.5M24.5 9.5H36M24.5 18.5H36M18 0v7M18 21v7" />
       <rect x="11.5" y="7" width="13" height="14" rx="3.5" />
@@ -36,7 +36,7 @@ export const CardFace = ({
       aria-describedby={detailsId}
       onClick={onOpen}
       className={cn(
-        "inset-ring-foreground/20 focus-visible:outline-ring flex aspect-[1.586] w-full flex-col justify-between gap-3 rounded-2xl bg-linear-to-br from-transparent from-25% p-4 text-left shadow-sm inset-ring hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2",
+        "inset-ring-foreground/20 focus-visible:outline-ring flex aspect-[1.586] w-full flex-col justify-between gap-3 rounded-[16px] bg-linear-to-br from-transparent from-25% p-4 text-left shadow-(--shadow-sm) inset-ring hover:shadow-(--shadow-lg) focus-visible:outline-2 focus-visible:outline-offset-2",
         face,
         depth,
       )}

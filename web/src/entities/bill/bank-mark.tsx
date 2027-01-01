@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { bankOf } from "./bank";
 
 const SIZES = {
-  row: { slot: "size-10", card: "h-7 w-10 rounded-md text-base", icon: "size-5" },
+  row: { slot: "size-10", card: "h-7 w-10 rounded-[6px] text-base", icon: "size-5" },
   chip: { slot: "h-4 w-6", card: "h-4 w-6 rounded-[3px] text-[0.625rem]", icon: "size-3" },
 };
 

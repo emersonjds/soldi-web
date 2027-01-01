@@ -37,6 +37,7 @@ const expectFace = async (face: Locator, color: string) => {
   expect(box?.height).toBeGreaterThanOrEqual((box?.width ?? 0) / 1.586 - 1);
   await expect(face).toHaveCSS("background-color", color);
   await expect(face).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(face).toHaveCSS("box-shadow", /1px inset/);
 };
 
 test("Cartões lists each card with its fatura, launches a purchase on it and fits every width (SOL-297)", async ({
