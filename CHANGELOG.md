@@ -7,6 +7,18 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.106.0
+
+### Added
+
+- A year dropdown beside `Lançamentos` goes back to 2026 and every year since the opening month, in Lista and Tabela
+  (SOL-307).
+- A one-time message on Mês thanks the person for using Soldi and shows where to turn on dark mode (SOL-308).
+
+### Changed
+
+- `Planilha` is now called `Tabela` (SOL-307).
+
 ## 0.105.0
 
 ### Added
