@@ -117,7 +117,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   const row = (day: string) => ledger.locator(`tr:has([data-day="${month}-${day}"])`);
   const saida = (day: string) => row(day).locator("td").nth(2);
   const saldo = (day: string) => row(day).locator("td").nth(4);
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   await expect(saida("12")).toHaveText(/^1\.345,26/);
   const saldoBefore = await centsIn(saldo("12"));
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate().toString();
@@ -130,7 +130,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await sheet.getByRole("button", { name: `Salvar valor de ${mes}` }).click();
   await expect(sheet).toBeHidden();
   await expect(ledger.getByRole("listitem", { name: "Caixa Habitação" })).toContainText("valor ajustado");
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   await expect(saida("12")).toHaveText(/^1\.400,00/);
   await expect.poll(() => centsIn(saldo("12"))).toBe(saldoBefore - 5474);
   expect(await centsIn(saldo(lastDay))).toBe(endBefore - 5474);
@@ -151,7 +151,7 @@ test("one month of a conta gets its own amount or is skipped, from Contas a paga
   await widths(page);
 
   // A Saída cell holding only the skipped month creates a conta; Colocar de volta, in Contas a pagar, brings it back.
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   await saida("08").click();
   const create = page.getByRole("dialog", { name: "Lançar" });
   await expect(create.getByRole("radio", { name: "Conta" })).toBeChecked();
@@ -326,7 +326,7 @@ for (const { settled, past } of [
     await expect(row.getByRole("button", { name: /desmarcar/i })).toHaveCount(0);
     expect(await payments()).toEqual([`${month}-${day}`]);
     const ledger = page.getByRole("region", { name: "Lançamentos" });
-    await ledger.getByRole("radio", { name: "Planilha" }).click();
+    await ledger.getByRole("radio", { name: "Tabela" }).click();
     const saldo = ledger.locator(`tr:has([data-day="${month}-${day}"])`).locator("td").nth(4);
     await expect(saldo).toContainText(",");
     const before = await centsIn(saldo);

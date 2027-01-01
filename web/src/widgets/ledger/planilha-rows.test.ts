@@ -4,7 +4,7 @@ import type { Schemas } from "@/shared/api/client";
 import { cents } from "@/shared/lib/tier";
 import { ESTIMATE_MONTH, MONTH, PLANILHA_MONTH } from "@/test/stub-api";
 
-import { planilhaMonths, planilhaRows, planilhaTotals } from "./planilha-rows";
+import { planilhaMonths, planilhaRows, planilhaTotals, planilhaYears } from "./planilha-rows";
 
 describe("planilhaTotals (SOL-188)", () => {
   it("sums Entrada, Saída and Diário as the cells show them, and keeps the last day for Saldo", () => {
@@ -127,12 +127,12 @@ describe("planilhaMonths", () => {
     expect(months.at(-1)).toBe("2027-10");
   });
 
-  it("starts 12 months back when the opening is older", () => {
-    const months = planilhaMonths("2026-11-05", "2025-01-01");
+  it("starts at the opening month however old it is (SOL-307)", () => {
+    const months = planilhaMonths("2027-01-01", "2024-11-20");
 
-    expect(months).toHaveLength(24);
-    expect(months[0]).toBe("2025-11");
-    expect(months).toContain("2026-01");
+    expect(months).toHaveLength(38);
+    expect(months[0]).toBe("2024-11");
+    expect(months.at(-1)).toBe("2027-12");
   });
 
   it("keeps the opening month when the opening is past today's month + 11", () => {
@@ -246,5 +246,20 @@ describe("planilhaRows", () => {
     });
     expect(opening[1].day).toBeNull();
     expect(opening[2].day?.date).toBe("2026-11-03");
+  });
+});
+
+describe("planilhaYears (SOL-307)", () => {
+  it("lists the years newest first: today's opens at today's month, the others at January or the opening month", () => {
+    expect(planilhaYears("2027-03-05", "2025-06-15")).toEqual([
+      { year: "2028", month: "2028-01" },
+      { year: "2027", month: "2027-03" },
+      { year: "2026", month: "2026-01" },
+      { year: "2025", month: "2025-06" },
+    ]);
+  });
+
+  it("holds a single year from an opening in this January", () => {
+    expect(planilhaYears("2027-01-05", "2027-01-01")).toEqual([{ year: "2027", month: "2027-01" }]);
   });
 });
