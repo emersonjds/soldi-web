@@ -250,6 +250,8 @@ The seeds become the owner's organized tree: Casa, Veículo, Saúde, Educação 
 
 ## D30 — Partial payments and paid faturas (2026-11-12, owner, SOL-106 QA)
 
+> (b) is superseded by D72 (SOL-295): nothing is refused for a paid fatura any more; a payment made in full follows the new total and a partial one carries the rest.
+
 (a) A fatura paid below its total carries `max(0, fatura − paid)` into the same card's fatura of the next month, with no interest; an overpayment stays as D28 says (the balance drops by the payment, nothing is carried). (b) A paid fatura is frozen: changing the `amount`, `date` or `card_id` of a card spend whose fatura is paid, putting a spend into a paid cycle (create, card set, date move) or deleting a spend of a paid fatura is refused 422 `fatura-paid` ("Essa fatura já foi paga."); changing a card's `closing_day` is refused the same way while any fatura of that card from the current month on is paid. Trade-off: the carry is derived from payments and spends on every read (D8), never stored. Detail: `docs/specs/2026-11-12-categories-and-cards.md` §4 "Partial payments and paid faturas".
 
 ## D31 — Year views count spending by purchase date; Gastos leave out savings and fatura payments (2026-11-12, SOL-103 panel, architect arbitrated)
@@ -603,3 +605,7 @@ The accumulation already worked (D28), but the person had to change a select fro
 ## D72 — A conta is never late (2026-12-31, owner request, panel, SOL-295; amends D30a, D55 and D56)
 
 The owner asked for an app that never tells a person they are in debt. Every conta, variable ones included, and every fatura enters the balance by itself on its due day. Someone who did not pay deletes that month, and pays it later on any date; a day that passed with no payment is out of the balance. Red rows, `Venceu`, `Atrasada desde` and `Não paguei` are gone. A fatura is the exception to "deleted is gone": its purchases happened, so the amount passes to the card's next fatura. Known cost: an entry typed by hand for a conta that already entered counts twice. Detail: `docs/specs/cards/SOL-295.md` here and in `soldi-api`.
+
+## D73 — A card may carry its limit, only as a reminder (2027-01-01, owner decision, SOL-297; amends D37 and D71)
+
+The person may type the limit of a card and read it back on `/cartoes`. It is a note: Soldi never shows what is left, a used share or a warning, and it enters no sum, because Soldi reads no bank feed and "available" would be wrong after the first purchase not typed. Empty is the default. The page, for now, opens only for accounts with the `cards` menu on (SOL-301). Detail: `docs/specs/cards/SOL-297.md`.
