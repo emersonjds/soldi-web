@@ -24,6 +24,7 @@ versions. This file covers the server and the web app together.
 
 - A cofrinho's history calls a deposit still ahead `Previsto`, and Reserva Livre's names the cofrinho of each movement.
   A back-dated resgate that the date refuses blames the date, and a Guardar dated ahead says why it is refused (SOL-293).
+- The purchase simulator names a payment already scheduled among the causes of a month in the red (SOL-292).
 
 ## 0.104.1
 
