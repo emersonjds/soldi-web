@@ -184,22 +184,25 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await expect(day).toBeFocused();
   await expect(goToday).toHaveCount(0);
 
-  // SOL-307: the year control reaches the other year and comes back to today's month.
-  const years = ledger.getByRole("group", { name: "Ano da tabela" });
-  const hasEarlierYear = opening.slice(0, 4) < today.slice(0, 4);
-  const [leave, comeBack] = hasEarlierYear ? ["Ano anterior", "Próximo ano"] : ["Próximo ano", "Ano anterior"];
+  // SOL-307: the year dropdown reaches the other year and comes back to today's month.
+  const years = ledger.getByRole("combobox", { name: "Ano dos lançamentos" });
+  const pickYear = async (name: string) => {
+    await years.click();
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  const thisYear = today.slice(0, 4);
+  const hasEarlierYear = opening.slice(0, 4) < thisYear;
   const otherMonth = hasEarlierYear ? opening.slice(0, 7) : `${year + 1}-01`;
-  await expect(years).toContainText(today.slice(0, 4));
-  await years.getByRole("button", { name: leave }).click();
-  await expect(years).toContainText(otherMonth.slice(0, 4));
+  await expect(years).toHaveText(thisYear);
+  expect((await years.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await pickYear(otherMonth.slice(0, 4));
+  await expect(years).toHaveText(otherMonth.slice(0, 4));
   await expect(ledger.locator(`table[data-month="${otherMonth}"]`)).toBeInViewport({ ratio: 0.3 });
   await expect(page).toHaveURL(new RegExp(`m=${otherMonth}`));
   await expectNoClipped(page);
-  await years.getByRole("button", { name: comeBack }).click();
-  await expect(years).toContainText(today.slice(0, 4));
+  await pickYear(thisYear);
+  await expect(years).toHaveText(thisYear);
   await expect.poll(() => todayInView(page, today)).toBe(true);
-  for (const name of [leave, comeBack])
-    expect((await years.getByRole("button", { name }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await day.focus();
 
   // SOL-171: today's Saída is a "-": a tap opens Lançar as a conta on today, and closing it leaves the grid in place.

@@ -3,7 +3,6 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
-  type ReactNode,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -40,7 +39,7 @@ import { replaceUrl } from "@/shared/lib/url";
 import { EstimateNote } from "@/shared/ui/estimate-note";
 import { Money } from "@/shared/ui/money";
 import { MonthLink } from "@/shared/ui/month-link";
-import { monthLabel, Switcher } from "@/shared/ui/month-switcher";
+import { monthLabel } from "@/shared/ui/month-switcher";
 import { PageError } from "@/shared/ui/page-state";
 import { TierPill } from "@/shared/ui/tier-pill";
 
@@ -800,9 +799,8 @@ const MonthBlock = ({ act, month, today, openingDate, highlight, flash, claim, e
 };
 
 /** `away`: today is off the scroller's view, so the button shows; it keeps its space either way. */
-const Toolbar = ({ away, onToday, children }: { away: boolean; onToday?: () => void; children?: ReactNode }) => (
+const Toolbar = ({ away, onToday }: { away: boolean; onToday?: () => void }) => (
   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    {children}
     <p className="text-muted-foreground text-sm">Valores em R$ · Toque num valor para lançar ou editar.</p>
     <Button
       variant="ghost"
@@ -823,8 +821,6 @@ const rowOf = (scroller: HTMLElement, date: string) =>
     Number(date.slice(8)) - 1
   ];
 
-const yearOf = (month: string) => Number(month.slice(0, 4));
-
 /** The middle of the three: `target` kept within `months`. */
 const clampMonth = (target: string, months: string[]) => [months[0], target, months[months.length - 1]].sort()[1];
 
@@ -835,6 +831,10 @@ type PlanilhaProps = {
   month?: string;
   /** The day ringed after a jump from the RedDayAlert. */
   highlight?: string | null;
+  /** SOL-307: a new object on each pick in the year dropdown; the planilha goes to its month. */
+  yearJump?: { month: string } | null;
+  /** SOL-307: the year of the first month in view. */
+  onYear?: (year: string) => void;
   /** The Diário previsto per day (SOL-164); absent when off. */
   estimate?: string | null;
 };
@@ -845,6 +845,8 @@ export const Planilha = ({
   openingDate,
   month = today.slice(0, 7),
   highlight = null,
+  yearJump = null,
+  onYear,
   estimate,
 }: PlanilhaProps) => {
   const scroller = useRef<HTMLDivElement>(null);
@@ -853,28 +855,29 @@ export const Planilha = ({
   const months = planilhaMonths(today, openingDate);
   const last = months[months.length - 1];
   const current = today.slice(0, 7);
-  /** SOL-307: the year of the first month in view. */
-  const [year, setYear] = useState(() => yearOf(clampMonth(month, months)));
 
   /** Spec §5: `target`'s table at the start (clamped to the range), today's row centered; the page stays put. */
   const place = (target: string, behavior: ScrollBehavior) => {
     placed.current = target;
     const box = scroller.current;
     const shown = clampMonth(target, months);
-    setYear(yearOf(shown));
+    onYear?.(shown.slice(0, 4));
     const table = box?.querySelector<HTMLTableElement>(`[data-month="${shown}"]`);
     if (!box || !table) return;
     const row = shown === current ? rowOf(box, today) : undefined;
     const top = row ? table.offsetTop + row.offsetTop - (box.clientHeight - row.offsetHeight) / 2 : 0;
     box.scrollTo({ left: table.offsetLeft, top, behavior });
   };
-  const follow = useEffectEvent((target: string) => {
-    if (placed.current !== target) place(target, "auto");
+  const followed = useRef(yearJump);
+  const follow = useEffectEvent((target: string, jumped: typeof yearJump) => {
+    if (jumped && jumped !== followed.current) place(jumped.month, "auto");
+    else if (placed.current !== target) place(target, "auto");
+    followed.current = jumped;
   });
   // Before the months' observers first look: the blocks at scrollLeft 0 are not fetched.
   useLayoutEffect(() => {
-    follow(month);
-  }, [month]);
+    follow(month, yearJump);
+  }, [month, yearJump]);
 
   /** A focus asked for a day whose month has not loaded, and what had the focus then. */
   const pending = useRef<{ date: string; from: Element | null }>(null);
@@ -947,7 +950,7 @@ export const Planilha = ({
     const tables = [...box.querySelectorAll<HTMLTableElement>("[data-month]")];
     const atEnd = box.scrollLeft > 0 && box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
     const first = tables.find((table) => table.offsetLeft >= box.scrollLeft - 1);
-    setYear(yearOf((!atEnd && first?.dataset.month) || last));
+    onYear?.(((!atEnd && first?.dataset.month) || last).slice(0, 4));
   };
 
   const track = () => {
@@ -981,29 +984,9 @@ export const Planilha = ({
     for (const animation of row?.getAnimations?.({ subtree: true }) ?? []) animation.currentTime = 0;
   };
 
-  /** SOL-307: today's year opens at today's month, any other at its first month. */
-  const goToYear = (target: number) => {
-    const first = target === yearOf(current) ? current : clampMonth(`${target}-01`, months);
-    replaceUrl(`?m=${first}`);
-    place(first, "auto");
-  };
-
   return (
     <div data-planilha className="@container flex flex-col gap-3">
-      <Toolbar away={month !== current || !seen} onToday={goToday}>
-        {yearOf(months[0]) < yearOf(last) && (
-          <Switcher
-            legend="Ano da tabela"
-            label={year}
-            previousLabel="Ano anterior"
-            nextLabel="Próximo ano"
-            atStart={year <= yearOf(months[0])}
-            atEnd={year >= yearOf(last)}
-            onShift={(delta) => goToYear(year + delta)}
-            tone="surface"
-          />
-        )}
-      </Toolbar>
+      <Toolbar away={month !== current || !seen} onToday={goToday} />
       <div
         ref={scroller}
         onScroll={track}
@@ -1070,7 +1053,10 @@ export const Planilha = ({
 };
 
 /** Spec SOL-163 §2. */
-export const PlanilhaView = ({ month, highlight }: Pick<PlanilhaProps, "highlight"> & { month: string }) => {
+export const PlanilhaView = ({
+  month,
+  ...view
+}: Pick<PlanilhaProps, "highlight" | "yearJump" | "onYear"> & { month: string }) => {
   const settings = useCachedSettings();
   if (settings.isError)
     return <PageError message="Não foi possível carregar a tabela." onRetry={() => settings.refetch()} />;
@@ -1089,7 +1075,7 @@ export const PlanilhaView = ({ month, highlight }: Pick<PlanilhaProps, "highligh
       today={todayISO()}
       openingDate={settings.data.opening_date}
       month={month}
-      highlight={highlight}
+      {...view}
       estimate={activeEstimate(settings.data)}
     />
   );
