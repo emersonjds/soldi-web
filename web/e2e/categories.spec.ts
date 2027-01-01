@@ -222,13 +222,20 @@ test("a subcategory under Cartão offers to become a card, and fits every width 
   await sheet.getByLabel("Nome", { exact: true }).fill(name);
   await sheet.getByRole("button", { name: "Criar", exact: true }).click();
 
-  await expect(page.getByText(`${name} é um cartão de crédito?`)).toBeVisible();
+  const question = page.getByText(`${name} é um cartão de crédito?`);
+  const advice = page.getByText("Cadastre como cartão para juntar as compras numa fatura.");
+  await expect(question).toBeVisible();
+  // Sonner keeps every toast while the pointer rests on one.
+  await page.mouse.move(0, 0);
+  await expect(page.getByText("Categoria criada")).toBeHidden({ timeout: 10_000 });
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 812 });
     for (const action of ["Cadastrar cartão", "Agora não"]) {
       const button = page.getByRole("button", { name: action, exact: true });
       await expect(button).toBeInViewport({ ratio: 1 });
       expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const adviceBox = await advice.boundingBox();
+      expect((await button.boundingBox())?.y).toBeGreaterThanOrEqual((adviceBox?.y ?? 0) + (adviceBox?.height ?? 0));
     }
     await expectNoClipped(page);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/card-hint-${width}.png` });

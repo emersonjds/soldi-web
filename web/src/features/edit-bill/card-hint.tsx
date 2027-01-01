@@ -61,7 +61,7 @@ export const CardHint = () => {
         duration: Number.POSITIVE_INFINITY,
         classNames: {
           toast: "flex-wrap",
-          content: "basis-full wrap-anywhere",
+          content: "basis-full! wrap-anywhere",
           actionButton: button,
           cancelButton: button,
         },
