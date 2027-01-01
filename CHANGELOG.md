@@ -11,6 +11,9 @@ versions. This file covers the server and the web app together.
 
 - `Ajustes > Menus em teste`, for the owner only: opens each new menu to nobody, to the owner or to everyone, without a
   deploy (SOL-301). Needs API 0.30.0.
+- `Cartões`, while its menu is open to the account: one row per card with the fatura that leaves the balance first, the
+  day it leaves and until when purchases still join it, plus `Lançar compra` with that card already chosen. Opens from
+  the sidebar, from `Faturas de cartão` on Mês and from Ajustes (SOL-297).
 
 ## 0.104.1
 
