@@ -14,12 +14,14 @@ import {
   SunMoon,
   Tags,
   Thermometer,
+  ToggleRight,
   Trash2,
   UserRoundCog,
 } from "lucide-react";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { useCachedSettings } from "@/entities/settings/settings-query";
+import { useAdmin } from "@/entities/user/session";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/shared/lib/currency";
 import { THEME_LABEL, type Theme, useTheme } from "@/shared/lib/theme";
@@ -103,6 +105,11 @@ const groups = (currency: Currency | undefined, theme: Theme): [string, Item[]][
   ],
 ];
 
+const ADMIN: [string, Item[]] = [
+  "Administração",
+  [{ href: "/ajustes/menus", label: "Menus em teste", hint: "Quem vê cada menu", icon: ToggleRight }],
+];
+
 const DELETE: Item = {
   href: "/ajustes/apagar",
   label: "Apagar lançamentos",
@@ -125,6 +132,7 @@ const AjustesPage = () => {
   const router = useRouter();
   const currency = useCachedSettings().data?.currency;
   const theme = useTheme();
+  const admin = useAdmin();
 
   useEffect(() => {
     const target = OLD_ANCHORS.get(window.location.hash.slice(1));
@@ -136,7 +144,7 @@ const AjustesPage = () => {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <h1 className="text-[22px] leading-7 font-bold lg:text-[28px] lg:leading-9">Ajustes</h1>
-      {groups(currency, theme).map(([title, items]) => (
+      {[...groups(currency, theme), ...(admin ? [ADMIN] : [])].map(([title, items]) => (
         <section key={title} aria-label={title} className="flex flex-col gap-2">
           <h2 className="text-muted-foreground px-1 text-sm font-medium">{title}</h2>
           <Rows items={items} />
