@@ -8,7 +8,7 @@ import { router, setPathname } from "@/test/next-navigation";
 import { renderHookWithQuery, renderWithQuery } from "@/test/render";
 import { ANA, anonymous, problem, signedIn, stubApi } from "@/test/stub-api";
 
-import { redirectFor, SessionGate, SessionProvider, useLeave, useMe } from "./session";
+import { redirectFor, SessionGate, SessionProvider, useAdmin, useFeature, useLeave, useMe } from "./session";
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 
@@ -42,6 +42,35 @@ describe("redirectFor", () => {
     [ANA, "/ajustes", undefined],
   ])("sends %o at %s to %s", (user, path, target) => {
     expect(redirectFor(user, path)).toBe(target);
+  });
+});
+
+describe("useFeature and useAdmin", () => {
+  const access = async (reply: { status: number; body: unknown }) => {
+    stubApi({ "GET /api/auth/me": reply });
+    const { result } = renderHookWithQuery(() => ({ me: useMe(), cards: useFeature("cards"), admin: useAdmin() }));
+    expect(result.current).toMatchObject({ cards: false, admin: false });
+    await waitFor(() => expect(result.current.me.isPending).toBe(false));
+    return { cards: result.current.cards, admin: result.current.admin };
+  };
+
+  it("are on when the account has the feature and is the owner", async () => {
+    expect(await access({ status: 200, body: { ...ANA, admin: true, features: ["cards"] } })).toEqual({
+      cards: true,
+      admin: true,
+    });
+  });
+
+  it.each([
+    ["the account has neither", { status: 200, body: ANA }],
+    [
+      "an older API answers without the fields",
+      { status: 200, body: { ...ANA, admin: undefined, features: undefined } },
+    ],
+    ["nobody is signed in", { status: 401, body: problem(401, "Entre na sua conta.") }],
+    ["the read fails", { status: 500, body: problem(500, "Falhou.") }],
+  ])("are off when %s", async (_case, reply) => {
+    expect(await access(reply)).toEqual({ cards: false, admin: false });
   });
 });
 

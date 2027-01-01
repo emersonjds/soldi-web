@@ -54,6 +54,8 @@ export const ANA: Schemas["User"] = {
   onboarded: true,
   tour_seen: true,
   email_verified: true,
+  admin: false,
+  features: [],
 };
 
 export const SETTINGS: Schemas["Settings"] = {
