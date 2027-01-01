@@ -1,15 +1,25 @@
 import type { Schemas } from "@/shared/api/client";
-import { planilhaSpan } from "@/shared/api/month-range";
+import { type MonthSpan, planilhaSpan } from "@/shared/api/month-range";
 import { addMonths, lastDay } from "@/shared/lib/date";
 import { minusMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 
-/** Spec SOL-163 §5: `max(opening month, today's month − 12)` to today's month + 11, as `YYYY-MM`; at least the opening month. */
+/** SOL-307: the opening month to today's month + 11, as `YYYY-MM`; at least the opening month. */
 export const planilhaMonths = (today: string, openingDate: string) => {
-  const { from, to } = planilhaSpan(today, openingDate);
+  const { to } = planilhaSpan(today, openingDate);
   const months: string[] = [];
-  for (let month = from; month <= to; month = addMonths(month, 1)) months.push(month);
+  for (let month = openingDate.slice(0, 7); month <= to; month = addMonths(month, 1)) months.push(month);
   return months;
+};
+
+/** SOL-307: the request that holds `month`: the page's span, or one of the twelve-month blocks before it. */
+export const planilhaRange = (month: string, today: string, openingDate: string): MonthSpan => {
+  let range = planilhaSpan(today, openingDate);
+  while (month < range.from) {
+    const [, from] = [addMonths(range.from, -12), openingDate.slice(0, 7)].sort();
+    range = { from, to: addMonths(range.from, -1) };
+  }
+  return range;
 };
 
 /** A calendar day of the planilha; `day` is null before the opening date. */

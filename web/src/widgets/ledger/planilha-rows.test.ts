@@ -127,12 +127,12 @@ describe("planilhaMonths", () => {
     expect(months.at(-1)).toBe("2027-10");
   });
 
-  it("starts 12 months back when the opening is older", () => {
-    const months = planilhaMonths("2026-11-05", "2025-01-01");
+  it("starts at the opening month however old it is (SOL-307)", () => {
+    const months = planilhaMonths("2027-01-01", "2024-11-20");
 
-    expect(months).toHaveLength(24);
-    expect(months[0]).toBe("2025-11");
-    expect(months).toContain("2026-01");
+    expect(months).toHaveLength(38);
+    expect(months[0]).toBe("2024-11");
+    expect(months.at(-1)).toBe("2027-12");
   });
 
   it("keeps the opening month when the opening is past today's month + 11", () => {
