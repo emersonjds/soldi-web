@@ -9,6 +9,7 @@ import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient }
 import { api, okOrThrow, type Schemas } from "@/shared/api/client";
 import { clearPrivateStorage } from "@/shared/lib/private-storage";
 import { QueryProvider } from "@/shared/lib/query-client";
+import { reportFailure } from "@/shared/lib/sentry";
 import { PageError, PageLoading } from "@/shared/ui/page-state";
 
 import { fetchMe, forgetPerson } from "./signed-in";
@@ -30,17 +31,33 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => (
   <QueryProvider onSessionLost={endSession}>{children}</QueryProvider>
 );
 
+const readMe = async (queryClient: QueryClient) => {
+  const user = await fetchMe();
+  if (!user) endSession(queryClient);
+  return user;
+};
+
 export const meQuery = queryOptions({
   queryKey: ME_KEY,
-  queryFn: async ({ client }) => {
-    const user = await fetchMe();
-    if (!user) endSession(client);
-    return user;
-  },
+  queryFn: ({ client }) => readMe(client),
   staleTime: Number.POSITIVE_INFINITY,
 });
 
+/** A failed refetch of `meQuery` replaces the whole app with an error; a failure here keeps the cached user. */
+export const refreshMe = async (queryClient: QueryClient) => {
+  try {
+    queryClient.setQueryData(meQuery.queryKey, await readMe(queryClient));
+  } catch (error) {
+    if (error instanceof Error) reportFailure(error);
+  }
+};
+
 export const useMe = () => useQuery(meQuery);
+
+/** Off until the session is read, when the read fails and when an older API leaves the field out. */
+export const useFeature = (feature: Schemas["Feature"]) => useMe().data?.features?.includes(feature) ?? false;
+
+export const useAdmin = () => useMe().data?.admin ?? false;
 
 export const redirectFor = (user: User | null, pathname: string) => {
   if (!user) return "/entrar";

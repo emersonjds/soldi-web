@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { useMonth } from "@/entities/month/month-query";
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
 import {
+  ANA,
   BILL_ALUGUEL,
   BILL_LUZ,
   BILLS,
@@ -703,6 +704,41 @@ describe("Contas a pagar", () => {
       ).toEqual(["Luz (Enel)", "Aluguel Residencial"]);
       expect(within(group("Valor variável")).getByRole("listitem", { name: "Água" })).toBeInTheDocument();
       expect(within(group("Faturas de cartão")).getByRole("listitem", { name: "Fatura Porto" })).toBeInTheDocument();
+    });
+
+    it("links Faturas de cartão to Cartões only with the feature on", async () => {
+      show(MIXED);
+      await loaded();
+      expect(within(card()).queryByRole("link", { name: "Ver cartões" })).not.toBeInTheDocument();
+      cleanup();
+
+      show(MIXED, { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } });
+      const link = await screen.findByRole("link", { name: "Ver cartões" });
+      expect(link).toHaveAttribute("href", "/cartoes");
+      expect(link).toHaveClass("min-h-11");
+      expect(headers()).toHaveLength(3);
+      expect(link.closest("button")).toBeNull();
+    });
+
+    it("links Cartões beside the title when the month has only faturas", async () => {
+      const on = { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } };
+      show([PORTO], on);
+      const link = await screen.findByRole("link", { name: "Ver cartões" });
+      expect(link).toHaveAttribute("href", "/cartoes");
+      expect(link).toHaveClass("min-h-11");
+      expect(link.closest("h2")).toBeNull();
+      expect(link.closest('[data-slot="card-header"]')).not.toBeNull();
+      expect(headers()).toHaveLength(0);
+      cleanup();
+
+      show([PORTO]);
+      await loaded();
+      expect(screen.queryByRole("link", { name: "Ver cartões" })).not.toBeInTheDocument();
+      cleanup();
+
+      show([AGUA], on);
+      await loaded();
+      expect(screen.queryByRole("link", { name: "Ver cartões" })).not.toBeInTheDocument();
     });
 
     it("hides a group's rows when its header closes and keeps its summary", async () => {

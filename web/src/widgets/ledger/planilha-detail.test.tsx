@@ -715,6 +715,19 @@ describe("Planilha Diário previsto (SOL-164)", () => {
     ]);
   });
 
+  it("keeps a deleted card purchase out of the day while its DELETE waits, whatever refetches (SOL-303)", async () => {
+    const { client } = show(ESTIMATED);
+    const detail = await tap("Sábado, 7 de novembro");
+    await userEvent.click(await within(detail).findByText("Jantar"));
+    await screen.findByRole("button", { name: "Porto" });
+    await userEvent.click(screen.getByRole("button", { name: "Excluir lançamento" }));
+    await act(() => client.invalidateQueries({ queryKey: ["month"] }));
+
+    const again = await tap("Sábado, 7 de novembro");
+    expect(within(again).getByText("Padaria")).toBeInTheDocument();
+    expect(within(again).queryByText("Jantar")).not.toBeInTheDocument();
+  });
+
   it("S13: shows no estimate item or link once the typed Diário reaches it", async () => {
     show(ESTIMATED, "2026-03-10", "50.00");
 

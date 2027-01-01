@@ -7,6 +7,29 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.105.0
+
+### Added
+
+- `Ajustes > Menus em teste`, for the owner only: opens each new menu to nobody, to the owner or to everyone, without a
+  deploy (SOL-301). Needs API 0.30.0.
+- `Cartões`, while its menu is open to the account: one row per card with the fatura that leaves the balance first, the
+  day it leaves and until when purchases still join it, plus `Lançar compra` with that card already chosen. Opens from
+  the sidebar, from `Faturas de cartão` on Mês and from Ajustes (SOL-297).
+- A card may carry its limit, `Limite (opcional)`, shown on its row only as a reminder, and `Editar cartão` opens from
+  its fatura. Editing a card says that new days also move purchases already typed (SOL-297). Needs API 0.31.0.
+- A purchase on a fatura already paid in full names the day that payment leaves while it is still ahead (SOL-297).
+- Saving a conta or a subcategory under `Cartão` asks whether it is a credit card and offers `Cadastrar cartão`, which
+  opens the new card with that name filled in. Nothing is converted or deleted (SOL-298).
+
+### Fixed
+
+- A cofrinho's history calls a deposit still ahead `Previsto`, and Reserva Livre's names the cofrinho of each movement.
+  A back-dated resgate that the date refuses blames the date, and a Guardar dated ahead says why it is refused (SOL-293).
+- The purchase simulator names a payment already scheduled among the causes of a month in the red (SOL-292).
+- `Desfazer` on a deleted card purchase keeps the payment of its fatura as it was: the deletion only reaches the server
+  once the toast closes, or at once when the tab closes, hides or the screen changes (SOL-303).
+
 ## 0.104.1
 
 ### Fixed
