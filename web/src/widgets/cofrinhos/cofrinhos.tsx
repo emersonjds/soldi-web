@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { ArrowDownToLine, ArrowUpFromLine, LayoutGrid, List, ListFilter, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import { problemCopy, type Schemas } from "@/shared/api/client";
 import { shortDay, todayISO } from "@/shared/lib/date";
 import { positiveAmount } from "@/shared/lib/money";
 import { cents } from "@/shared/lib/tier";
+import { usePendingDeletes } from "@/shared/lib/use-pending-deletes";
 import { BrandButton } from "@/shared/ui/brand-button";
 import { Money } from "@/shared/ui/money";
 import { PageError } from "@/shared/ui/page-state";
@@ -270,23 +271,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     failed: "Não foi possível excluir o cofrinho.",
   });
   const bills = useBills();
-  const pending = useRef(new Map<string, () => void>());
-  // A delete waiting on Desfazer still leaves when the tab closes, hides or the route changes.
-  useEffect(() => {
-    const flush = () => {
-      for (const commit of pending.current.values()) commit();
-    };
-    const flushHidden = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", flushHidden);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", flushHidden);
-      flush();
-    };
-  }, []);
+  const pending = usePendingDeletes();
   const [selectedId, setSelectedId] = useState<string>();
   const [withdrawing, setWithdrawing] = useState(false);
   const [saving, setSaving] = useState<Editing & { cofrinho?: string }>({ open: false });
