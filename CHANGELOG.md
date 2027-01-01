@@ -14,6 +14,9 @@ versions. This file covers the server and the web app together.
 - `Cartões`, while its menu is open to the account: one row per card with the fatura that leaves the balance first, the
   day it leaves and until when purchases still join it, plus `Lançar compra` with that card already chosen. Opens from
   the sidebar, from `Faturas de cartão` on Mês and from Ajustes (SOL-297).
+- A card may carry its limit, `Limite (opcional)`, shown on its row only as a reminder, and `Editar cartão` opens from
+  its fatura. Editing a card says that new days also move purchases already typed (SOL-297). Needs API 0.31.0.
+- A purchase on a fatura already paid in full names the day that payment leaves while it is still ahead (SOL-297).
 
 ## 0.104.1
 
