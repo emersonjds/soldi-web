@@ -7,6 +7,8 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.105.0
+
 ### Added
 
 - `Ajustes > Menus em teste`, for the owner only: opens each new menu to nobody, to the owner or to everyone, without a
