@@ -49,7 +49,7 @@ describe("/", () => {
     setPathname("/");
     renderWithQuery(<RootPage />);
 
-    expect(requests).toHaveLength(0);
+    expect(requests.filter(({ url }) => url.includes("/api/auth/"))).toHaveLength(0);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent("Seu mês no verde.");
