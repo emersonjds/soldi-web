@@ -523,8 +523,10 @@ const Row = ({ act, row, today, view, entries, stop, onFocus, ringed, flashing, 
             "cursor-pointer",
             weekend && "bg-muted/50",
             !day && "text-muted-foreground",
+            date === today &&
+              "[&>td:last-child]:before:border-primary relative [&>td:last-child]:before:pointer-events-none [&>td:last-child]:before:absolute [&>td:last-child]:before:inset-0 [&>td:last-child]:before:z-[1] [&>td:last-child]:before:border-2",
             flashing &&
-              "after:bg-ring/18 after:animate-today-flash relative after:pointer-events-none after:absolute after:inset-0 after:z-[1] motion-reduce:after:animate-none",
+              "[&>td:last-child]:after:bg-ring/18 [&>td:last-child]:after:animate-today-flash relative [&>td:last-child]:after:pointer-events-none [&>td:last-child]:after:absolute [&>td:last-child]:after:inset-0 [&>td:last-child]:after:z-[1] [&>td:last-child]:motion-reduce:after:animate-none",
           )}
         >
           <td className={cn(LINES, DATA_LINES, "sticky left-0 p-0", weekend ? WEEKEND_OPAQUE : "bg-card")}>
@@ -953,7 +955,9 @@ export const Planilha = ({
 
   const goToday = () => {
     replaceUrl(`?m=${current}`);
-    place(current, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    place(current, behavior);
+    scroller.current?.scrollIntoView({ block: "nearest", behavior });
     focusDay(today);
     setFlashing(true);
     clearTimeout(flashTimer.current);
@@ -969,7 +973,7 @@ export const Planilha = ({
       <div
         ref={scroller}
         onScroll={track}
-        className="relative flex max-h-[80dvh] snap-x snap-mandatory gap-4 overflow-auto overscroll-x-contain"
+        className="relative flex max-h-[80dvh] snap-x snap-mandatory scroll-mt-20 scroll-mb-20 gap-4 overflow-auto overscroll-x-contain"
       >
         {months.map((each) => (
           <MonthBlock

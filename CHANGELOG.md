@@ -7,6 +7,14 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.104.1
+
+### Fixed
+
+- `Ir pra hoje` goes to the real today when the tab stayed open past midnight: the signed-in screens restart on the new
+  day, once no sheet is open and no field has the focus. It also brings the planilha into the window, and today's row
+  keeps an outline. Marking the row no longer widens its month on a phone (SOL-304).
+
 ## 0.104.0
 
 - No conta is shown as late: each conta and fatura enters the balance by itself on its due day and reads `Pago dia N`, and `Pagar` before that day books it early (SOL-295). Needs API 0.29.0.

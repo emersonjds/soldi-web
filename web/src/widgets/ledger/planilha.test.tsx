@@ -497,6 +497,20 @@ describe("Planilha position and Ir pra hoje", () => {
     expect(screen.getByRole("button", { name: "Ir pra hoje" })).toHaveClass("min-h-11");
   });
 
+  it("brings the planilha into the window on Ir pra hoje, and only then, with today's row outlined (SOL-304)", async () => {
+    const intoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { scroller, intersection } = place("2027-02");
+    intersection.show(screen.getByRole("table", { name: "Novembro 2026" }));
+    const today = await screen.findByRole("button", { name: "Quinta-feira, 5 de novembro, hoje" });
+    expect(intoView).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir pra hoje" }));
+
+    expect(intoView).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "smooth" });
+    expect(intoView.mock.contexts[0]).toBe(scroller());
+    expect(today.closest("tr")).toHaveAttribute("aria-current", "date");
+  });
+
   it("jumps to today without the smooth scroll when the person asks for reduced motion", async () => {
     const { last } = place("2027-02");
     vi.spyOn(window, "matchMedia").mockImplementation(
@@ -529,7 +543,7 @@ describe("Planilha position and Ir pra hoje", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ir pra hoje" }));
     expect(today).toHaveAttribute("data-flash");
-    expect(today).toHaveClass("motion-reduce:after:animate-none");
+    expect(today).toHaveClass("[&>td:last-child]:motion-reduce:after:animate-none");
     expect(flashed()).toHaveLength(1);
 
     act(() => vi.advanceTimersByTime(1200));
