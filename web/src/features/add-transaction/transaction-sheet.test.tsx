@@ -779,6 +779,24 @@ describe("TransactionSheet", () => {
       });
 
       it.each([
+        ["2026-12-01", " Sai do saldo dia 01/12."],
+        ["2026-11-02", ""],
+      ])("says the day a fatura paid in full leaves only while it is ahead, %s", async (payment_date, when) => {
+        const row = { bill_id: PORTO.id, due_date: "2026-12-10", is_card: true, paid: true, payment_date };
+        const december = { status: 200, body: { month: "2026-12", bills_of_month: [row] } };
+        const { client } = setup(
+          {},
+          { ...withCard, ...settled("2026-12", "520.00"), "GET /api/months/2026-12": december },
+        );
+        await spendOn("Porto");
+
+        const total = "Fatura de dezembro passou para R$ 520,00";
+        expect(await screen.findByText(when ? `${total}.${when}` : total)).toBeInTheDocument();
+        expect(client.getQueryData(["month", "2026-12"])).toBeDefined();
+        expect(document.querySelectorAll("[data-sonner-toast]")).toHaveLength(1);
+      });
+
+      it.each([
         ["part paid", settled("2026-11", "520.00", "300.00")],
         ["unread", {}],
       ])("only confirms the purchase when the fatura is %s", async (_case, replies) => {
