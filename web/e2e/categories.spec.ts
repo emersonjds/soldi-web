@@ -1,7 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 import { expectNoClipped } from "./clipped";
-import { requireServer, test } from "./server";
+import { requireServer, test, today } from "./server";
 
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -198,4 +198,42 @@ test("+ Nova creates a subcategory from Lançar in three taps and a name, and th
     await page.setViewportSize({ width, height });
     await expectNoClipped(page);
   }
+});
+
+test("a subcategory under Cartão offers to become a card, and fits every width (SOL-298)", async ({
+  page,
+  request,
+}) => {
+  await requireServer(request);
+  await page.request.post("/api/auth/sign-up", {
+    data: { email: `e2e-card-hint-${Date.now()}@example.com`, password: "uma-senha-bem-longa" },
+  });
+  await page.request.post("/api/onboarding", {
+    data: { opening_balance: "1000.00", opening_date: `${today().slice(0, 7)}-01` },
+  });
+  await page.request.post("/api/me/tour-seen");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/ajustes/categorias");
+
+  const name = "Cartão internacional da cooperativa";
+  await page.getByRole("radio", { name: "Contas", exact: true }).click();
+  await page.getByRole("button", { name: "Nova subcategoria em Cartão", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Nova subcategoria" });
+  await sheet.getByLabel("Nome", { exact: true }).fill(name);
+  await sheet.getByRole("button", { name: "Criar", exact: true }).click();
+
+  await expect(page.getByText(`${name} é um cartão de crédito?`)).toBeVisible();
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const action of ["Cadastrar cartão", "Agora não"]) {
+      const button = page.getByRole("button", { name: action, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoClipped(page);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/card-hint-${width}.png` });
+  }
+
+  await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).click();
+  await expect(page.getByRole("dialog").getByLabel("Nome", { exact: true })).toHaveValue(name);
 });
