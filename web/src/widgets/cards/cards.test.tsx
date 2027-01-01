@@ -76,9 +76,9 @@ describe("Cards", () => {
     const rows = within(await list()).getAllByRole("listitem");
     expect(rows.map(text)).toEqual([
       expect.stringMatching(
-        /^NubankR\$ 240,00Sai do saldo dia 10\/01 · fatura fechadaJuntando para 10\/02: R\$ 80,00Entram compras até 02\/02/,
+        /^NNubankR\$ 240,00Sai do saldo dia 10\/01 · fatura fechadaJuntando para 10\/02: R\$ 80,00Entram compras até 02\/02/,
       ),
-      expect.stringMatching(/^InterR\$ 35,00Sai do saldo dia 08\/02Entram compras até 31\/01/),
+      expect.stringMatching(/^IInterR\$ 35,00Sai do saldo dia 08\/02Entram compras até 31\/01/),
     ]);
     expect(
       paths(requests)
@@ -197,13 +197,30 @@ describe("Cards", () => {
     expect(within(sheet).getByRole("button", { name: "Saldo" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("draws the face in the bank's color, with the initial and no network until one is chosen (SOL-311)", async () => {
+    const porto = card("nubank", "Porto", 3, 10);
+    signedIn({ ...REPLIES, ...bills({ ...porto, network: "visa" }, card("inter", "Padaria", 1, 8)) });
+    renderWithQuery(<Cards />);
+
+    const visa = await screen.findByRole("button", {
+      name: /^Porto, bandeira Visa: R\$\s240,00, sai do saldo dia 10\/01, /,
+    });
+    expect(visa).toHaveClass("bg-bank-porto", "text-bank-porto-foreground", "aspect-[1.586]");
+    expect(text(visa)).toBe("PPortoR$ 240,00Sai do saldo dia 10/01 · fatura fechadaVisa");
+    expect(within(visa).getByText("P")).toHaveAttribute("aria-hidden", "true");
+
+    const unknown = screen.getByRole("button", { name: /^Padaria: R/ });
+    expect(unknown).toHaveClass("bg-bank-neutral");
+    expect(text(unknown)).toBe("PadariaR$ 35,00Sai do saldo dia 08/02");
+  });
+
   it("shows the limit as the row's last line, only on the card that has one", async () => {
     signedIn({ ...REPLIES, ...bills({ ...NUBANK, credit_limit: "5000.00" }, INTER) });
     renderWithQuery(<Cards />);
 
     const [nubank, inter] = within(await list()).getAllByRole("listitem");
     const row = within(nubank).getByRole("button", { name: /^Nubank/ });
-    expect(text(row)).toMatch(/Limite R\$ 5\.000,00$/);
+    expect(text(row)).not.toContain("Limite");
     expect(row).toHaveAccessibleDescription(/Limite R\$\s5\.000,00$/);
     expect(row).not.toHaveAccessibleName(/Limite/);
     expect(within(nubank).getByText(/^Limite/)).toHaveClass("text-xs");
@@ -342,7 +359,7 @@ describe("Cards", () => {
     renderWithQuery(<Cards />);
 
     const [nubank, inter] = within(await list()).getAllByRole("listitem");
-    expect(text(nubank)).toMatch(/^Nubank—Sai do saldo dia 10\/01/);
+    expect(text(nubank)).toMatch(/^NNubank—Sai do saldo dia 10\/01/);
     expect(
       within(nubank).getByRole("button", { name: /^Nubank: valor indisponível, sai do saldo dia 10\/01/ }),
     ).toBeInTheDocument();
@@ -351,7 +368,7 @@ describe("Cards", () => {
 
     signedIn(REPLIES);
     await userEvent.click(within(nubank).getByRole("button", { name: "Tentar de novo" }));
-    await waitFor(() => expect(text(nubank)).toMatch(/^NubankR\$ 240,00/));
+    await waitFor(() => expect(text(nubank)).toMatch(/^NNubankR\$ 240,00/));
     expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
   });
 
@@ -370,13 +387,16 @@ describe("Cards", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar.");
   });
 
-  it("cuts a long name at two lines and never the amount", async () => {
+  it("wraps a long name, never cut, and the amount only when it has no room", async () => {
     const name = "Cartão de crédito internacional da cooperativa dos professores do interior";
     signedIn({ ...REPLIES, ...bills({ ...NUBANK, name }) });
     renderWithQuery(<Cards />);
 
     const row = await screen.findByRole("button", { name: new RegExp(`^${name}: R`) });
-    expect(within(row).getByText(name)).toHaveClass("line-clamp-2");
-    expect(within(row).getByText(/^R\$\s240,00$/)).toHaveClass("whitespace-nowrap", "text-lg", "font-semibold");
+    expect(within(row).getByText(name)).toHaveClass("wrap-anywhere");
+    expect(within(row).getByText(name).className).not.toMatch(/line-clamp|truncate|overflow-hidden/);
+    const amount = within(row).getByText(/^R\$\s240,00$/);
+    expect(amount).toHaveClass("wrap-anywhere", "text-2xl", "font-semibold", "tabular-nums");
+    expect(amount).not.toHaveClass("whitespace-nowrap");
   });
 });

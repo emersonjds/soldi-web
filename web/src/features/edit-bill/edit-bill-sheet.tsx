@@ -12,6 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch";
 import { firstMonth, installmentOf, lastMonthOf } from "@/entities/bill/bill-plan";
 import { type Bill, useArchiveBill, useCreateBill, useUpdateBill } from "@/entities/bill/bill-queries";
+import { CARD_NETWORKS } from "@/entities/bill/card-network";
 import { categoryLabel } from "@/entities/category/categories-query";
 import { useCategoryChips } from "@/entities/category/category-chips";
 import { useFeature } from "@/entities/user/session";
@@ -23,12 +24,15 @@ import { AmountInput } from "@/shared/ui/amount-input";
 import { BrandButton } from "@/shared/ui/brand-button";
 import { ResponsiveSheet, ResponsiveSheetFooter } from "@/shared/ui/responsive-sheet";
 
+type Network = Schemas["CardNetwork"] | null;
+
 type Draft = {
   name: string;
   amount: string;
   dueDay: string;
   closingDay: string;
   creditLimit: string;
+  network: Network;
   card: boolean;
   categoryId?: string;
   active: boolean;
@@ -39,6 +43,8 @@ type Draft = {
 };
 
 const input = "h-12 text-base md:text-base";
+
+const nativeSelect = "w-full [&_select]:h-12 [&_select]:text-base";
 
 const asDay = (text: string) => (/^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 31 ? Number(text) : 0);
 
@@ -111,6 +117,27 @@ const LimitField = ({ id, value, onChange }: { id: string; value: string; onChan
   </Field>
 );
 
+const NetworkField = ({ id, value, onChange }: { id: string; value: Network; onChange: (value: Network) => void }) => (
+  <Field className="gap-1.5">
+    <FieldLabel htmlFor={id}>Bandeira (opcional)</FieldLabel>
+    <NativeSelect
+      id={id}
+      value={value ?? ""}
+      onChange={(event) =>
+        onChange(CARD_NETWORKS.find((network) => network.value === event.target.value)?.value ?? null)
+      }
+      className={nativeSelect}
+    >
+      <NativeSelectOption value="">Nenhuma</NativeSelectOption>
+      {CARD_NETWORKS.map((network) => (
+        <NativeSelectOption key={network.value} value={network.value}>
+          {network.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  </Field>
+);
+
 const DAY_ERROR = "Escolha um dia de 1 a 31.";
 
 /** SOL-177: a new card asks only its name and the fatura's days; the API files it in the Cartão group. */
@@ -123,8 +150,14 @@ const CardForm = ({
   error?: string;
   onSave: (fields: Schemas["CreateBill"]) => void;
 }) => {
-  const [draft, setDraft] = useState({ name: initialName, closingDay: "", dueDay: "", creditLimit: "" });
-  const withLimit = useFeature("cards");
+  const [draft, setDraft] = useState<Pick<Draft, "name" | "closingDay" | "dueDay" | "creditLimit" | "network">>({
+    name: initialName,
+    closingDay: "",
+    dueDay: "",
+    creditLimit: "",
+    network: null,
+  });
+  const withCards = useFeature("cards");
   const [submitted, setSubmitted] = useState(false);
   const name = draft.name.trim();
   const closingDay = asDay(draft.closingDay);
@@ -141,7 +174,7 @@ const CardForm = ({
       name,
       due_day: dueDay,
       closing_day: closingDay,
-      ...(withLimit && { credit_limit: positiveAmount(draft.creditLimit) }),
+      ...(withCards && { credit_limit: positiveAmount(draft.creditLimit), network: draft.network }),
     });
   };
 
@@ -161,6 +194,7 @@ const CardForm = ({
         />
         {nameError && <FieldError>{nameError}</FieldError>}
       </Field>
+      {withCards && <NetworkField id="card-network" value={draft.network} onChange={(network) => set({ network })} />}
       <LabeledDay
         id="card-closing-day"
         label="Fecha dia"
@@ -177,7 +211,7 @@ const CardForm = ({
         error={submitted && !dueDay ? DAY_ERROR : undefined}
         onChange={(dueDay) => set({ dueDay })}
       />
-      {withLimit && (
+      {withCards && (
         <LimitField id="card-limit" value={draft.creditLimit} onChange={(creditLimit) => set({ creditLimit })} />
       )}
       {error && <FieldError>{error}</FieldError>}
@@ -201,6 +235,7 @@ const emptyDraft: Draft = {
   dueDay: "",
   closingDay: "",
   creditLimit: "",
+  network: null,
   card: false,
   active: true,
   parcelado: false,
@@ -224,6 +259,7 @@ const draftOf = (bill?: Bill, prefill?: Schemas["CreateBill"], parcelado?: boole
     dueDay: String(from.due_day),
     closingDay: from.closing_day ? String(from.closing_day) : "",
     creditLimit: from.credit_limit ?? "",
+    network: from.network ?? null,
     card: from.closing_day != null,
     categoryId: from.category_id ?? undefined,
     active: bill?.active ?? true,
@@ -257,7 +293,7 @@ export const BillForm = ({
 }) => {
   const [draft, setDraft] = useState<Draft>(() => draftOf(bill, prefill, parcelado));
   const [submitted, setSubmitted] = useState(false);
-  const withLimit = useFeature("cards");
+  const withCards = useFeature("cards");
   const categories = useCategoryChips("bill");
   const found = categories.data?.find((each) => each.id === draft.categoryId);
   const archived = Boolean(draft.categoryId && categories.data && !found);
@@ -311,9 +347,15 @@ export const BillForm = ({
     const variable = draft.variable !== (bill?.variable ?? false) ? { variable: draft.variable } : {};
     if (draft.card) {
       const creditLimit = positiveAmount(draft.creditLimit);
-      const limitChanged = withLimit && creditLimit !== positiveAmount(initial.creditLimit);
+      const limitChanged = withCards && creditLimit !== positiveAmount(initial.creditLimit);
+      const networkChanged = withCards && draft.network !== initial.network;
       if (closingDay)
-        onSave({ ...fields, closing_day: closingDay, ...(limitChanged && { credit_limit: creditLimit }) });
+        onSave({
+          ...fields,
+          closing_day: closingDay,
+          ...(limitChanged && { credit_limit: creditLimit }),
+          ...(networkChanged && { network: draft.network }),
+        });
       return;
     }
     if (!amount) return;
@@ -361,6 +403,9 @@ export const BillForm = ({
         />
         {errors.name && <FieldError>{errors.name}</FieldError>}
       </Field>
+      {draft.card && withCards && (
+        <NetworkField id="bill-network" value={draft.network} onChange={(network) => set({ network })} />
+      )}
       {(!bill || bill.closing_day == null) && (
         <label
           htmlFor="bill-parcelado-switch"
@@ -465,7 +510,7 @@ export const BillForm = ({
         )}
         {errors.day && <FieldError>{errors.day}</FieldError>}
       </Field>
-      {draft.card && withLimit && (
+      {draft.card && withCards && (
         <LimitField id="bill-limit" value={draft.creditLimit} onChange={(creditLimit) => set({ creditLimit })} />
       )}
       {draft.parcelado && (
@@ -508,7 +553,7 @@ export const BillForm = ({
           value={categoryId ?? ""}
           onChange={(event) => set({ categoryId: event.target.value })}
           aria-invalid={Boolean(errors.category)}
-          className="w-full [&_select]:h-12 [&_select]:text-base"
+          className={nativeSelect}
         >
           <NativeSelectOption value="" disabled>
             Escolha uma categoria

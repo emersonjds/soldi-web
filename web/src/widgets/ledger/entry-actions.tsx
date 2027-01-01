@@ -25,7 +25,7 @@ import { problemMessage } from "@/shared/api/client";
 import { usePendingDeletes } from "@/shared/lib/use-pending-deletes";
 
 /** `card`: the name of the card the entry went on (D28). */
-export type Entry = { label: string; caption: string; card?: string };
+export type Entry = { label: string; caption: string; card?: string; fatura?: string };
 
 export const titleOf = (transaction: Transaction, entry: Entry) => transaction.note || entry.label;
 

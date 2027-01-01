@@ -8,6 +8,7 @@ import { ChevronRight, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { BankMark } from "@/entities/bill/bank-mark";
 import { useBills, useCards } from "@/entities/bill/bill-queries";
 import { categoriesQuery, categoryLabel } from "@/entities/category/categories-query";
 import { billKey, previstoKey } from "@/entities/month/forecast-alert";
@@ -147,7 +148,7 @@ const DueRow = ({ bill, cause, onOpen }: DueRowProps) => (
       className="hover:bg-muted focus-visible:outline-ring flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors focus-visible:outline-2"
     >
       <OpenPrefix bill={bill} />
-      <CategoryIcon icon={bill.icon} color={bill.color} />
+      {bill.is_card ? <BankMark name={bill.name} /> : <CategoryIcon icon={bill.icon} color={bill.color} />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-base font-medium break-words">{bill.name}</span>
         <span className="text-muted-foreground text-xs">{dueCaption(bill)}</span>
@@ -206,7 +207,11 @@ const Row = ({ transaction, entry, cause, onOpen }: RowProps) => (
       disabled={transaction.id.startsWith("optimistic-")}
       className="hover:bg-muted focus-visible:outline-ring flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors focus-visible:outline-2"
     >
-      <CategoryIcon icon={transaction.category.icon} color={transaction.category.color} />
+      {entry.fatura ? (
+        <BankMark name={entry.fatura} />
+      ) : (
+        <CategoryIcon icon={transaction.category.icon} color={transaction.category.color} />
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-base font-medium break-words">{titleOf(transaction, entry)}</span>
         <span className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
@@ -322,6 +327,7 @@ export const Ledger = ({
   const entryFor = (transaction: Transaction): Entry => ({
     ...entryOf(transaction, categories, view.bills_of_month, bills),
     card: cards?.find(({ id }) => id === transaction.card_id)?.name,
+    fatura: cards?.find(({ id }) => id === transaction.recurring_bill_id)?.name,
   });
   const { open, actions } = useEntryActions();
   const [occurrence, setOccurrence] = useState<Due>();

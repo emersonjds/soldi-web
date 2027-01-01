@@ -212,6 +212,19 @@ describe("Ledger captions (SOL-159)", () => {
     expect(item("Porto")).toHaveTextContent("Fatura · a pagar");
   });
 
+  it("draws the card of a fatura in its bank's color, paid or not, and no other row (SOL-311)", async () => {
+    show({
+      transactions: [PAYMENT, { ...PAYMENT, id: "card", note: "Cartão de casa", recurring_bill_id: CARD.id }],
+      billsOfMonth: [due("Porto", { is_card: true }), due("Luz")],
+      bills: [CARD, CARRO],
+    });
+
+    await waitFor(() => expect(row(/Cartão de casa/).querySelector(".bg-bank-porto")).not.toBeNull());
+    expect(item("Porto").querySelector(".bg-bank-porto")).not.toBeNull();
+    expect(row(/Parcela Carro/).querySelector("[class*=bg-bank]")).toBeNull();
+    expect(item("Luz").querySelector("[class*=bg-bank]")).toBeNull();
+  });
+
   it("keeps a row that is still saving out of reach until the server gives it an id (SOL-252)", async () => {
     const saving = { ...TRANSACTIONS[1], id: "optimistic-1" };
     show({ transactions: [saving, TRANSACTIONS[0]] });

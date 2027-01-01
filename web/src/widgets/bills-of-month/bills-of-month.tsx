@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { BankMark } from "@/entities/bill/bank-mark";
 import {
   type Bill,
   type BillOfMonth,
@@ -240,7 +241,11 @@ const Row = ({
   if (bill.skipped) amountLabel = `Abrir ${label} de ${monthName(bill.due_date, bill.due_date)}`;
   const name = (
     <>
-      <CategoryIcon icon={bill.icon} color={bill.color} tintedOnDesktop />
+      {bill.is_card ? (
+        <BankMark name={bill.name} />
+      ) : (
+        <CategoryIcon icon={bill.icon} color={bill.color} tintedOnDesktop />
+      )}
       <span id={captionId} className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="flex max-w-full flex-wrap items-baseline gap-x-1">
           <span

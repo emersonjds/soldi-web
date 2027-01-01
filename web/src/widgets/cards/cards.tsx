@@ -17,10 +17,9 @@ import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { useCurrency } from "@/shared/lib/currency";
 import { todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
-import { CategoryIcon } from "@/shared/ui/category-icon";
-import { Money } from "@/shared/ui/money";
 import { PageError, SkeletonRows } from "@/shared/ui/page-state";
 
+import { CardFace } from "./card-face";
 import { byDateThenName, type CardRow, cardMonths, cardRow, type Fatura } from "./card-row";
 
 type Read = { isPending: boolean; isFetched: boolean; fetchStatus: string };
@@ -115,36 +114,17 @@ const Row = ({
   const currency = useCurrency();
   const { name, credit_limit } = row.card;
   return (
-    <li className="bg-card flex min-w-0 flex-col justify-between gap-3 rounded-2xl p-4 shadow-sm">
-      <button
-        type="button"
-        aria-label={row.label}
-        aria-describedby={detailsId}
-        onClick={onOpen}
-        className="hover:bg-muted focus-visible:outline-ring -m-2 flex items-start gap-3 rounded-xl p-2 text-left focus-visible:outline-2"
-      >
-        <CategoryIcon icon="credit-card" color="cat-13" />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span title={name} className="line-clamp-2 min-w-0 text-base font-medium break-words">
-              {name}
-            </span>
-            {row.amount === undefined ? (
-              <span className="text-lg font-semibold">—</span>
-            ) : (
-              <Money amount={row.amount} className="text-lg font-semibold" />
-            )}
-          </span>
-          <span className="text-sm">{row.when}</span>
-          {row.gathering && <span className="text-muted-foreground text-sm">{row.gathering}</span>}
-          <span id={detailsId} className="text-muted-foreground flex flex-col gap-1 text-sm">
-            {[row.until, ...row.notes].map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {credit_limit && <span className="text-xs">Limite {formatMoney(credit_limit, currency)}</span>}
-          </span>
-        </span>
-      </button>
+    <li className="bg-card flex min-w-0 flex-col gap-3 rounded-2xl p-4 shadow-sm">
+      <CardFace row={row} detailsId={detailsId} onOpen={onOpen} />
+      <div className="text-muted-foreground flex flex-col gap-1 text-sm wrap-anywhere">
+        {row.gathering && <p>{row.gathering}</p>}
+        <div id={detailsId} className="flex flex-col gap-1">
+          {[row.until, ...row.notes].map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {credit_limit && <p className="text-xs">Limite {formatMoney(credit_limit, currency)}</p>}
+        </div>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="min-h-11" aria-label={`Lançar compra no ${name}`} onClick={onLaunch}>
           Lançar compra
@@ -172,6 +152,10 @@ const NoCard = ({ onAdd }: { onAdd: () => void }) => (
   </div>
 );
 
+/** Columns of 352px to 384px, as many as fit in the shell's 1104px; `auto-fill` would count by the 384. */
+const GRID =
+  "grid grid-cols-[minmax(0,384px)] items-start gap-4 @min-[720px]:grid-cols-[repeat(2,minmax(352px,384px))] @min-[1088px]:grid-cols-[repeat(3,minmax(352px,384px))]";
+
 /** SOL-297. */
 export const Cards = () => {
   const { cards, loading, rows, retry } = useCardRows();
@@ -186,7 +170,7 @@ export const Cards = () => {
     if (!cards.data) return <PageError message="Não foi possível carregar." onRetry={() => cards.refetch()} />;
     if (rows.length === 0) return <NoCard onAdd={() => setAdding(true)} />;
     return (
-      <ul aria-label="Cartões" className="grid gap-4 lg:grid-cols-2">
+      <ul aria-label="Cartões" className={GRID}>
         {rows.map((row) => (
           <Row
             key={row.card.id}
@@ -207,7 +191,7 @@ export const Cards = () => {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h1 className="text-[22px] leading-7 font-bold lg:text-[28px] lg:leading-9">Cartões</h1>
         {cards.data?.length !== 0 && (
