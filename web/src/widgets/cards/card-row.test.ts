@@ -209,7 +209,6 @@ describe("cardRow", () => {
   });
 
   it.each([
-    ["already left", "2027-01-04", "80.00", "04/01: R$ 80,00", []],
     ["marked", "2027-01-20", "80.00", "20/01: R$ 80,00", []],
     ["part marked", "2027-01-20", "50.00", "20/01: R$ 50,00", ["R$ 30,00 foi para a fatura de março"]],
   ])("gathers for the payment date when there is one: %s", (_case, date, paid, said, notes) => {
@@ -220,6 +219,16 @@ describe("cardRow", () => {
       gathering: `Juntando para ${said}`,
       notes,
       label: `Nubank: R$ 240,00, sai do saldo dia 10/01, fatura fechada; juntando ${amount} para ${day}. Abrir fatura`,
+    });
+  });
+
+  it("says the next fatura already left instead of gathering for a past day", () => {
+    const faturas = { "2027-01": fatura("240.00"), "2027-02": paidOn("2027-02-10", "2027-01-04", "80.00", "80.00") };
+
+    expect(rowOf("2027-01-05", faturas)).toMatchObject({
+      gathering: "Fatura de fevereiro saiu dia 04/01: R$ 80,00",
+      label:
+        "Nubank: R$ 240,00, sai do saldo dia 10/01, fatura fechada; fatura de fevereiro saiu dia 04/01: R$ 80,00. Abrir fatura",
     });
   });
 
