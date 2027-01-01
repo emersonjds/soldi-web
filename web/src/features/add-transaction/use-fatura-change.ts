@@ -26,12 +26,23 @@ export const useFaturaChange = () => {
     return card?.closing_day == null ? undefined : { card, due: faturaDue(date, card.closing_day, card.due_day) };
   };
 
+  /** A read already in flight may predate the save, and `fetchQuery` would join it. */
+  const readFatura = async (month: string, cardId: string) => {
+    const query = faturaQuery(month, cardId);
+    await client.cancelQueries({ queryKey: query.queryKey });
+    return client.fetchQuery({ ...query, retry: false });
+  };
+
+  const readMonth = async (month: string) => {
+    const query = monthQuery(month);
+    await client.cancelQueries({ queryKey: query.queryKey, exact: true });
+    return client.fetchQuery({ ...query, retry: false });
+  };
+
   const read = async ({ card, due }: { card: Bill; due: string }) => {
     const today = todayISO();
     const name = `Fatura de ${nearMonth(due, today)}`;
-    const fatura = await client
-      .fetchQuery({ ...faturaQuery(due.slice(0, 7), card.id), retry: false })
-      .catch(() => undefined);
+    const fatura = await readFatura(due.slice(0, 7), card.id).catch(() => undefined);
     if (!fatura) return {};
     const total = formatMoney(fatura.total, currency);
     const paid = cents(fatura.paid);
@@ -42,7 +53,7 @@ export const useFaturaChange = () => {
   /** The day after today the whole fatura leaves the balance on, when its row agrees on `inFull`. */
   const leaving = async ({ card, due }: { card: Bill; due: string }, inFull: boolean) => {
     const view = await Promise.race([
-      client.fetchQuery({ ...monthQuery(due.slice(0, 7)), retry: false }).catch(() => undefined),
+      readMonth(due.slice(0, 7)).catch(() => undefined),
       new Promise<undefined>((resolve) => setTimeout(resolve, DAY_WAIT_MS)),
     ]);
     const row = view?.bills_of_month.find(({ bill_id, due_date }) => bill_id === card.id && due_date === due);

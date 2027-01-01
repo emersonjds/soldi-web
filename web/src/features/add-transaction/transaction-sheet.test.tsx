@@ -716,6 +716,23 @@ describe("TransactionSheet", () => {
       expect(order.indexOf(route)).toBeGreaterThan(order.indexOf("POST /api/transactions"));
     });
 
+    it("reads the fatura and the month again instead of joining reads that began before the save", async () => {
+      const route = `GET /api/months/2026-12/faturas/${PORTO.id}`;
+      const { client } = setup({}, { ...withCard, ...monthOf("2026-12-10"), [route]: fatura("240.00") });
+      const neverAnswers = () => new Promise<never>(() => undefined);
+      for (const queryKey of [
+        ["month", "2026-12", "fatura", PORTO.id],
+        ["month", "2026-12"],
+      ])
+        void client.fetchQuery({ queryKey, queryFn: neverAnswers }).catch(() => undefined);
+
+      await spendOn("Porto");
+
+      expect(
+        await screen.findByText("Anotado no Porto. Fatura de dezembro: R$ 240,00. Sai do saldo dia 10/12."),
+      ).toBeInTheDocument();
+    });
+
     it("leaves the total out when the fatura fails", async () => {
       setup({}, { ...withCard, ...monthOf("2026-12-10") });
 
