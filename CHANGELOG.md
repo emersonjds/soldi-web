@@ -7,6 +7,8 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.108.0
+
 ### Added
 
 - Each card on Cartões looks like a credit card, in the color of the bank its name mentions, with the fatura's amount and date on it. A card can have a network, `Bandeira (opcional)`, shown on its face (SOL-311).
