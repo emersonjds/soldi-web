@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
@@ -30,7 +30,12 @@ type EntrySheet = (props: {
   onOpenChange: (open: boolean) => void;
 }) => ReactNode;
 
-type CardSheet = (props: { bill: Bill; open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode;
+type CardSheet = (props: {
+  bill: Bill;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+}) => ReactNode;
 
 const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amount: string) => string) => {
   const paid = cents(fatura.paid);
@@ -142,7 +147,7 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
 };
 
 /** SOL-297: nothing for a deleted card, which `GET /bills` no longer lists. */
-const EditCard = ({ cardId, cardSheet }: { cardId: string; cardSheet: CardSheet }) => {
+const EditCard = ({ cardId, cardSheet, onSaved }: { cardId: string; cardSheet: CardSheet; onSaved: () => void }) => {
   const card = useCards().data?.find(({ id }) => id === cardId);
   const [editing, setEditing] = useState(false);
   if (!card) return null;
@@ -156,7 +161,7 @@ const EditCard = ({ cardId, cardSheet }: { cardId: string; cardSheet: CardSheet 
       >
         Editar cartão
       </Button>
-      {cardSheet({ bill: card, open: editing, onOpenChange: setEditing })}
+      {cardSheet({ bill: card, open: editing, onOpenChange: setEditing, onSaved })}
     </>
   );
 };
@@ -180,13 +185,22 @@ export const FaturaSheet = ({
   const cardsPage = useFeature("cards");
   const [entry, setEntry] = useState<Transaction>();
   const [editing, setEditing] = useState(false);
+  const opener = useRef<Element>(null);
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement;
+  }, [open]);
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
       title={bill ? billTitle(bill) : "Fatura"}
       description="O que pesa nesta fatura e o que já está comprometido nos próximos meses."
-      onCloseAutoFocus={onCloseAutoFocus}
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event);
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        if (opener.current instanceof HTMLElement) opener.current.focus();
+      }}
     >
       {bill && (
         <Body
@@ -197,7 +211,9 @@ export const FaturaSheet = ({
           }}
         />
       )}
-      {bill && cardsPage && <EditCard key={bill.bill_id} cardId={bill.bill_id} cardSheet={cardSheet} />}
+      {bill && cardsPage && (
+        <EditCard key={bill.bill_id} cardId={bill.bill_id} cardSheet={cardSheet} onSaved={() => onOpenChange(false)} />
+      )}
       {entry && entrySheet({ transaction: entry, open: editing, onOpenChange: setEditing })}
     </ResponsiveSheet>
   );

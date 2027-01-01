@@ -82,7 +82,7 @@ const total = async () => within(await sheet()).findByText("R$ 399,90");
 describe("Editar cartão on the FaturaSheet (SOL-297)", () => {
   const PORTO: Schemas["Bill"] = { ...BILL_ALUGUEL, id: "card-porto", name: "Porto", amount: null, closing_day: 3 };
   const withCards = { "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } } };
-  const open = (bills: Schemas["Bill"][], replies = {}) => {
+  const open = (bills: Schemas["Bill"][], replies = {}, onOpenChange = vi.fn()) => {
     const requests = signedIn({
       [ROUTE]: { status: 200, body: FATURA },
       "GET /api/bills": { status: 200, body: bills },
@@ -92,13 +92,18 @@ describe("Editar cartão on the FaturaSheet (SOL-297)", () => {
       <FaturaSheet
         bill={PORTO_ROW}
         open
-        onOpenChange={() => undefined}
+        onOpenChange={onOpenChange}
         entrySheet={() => null}
-        cardSheet={({ bill, open: editing, onOpenChange }) =>
+        cardSheet={({ bill, open: editing, onOpenChange: onEditingChange, onSaved }) =>
           editing && (
-            <button type="button" onClick={() => onOpenChange(false)}>
-              Editando {bill.name}
-            </button>
+            <>
+              <button type="button" onClick={() => onEditingChange(false)}>
+                Editando {bill.name}
+              </button>
+              <button type="button" onClick={onSaved}>
+                Salvar
+              </button>
+            </>
           )
         }
       />,
@@ -120,6 +125,18 @@ describe("Editar cartão on the FaturaSheet (SOL-297)", () => {
     await userEvent.click(edit);
     await userEvent.click(screen.getByRole("button", { name: "Editando Porto" }));
     expect(screen.queryByRole("button", { name: "Editando Porto" })).not.toBeInTheDocument();
+  });
+
+  it("closes once the card is saved, not when its edit is only closed", async () => {
+    const onOpenChange = vi.fn();
+    open([PORTO], withCards, onOpenChange);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Editar cartão" }));
+    await userEvent.click(screen.getByRole("button", { name: "Editando Porto" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Editar cartão" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it("offers no edit for a deleted card", async () => {

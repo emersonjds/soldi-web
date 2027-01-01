@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -194,6 +194,65 @@ describe("Cards", () => {
 
     await userEvent.click(await within(sheet).findByRole("button", { name: /Feira/ }));
     expect(await screen.findByRole("dialog", { name: "Editar lançamento" })).toBeInTheDocument();
+  });
+
+  it("closes the fatura once its card is saved, back on a row that stayed while the new days load", async () => {
+    const pending = Promise.withResolvers<void>();
+    const replies = {
+      ...REPLIES,
+      "GET /api/auth/me": { status: 200, body: { ...ANA, features: ["cards"] } },
+      "PATCH /api/bills/nubank": { status: 200, body: NUBANK },
+    };
+    signedIn(replies);
+    renderWithQuery(<Cards />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Nubank: / }));
+    await userEvent.click(await screen.findByRole("button", { name: "Editar cartão" }));
+    const edit = await screen.findByRole("dialog", { name: "Editar conta" });
+
+    signedIn({
+      ...replies,
+      ...bills({ ...NUBANK, name: "Roxinho", closing_day: 20, due_day: 27 }, INTER),
+      ...month("2026-12"),
+      ...fatura("2026-12", "nubank", "0.00"),
+      ...fatura("2027-01", "nubank", "320.00"),
+    });
+    const reply = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.includes("/2026-12")) await pending.promise;
+      return reply(request);
+    });
+    await userEvent.click(within(edit).getByRole("button", { name: /^Salvar/ }));
+
+    const row = await screen.findByRole("button", { name: /^Roxinho: / });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(row).toHaveFocus());
+    expect(screen.queryByTestId("row-skeleton")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Inter: R\$\s35,00/ })).toBeInTheDocument();
+    pending.resolve();
+    expect(await screen.findByRole("button", { name: /^Roxinho: R\$\s320,00/ })).toBe(row);
+  });
+
+  it("keeps the other rows while a new card loads, which shows no amount yet", async () => {
+    const pending = Promise.withResolvers<void>();
+    signedIn({ ...REPLIES, ...bills(NUBANK) });
+    const { client } = renderWithQuery(<Cards />);
+    const nubank = await screen.findByRole("button", { name: /^Nubank: / });
+
+    signedIn(REPLIES);
+    const reply = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/faturas/inter")) await pending.promise;
+      return reply(request);
+    });
+    await act(() => client.invalidateQueries({ queryKey: ["bills"] }));
+
+    const inter = await screen.findByRole("button", { name: /^Inter: valor indisponível/ });
+    expect(nubank).toBeInTheDocument();
+    expect(screen.queryByTestId("row-skeleton")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+    pending.resolve();
+    await waitFor(() => expect(inter).toHaveAccessibleName(/^Inter: R\$\s35,00/));
   });
 
   it("turns a Conta typed from a card into a conta fixa", async () => {
