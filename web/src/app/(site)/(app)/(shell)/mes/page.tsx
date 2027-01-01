@@ -16,6 +16,7 @@ import { useMe, useTourSeen } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { LedgerViewsIntro, useViewsIntro } from "@/features/ledger-views-intro/ledger-views-intro";
+import { ThankYou2027 } from "@/features/thank-you-2027/thank-you-2027";
 import { cn } from "@/lib/utils";
 import { PLANILHA_OPEN } from "@/shared/api/month-range";
 import { monthParam, todayISO } from "@/shared/lib/date";
@@ -255,6 +256,7 @@ const MonthScreen = () => {
         onChoose={planilha.choose}
         onCloseAutoFocus={viewsIntro.returnFocus}
       />
+      <ThankYou2027 ready={Boolean(view.data) && launching === null && viewsIntro.settled} />
     </div>
   );
 };
