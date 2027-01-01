@@ -585,7 +585,7 @@ versions. This file covers the server and the web app together.
 
 ## 0.61.0
 
-> Headline: security hardening from the Lagune review
+> Headline: security hardening from the security review
 
 ### Server
 

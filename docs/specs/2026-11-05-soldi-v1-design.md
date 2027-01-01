@@ -69,7 +69,6 @@ soldi/
   .railway/railway.ts        Railway Infrastructure as Code (partial "soldi"); `railway config plan|apply`
   docs/specs/                this file, decisions.md, cards/SOL-<n>.md
   docs/design/               stitch-prompt.md, design tokens, screenshots
-  .claude/                   CLAUDE.md and agents
 ```
 
 Rules carried from `santi`:
@@ -154,7 +153,7 @@ Every screen defines loading, empty, error and disabled states before implementa
 | SOL-6 | Google sign-in | SOL-2 |
 | SOL-7 | Import `Termômetro.xlsx` (year tabs A..BS blocks, `Economia` tab) with preview — removed in SOL-59 (D18) | SOL-5 |
 
-One card per session: spec brief → plan → subagent-driven build → review → merge to `developer` → version bump → PR to `main`.
+One card per session: spec brief → plan → build → review → merge to `developer` → version bump → PR to `main`.
 
 ## 10. Out of scope for v1
 

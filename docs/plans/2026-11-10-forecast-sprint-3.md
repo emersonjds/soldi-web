@@ -1,8 +1,6 @@
 # Forecast sprint 3 (SOL-55, SOL-51, SOL-52) Implementation Plan
 
-> **Override (orchestrator, 2026-11-10) — split rounding.** Each parcela is `total / n` **truncated toward zero** to cents (`RoundingStrategy::ToZero` in Rust, integer division of cents in TS), parcelas 1..n−1 = that value, the last = `total − each × (n − 1)`, so the last is always ≥ the others and never negative. Refuse only when `each` would be 0.00 (total under n cents). Vectors: 1000.01 in 10 → 9 × 100.00 + 100.01; 10.00 in 60 → 59 × 0.16 + 0.56; 0.05 in 2 → 0.02 + 0.03; 100.00 in 3 → 33.33 + 33.33 + 33.34; 0.05 in 6 → refused. Where the text and code below say half-even, this override wins.
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Invoke the `tdd` skill before the first line; report red and green per task.
+> **Override (maintainer, 2026-11-10) — split rounding.** Each parcela is `total / n` **truncated toward zero** to cents (`RoundingStrategy::ToZero` in Rust, integer division of cents in TS), parcelas 1..n−1 = that value, the last = `total − each × (n − 1)`, so the last is always ≥ the others and never negative. Refuse only when `each` would be 0.00 (total under n cents). Vectors: 1000.01 in 10 → 9 × 100.00 + 100.01; 10.00 in 60 → 59 × 0.16 + 0.56; 0.05 in 2 → 0.02 + 0.03; 100.00 in 3 → 33.33 + 33.33 + 33.34; 0.05 in 6 → refused. Where the text and code below say half-even, this override wins.
 
 **Goal:** an unpaid conta fixa of an earlier month keeps counting today (SOL-55); the Mês screen shows the next 6/12 months by their lowest tier and red days (SOL-51); Lançar simulates a purchase, with parcelas, before writing anything (SOL-52).
 
@@ -26,7 +24,6 @@ Briefs (read first): `docs/specs/cards/SOL-55.md`, `SOL-51.md`, `SOL-52.md`. Rul
   - SOL-55: `/Users/emerson/Documents/workspace/open-source/soldi-55`, `feat/SOL-55-carry-overdue-bills`, `DATABASE_URL=postgres://soldi:soldi@localhost:5441/soldi_55`
   - SOL-51: `/Users/emerson/Documents/workspace/open-source/soldi-51`, `feat/SOL-51-months-ahead`, `…/soldi_51`
   - SOL-52: `/Users/emerson/Documents/workspace/open-source/soldi-52`, `feat/SOL-52-posso-comprar`, `…/soldi_52`
-- Test output through context-mode; one test file at a time in the cycle, full suites once at the gate.
 
 ## Files
 
@@ -773,7 +770,7 @@ git commit -m "test(web): SOL-55 next month opens below zero with this month's u
 
 ### SOL-55 gate and review
 
-- Gate (CLAUDE.md): fmt, clippy, `cargo test --workspace`, `scripts/sqlx-prepare.sh --check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:coverage` (> 90 % × 4), `pnpm build`, server coverage ≥ 90 %.
+- Gate: fmt, clippy, `cargo test --workspace`, `scripts/sqlx-prepare.sh --check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:coverage` (> 90 % × 4), `pnpm build`, server coverage ≥ 90 %.
 - `qa` (money + contract + user isolation). Checklist: carry bounded by `opening_date` and `created_on`; paused/archived bills never carry; a past month never changes; no double count after paying a carried row (`balance_today` unchanged, row gone); Bia's bill never in Ana's month; `projected_balance` for past months unchanged (`bill_rule_8` 830.00); `MonthView.projected_balance == days.last().projected_balance` for current and future months; both queries keep `user_id = $1`; two rows of one bill: keys, ids, `causeOf`, optimistic pay.
 - `pixel` not needed (no new token or component).
 
