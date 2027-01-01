@@ -106,6 +106,33 @@ describe("Cards", () => {
     expect(paths(requests).filter((path) => path.includes("2026-12"))).toEqual([]);
   });
 
+  it.each([
+    ["closing before it is due", NUBANK, "2027-02-05", ["2027-02", "2027-03"], "2027-01-10", "2027-02-10", "10\\/02"],
+    [
+      "due in the month after it closes",
+      card("nubank", "Nubank", 28, 5),
+      "2026-12-28",
+      ["2027-01", "2027-02"],
+      "2026-12-05",
+      "2027-01-04",
+      "04\\/01",
+    ],
+  ])("keeps an earlier fatura marked ahead, %s", async (_case, nubank, today, months, due_date, payment_date, day) => {
+    vi.setSystemTime(new Date(`${today}T12:00:00`));
+    const marked = { bill_id: "nubank", due_date, payment_date, paid: true, amount: "240.00" };
+    signedIn({
+      ...REPLIES,
+      ...bills(nubank),
+      ...Object.assign({}, ...months.map((name) => ({ ...month(name), ...fatura(name, "nubank", "0.00") }))),
+      ...month(today.slice(0, 7), [marked, { ...marked, bill_id: "inter" }]),
+    });
+    renderWithQuery(<Cards />);
+
+    expect(
+      within(await list()).getByRole("button", { name: new RegExp(`^Nubank: R\\$\\s240,00, marcada para ${day},`) }),
+    ).toBeInTheDocument();
+  });
+
   it("opens the leading fatura from the row, with its empty words when nothing was bought", async () => {
     signedIn(REPLIES);
     renderWithQuery(<Cards />);
