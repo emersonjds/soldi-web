@@ -9,13 +9,16 @@ export const today = () =>
 
 /**
  * Every page's `Date` sits at noon São Paulo of `E2E_TODAY`, the day the test-clock server reads (SOL-187).
- * Mês's one-time Lista ou planilha explanation (SOL-271) counts as seen unless a flow sets `viewsIntroSeen: false`.
+ * Mês's one-time Lista ou tabela explanation (SOL-271) counts as seen unless a flow sets `viewsIntroSeen: false`,
+ * and its thank-you message (SOL-308) unless a flow sets `thankYouSeen: false`.
  */
-export const test = base.extend<{ viewsIntroSeen: boolean }>({
+export const test = base.extend<{ viewsIntroSeen: boolean; thankYouSeen: boolean }>({
   viewsIntroSeen: [true, { option: true }],
-  context: async ({ context, viewsIntroSeen }, use) => {
+  thankYouSeen: [true, { option: true }],
+  context: async ({ context, viewsIntroSeen, thankYouSeen }, use) => {
     if (E2E_TODAY) await context.clock.setFixedTime(new Date(`${E2E_TODAY}T12:00:00-03:00`));
     if (viewsIntroSeen) await context.addInitScript(() => localStorage.setItem("soldi-ledger-views-intro", "1"));
+    if (thankYouSeen) await context.addInitScript(() => localStorage.setItem("soldi-thank-you-2027", "1"));
     await use(context);
   },
 });

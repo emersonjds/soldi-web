@@ -197,7 +197,10 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   expect((await years.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await pickYear(otherMonth.slice(0, 4));
   await expect(years).toHaveText(otherMonth.slice(0, 4));
-  await expect(ledger.locator(`table[data-month="${otherMonth}"]`)).toBeInViewport({ ratio: 0.3 });
+  // Reaching the dropdown scrolls the page, so only the sideways place of the month is the year's doing.
+  const otherTable = ledger.locator(`table[data-month="${otherMonth}"]`);
+  await expect.poll(async () => (await otherTable.boundingBox())?.x).toBeLessThan(60);
+  expect((await otherTable.boundingBox())?.x).toBeGreaterThanOrEqual(0);
   await expect(page).toHaveURL(new RegExp(`m=${otherMonth}`));
   await expectNoClipped(page);
   await pickYear(thisYear);

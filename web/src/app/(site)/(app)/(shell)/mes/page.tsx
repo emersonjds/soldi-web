@@ -1,21 +1,23 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { causeOf, forecastAlert, topOutflows } from "@/entities/month/forecast-alert";
-import { useMonth } from "@/entities/month/month-query";
+import { monthQuery, useMonth } from "@/entities/month/month-query";
 import { activeEstimate, includesEstimate } from "@/entities/settings/daily-estimate";
 import { useSettings } from "@/entities/settings/settings-query";
-import { useTransactions } from "@/entities/transaction/transaction-queries";
+import { transactionsQuery, useTransactions } from "@/entities/transaction/transaction-queries";
 import { useMe, useTourSeen } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { LedgerViewsIntro, useViewsIntro } from "@/features/ledger-views-intro/ledger-views-intro";
+import { ThankYou2027 } from "@/features/thank-you-2027/thank-you-2027";
 import { cn } from "@/lib/utils";
 import { PLANILHA_OPEN } from "@/shared/api/month-range";
 import { monthParam, todayISO } from "@/shared/lib/date";
@@ -96,6 +98,20 @@ const MonthScreen = () => {
     setFilter("all");
   }
   const launch = (kind: "income" | "bill" | "daily") => setLaunching(kind);
+  const queryClient = useQueryClient();
+  const lastPick = useRef<string>(null);
+  /** Loads the month first: Lançamentos leaves the page while its month is missing, and the scroll with it. */
+  const pickYear = async (next: string) => {
+    lastPick.current = next;
+    const shown = window.location.href;
+    await Promise.all([
+      queryClient.prefetchQuery({ ...monthQuery(next), staleTime: Number.POSITIVE_INFINITY }),
+      queryClient.prefetchQuery({ ...transactionsQuery(next), staleTime: Number.POSITIVE_INFINITY }),
+    ]);
+    if (lastPick.current !== next || window.location.href !== shown) return;
+    replaceUrl(`/mes?m=${next}`);
+    setYearJump({ month: next });
+  };
   const viewsIntro = useViewsIntro(Boolean(view.data) && launching === null);
 
   useEffect(() => {
@@ -214,10 +230,7 @@ const MonthScreen = () => {
               onExplainViews={viewsIntro.show}
               years={settings.data && planilhaYears(todayISO(), settings.data.opening_date)}
               year={planilha.open ? tableYear : month.slice(0, 4)}
-              onYearPick={(next) => {
-                replaceUrl(`/mes?m=${next}`);
-                setYearJump({ month: next });
-              }}
+              onYearPick={pickYear}
               estimate={estimate}
               className="max-lg:order-3"
             />
@@ -255,6 +268,7 @@ const MonthScreen = () => {
         onChoose={planilha.choose}
         onCloseAutoFocus={viewsIntro.returnFocus}
       />
+      <ThankYou2027 ready={Boolean(view.data) && launching === null && viewsIntro.settled} />
     </div>
   );
 };

@@ -101,6 +101,7 @@ const FRESH: Record<string, Reply> = {
 };
 
 const VIEWS_INTRO = "soldi-ledger-views-intro";
+const THANK_YOU = "soldi-thank-you-2027";
 
 const withTotals = (totals: Partial<Schemas["MonthView"]["totals"]>) => ({
   "GET /api/months/2026-11": { status: 200, body: { ...MONTH, totals: { ...MONTH.totals, ...totals } } },
@@ -114,6 +115,7 @@ describe("Mês", () => {
     setSearch("");
     router.replace.mockClear();
     localStorage.setItem(VIEWS_INTRO, "1");
+    localStorage.setItem(THANK_YOU, "1");
   });
 
   afterEach(() => {
@@ -1281,7 +1283,74 @@ describe("Mês", () => {
     expect(localStorage.getItem("soldi:open:ledger")).toBe("closed");
   });
 
-  describe("Lista ou planilha explained (SOL-271)", () => {
+  describe("thank-you message (SOL-308)", () => {
+    const NEW_YEAR = { "GET /api/months/2027-01": { status: 200, body: { ...MONTH, month: "2027-01", days: [] } } };
+    const message = () => screen.findByRole("dialog", { name: "Obrigado por usar o Soldi!" });
+    const loaded = async () => {
+      await screen.findByRole("region", { name: "Lançamentos" });
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+    };
+
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2027, 0, 1, 12));
+      localStorage.removeItem(THANK_YOU);
+    });
+
+    it("thanks the person once, tells the path to dark mode and links to it", async () => {
+      open(NEW_YEAR);
+
+      const dialog = await message();
+      expect(dialog).toHaveAccessibleDescription(
+        "Conte com ele todos os dias de 2027 para cuidar do seu dinheiro. Novidade: o modo escuro chegou para todo mundo. Para ligar, abra Ajustes, toque em Aparência e escolha Escuro.",
+      );
+      expect(within(dialog).getByRole("link", { name: "Abrir Aparência" })).toHaveAttribute(
+        "href",
+        "/ajustes/aparencia",
+      );
+      expect(localStorage.getItem(THANK_YOU)).toBeNull();
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Entendi" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(localStorage.getItem(THANK_YOU)).not.toBeNull();
+
+      cleanup();
+      open(NEW_YEAR);
+      await loaded();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("counts as seen when closed by the X", async () => {
+      open(NEW_YEAR);
+
+      await userEvent.click(within(await message()).getByRole("button", { name: "Fechar" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(localStorage.getItem(THANK_YOU)).not.toBeNull();
+    });
+
+    it("waits for the next visit when Lista ou tabela is explained in this one", async () => {
+      localStorage.removeItem(VIEWS_INTRO);
+      open(NEW_YEAR);
+
+      const intro = await screen.findByRole("dialog", { name: "Lista ou tabela: você escolhe" });
+      await userEvent.click(within(intro).getByRole("button", { name: "Fechar" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+      cleanup();
+      open(NEW_YEAR);
+      expect(await message()).toBeInTheDocument();
+    });
+
+    it("stays out of any other year", async () => {
+      vi.setSystemTime(new Date(2028, 0, 1, 12));
+      open({ "GET /api/months/2028-01": { status: 200, body: { ...MONTH, month: "2028-01", days: [] } } });
+
+      await loaded();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Lista ou tabela explained (SOL-271)", () => {
     const TITLE = "Lista ou tabela: você escolhe";
     const intro = () => screen.findByRole("dialog", { name: TITLE });
 
@@ -1544,12 +1613,29 @@ describe("Mês", () => {
       expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["2027", "2026"]);
 
       await userEvent.click(screen.getByRole("option", { name: "2027" }));
-      expect(window.location.search).toBe("?m=2027-01");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
       show("2027-01");
       await waitFor(() => expect(year()).toHaveTextContent("2027"));
 
       await pick("2026");
-      expect(window.location.search).toBe("?m=2026-11");
+      await waitFor(() => expect(window.location.search).toBe("?m=2026-11"));
+    });
+
+    it("keeps Lançamentos on the page while the other year loads, so the scroll stays", async () => {
+      open(JANUARY);
+      const region = await screen.findByRole("region", { name: "Lançamentos" });
+      await screen.findByRole("combobox", { name: "Ano dos lançamentos" });
+      const removed = vi.fn();
+      const watcher = new MutationObserver(() => region.isConnected || removed());
+      watcher.observe(document.body, { childList: true, subtree: true });
+
+      await pick("2027");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
+      show("2027-01");
+      await waitFor(() => expect(year()).toHaveTextContent("2027"));
+
+      watcher.disconnect();
+      expect(removed).not.toHaveBeenCalled();
     });
 
     it("opens from the keyboard and gives the focus back", async () => {
@@ -1558,7 +1644,7 @@ describe("Mês", () => {
 
       await userEvent.keyboard("{Enter}{ArrowUp}{Enter}");
 
-      expect(window.location.search).toBe("?m=2027-01");
+      await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
       await waitFor(() => expect(year()).toHaveFocus());
     });
 
@@ -1588,7 +1674,7 @@ describe("Mês", () => {
         scroller.scrollLeft = 0;
         fireEvent.scroll(scroller);
         expect(year()).toHaveTextContent("2026");
-        expect(window.location.search).toBe("?m=2027-01");
+        await waitFor(() => expect(window.location.search).toBe("?m=2027-01"));
         const calls = moved.mock.calls.length;
 
         await pick("2027");
