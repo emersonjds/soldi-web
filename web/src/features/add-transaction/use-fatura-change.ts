@@ -10,6 +10,8 @@ import { nearDay, nearMonth, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents } from "@/shared/lib/tier";
 
+const DAY_WAIT_MS = 2000;
+
 type Purchase = Pick<Transaction, "date" | "card_id">;
 
 /** SOL-295: what a card purchase did to its fatura, read after the write; a failed read only leaves the total out. */
@@ -39,7 +41,10 @@ export const useFaturaChange = () => {
 
   /** The day after today the whole fatura leaves the balance on, when its row agrees on `inFull`. */
   const leaving = async ({ card, due }: { card: Bill; due: string }, inFull: boolean) => {
-    const view = await client.fetchQuery({ ...monthQuery(due.slice(0, 7)), retry: false }).catch(() => undefined);
+    const view = await Promise.race([
+      client.fetchQuery({ ...monthQuery(due.slice(0, 7)), retry: false }).catch(() => undefined),
+      new Promise<undefined>((resolve) => setTimeout(resolve, DAY_WAIT_MS)),
+    ]);
     const row = view?.bills_of_month.find(({ bill_id, due_date }) => bill_id === card.id && due_date === due);
     if (!row || row.skipped || row.paid !== inFull) return undefined;
     const day = inFull ? row.payment_date : row.due_date;
