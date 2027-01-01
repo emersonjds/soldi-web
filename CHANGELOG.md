@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.107.1
+
+### Changed
+
+- Five minor and patch dependency updates. radix-ui stays on 1.9.1: on 1.10.1 a sheet reopened right after Escape closes by itself (SOL-309).
+
 ## 0.107.0
 
 ### Added
