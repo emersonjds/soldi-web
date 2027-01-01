@@ -38,7 +38,14 @@ const card = "flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-sm lg:p-6";
 
 const caption = "font-semibold text-[11px] text-muted-foreground uppercase leading-4 tracking-[0.12em]";
 
-type MovementsProps = { categoryId: string; nameOf?: (movement: Schemas["Transaction"]) => string };
+type NameOf = (movement: Schemas["Transaction"]) => string;
+
+type MovementsProps = { categoryId: string; nameOf?: NameOf };
+
+const titleOf = ({ kind, date }: Schemas["Transaction"]) => {
+  if (date > todayISO()) return "Previsto";
+  return kind === "income" ? "Tirado" : "Guardado";
+};
 
 const Movements = ({ categoryId, nameOf }: MovementsProps) => {
   const movements = useMovements(categoryId);
@@ -71,7 +78,7 @@ const Movements = ({ categoryId, nameOf }: MovementsProps) => {
               {resgate ? <ArrowUpFromLine className="size-4" /> : <ArrowDownToLine className="size-4" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-base font-medium">{resgate ? "Tirado" : "Guardado"}</span>
+              <span className="text-base font-medium">{titleOf(movement)}</span>
               <span className="text-muted-foreground truncate text-xs">
                 {[shortDay(movement.date), nameOf?.(movement), movement.note].filter(Boolean).join(" · ")}
               </span>
@@ -88,6 +95,7 @@ type DetailProps = {
   cofrinho?: Cofrinho;
   saveDisabled: boolean;
   withdrawing: boolean;
+  nameOf: NameOf;
   onWithdrawingChange: (withdrawing: boolean) => void;
   onOpenChange: (open: boolean) => void;
   onSave: (cofrinho: Cofrinho) => void;
@@ -102,6 +110,7 @@ const CofrinhoDetail = ({
   cofrinho,
   saveDisabled,
   withdrawing,
+  nameOf,
   onWithdrawingChange: setWithdrawing,
   onOpenChange,
   onSave,
@@ -141,7 +150,7 @@ const CofrinhoDetail = ({
               <h3 id="movements-title" className={caption}>
                 Movimentos
               </h3>
-              <Movements categoryId={cofrinho.category_id} />
+              <Movements categoryId={cofrinho.category_id} nameOf={cofrinho.parent ? nameOf : undefined} />
             </section>
             {!cofrinho.parent && (
               <div className="flex flex-col border-t pt-2">
@@ -326,7 +335,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     const category = categoryOf(cofrinho.category_id);
     setSaving({ open: Boolean(category), category, cofrinho: cofrinho.name });
   };
-  const nameOf = (movement: Schemas["Transaction"]) => {
+  const nameOf: NameOf = (movement) => {
     const id = movement.cofrinho_id ?? movement.category.id;
     return [...goals, livre].find((item) => item.category_id === id)?.name ?? movement.category.name;
   };
@@ -460,6 +469,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
         )}
       </ResponsiveSheet>
       <CofrinhoDetail
+        nameOf={nameOf}
         cofrinho={selected}
         saveDisabled={categories.isPending}
         withdrawing={withdrawing}
