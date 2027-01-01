@@ -236,6 +236,35 @@ describe("Posso comprar isso?", () => {
       ).toBeInTheDocument();
     });
 
+    it("names a payment dated ahead, by its payment day, and not one dated after the red day (SOL-292)", async () => {
+      const paidOn = (name: string, amount: string, payment_date: string) => ({
+        ...outflow(name, amount, "2027-03-05"),
+        lands_on: null,
+        paid: true,
+        payment_date,
+        transaction_id: "paid-ahead",
+      });
+      const verdict = await causes(
+        [
+          paidOn("Reforma", "1200.00", "2027-03-18"),
+          paidOn("Viagem", "1500.00", "2027-03-21"),
+          outflow("Luz", "80.00"),
+        ],
+        "0.00",
+      );
+
+      expect(await within(verdict).findByText(/com as despesas já agendadas \(Reforma e Luz\)/)).toBeInTheDocument();
+    });
+
+    it("leaves out a payment already made, which no longer weighs on the days ahead (SOL-292)", async () => {
+      const made = { ...outflow("Reforma", "1200.00"), lands_on: null, paid: true, payment_date: "2026-11-10" };
+      const verdict = await causes([made, outflow("Seguro Auto", "500.00"), outflow("Luz", "80.00")], "0.00");
+
+      expect(
+        await within(verdict).findByText(/com as despesas já agendadas \(Seguro Auto e Luz\)/),
+      ).toBeInTheDocument();
+    });
+
     it("a month with no previsto keeps the contas' ranking", async () => {
       const verdict = await causes(
         [outflow("Luz", "80.00"), outflow("IPVA 2027", "1000.00"), outflow("Seguro Auto", "500.00")],
