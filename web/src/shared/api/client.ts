@@ -61,6 +61,7 @@ const PROBLEMS: [slug: string, message: string][] = [
   ["cofrinho-stays", "Um cofrinho fica sempre em Economia."],
   ["category-has-entries", "Essa categoria já tem lançamentos. Crie um cofrinho novo em Economia."],
   ["insufficient-cofrinho", "Esse cofrinho ficaria negativo. Exclua ou diminua o resgate antes."],
+  ["future-guardar", "Guardar não pode ter data futura."],
   ["future-resgate", "O resgate não pode ter data futura."],
   ["series-shared-month", "Esta série tem dois lançamentos no mesmo mês. Exclua um deles e tente de novo."],
   ["quota", "Sua conta chegou ao limite de 50.000 lançamentos."],

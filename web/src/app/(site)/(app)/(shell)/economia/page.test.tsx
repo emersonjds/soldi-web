@@ -462,6 +462,24 @@ describe("Cofrinhos", () => {
       expect(within(sheet).queryByRole("radio", { name: /^(Conta|Economia)/ })).not.toBeInTheDocument();
     });
 
+    it("blames the date, not today's balance, when a resgate within the balance is refused (SOL-293)", async () => {
+      open({
+        [WITHDRAW]: { status: 422, body: { ...problem(422, "No."), type: "urn:soldi:error:insufficient-cofrinho" } },
+      });
+
+      await userEvent.click(within(await region("Reserva")).getByRole("button", { name: "Resgatar de Reserva" }));
+      const sheet = await screen.findByRole("dialog", { name: "Reserva" });
+      await userEvent.type(within(sheet).getByLabelText("Valor"), "30000");
+      await userEvent.click(within(sheet).getByRole("button", { name: "Confirmar resgate" }));
+
+      expect(
+        await within(sheet).findByText(
+          "Nessa data o cofrinho ficaria sem saldo suficiente. Escolha outra data ou um valor menor.",
+        ),
+      ).toBeInTheDocument();
+      expect(within(sheet).queryByText(/Você só tem/)).not.toBeInTheDocument();
+    });
+
     it("Resgatar opens the sheet on the form, which refuses more than the balance, and closing resets it", async () => {
       open({
         [WITHDRAW]: { status: 422, body: { ...problem(422, "No."), type: "urn:soldi:error:insufficient-cofrinho" } },
@@ -624,6 +642,31 @@ describe("Cofrinhos", () => {
       expect(rows[2]).toHaveTextContent("Guardado");
       expect(rows[2]).toHaveTextContent("3 nov · Décimo terceiro");
       expect(rows[2]).toHaveTextContent("R$ 200,00");
+    });
+
+    it("calls a deposit still ahead Previsto, not Guardado (SOL-293)", async () => {
+      const ahead = { ...MOVEMENTS[1], id: "t2000000-0000-4000-8000-000000000004", date: "2026-11-06" };
+      const today = { ...MOVEMENTS[1], date: "2026-11-05" };
+      open({ [MOVES]: { status: 200, body: [ahead, today] } });
+
+      const list = await within(await detail("Reserva")).findByRole("list", { name: "Movimentos" });
+      const rows = within(list).getAllByRole("listitem");
+      expect(rows[0]).toHaveTextContent("Previsto");
+      expect(rows[0]).not.toHaveTextContent("Guardado");
+      expect(rows[1]).toHaveTextContent("Guardado");
+    });
+
+    it("names each movement's cofrinho in Reserva Livre's sheet, which lists them all (SOL-293)", async () => {
+      open({ [ALL_MOVES]: { status: 200, body: MOVEMENTS } });
+
+      await userEvent.click(
+        within(await region("Reserva Livre")).getByRole("button", { name: "Resgatar de Reserva Livre" }),
+      );
+      const sheet = await screen.findByRole("dialog", { name: "Reserva Livre" });
+      await userEvent.click(within(sheet).getByRole("button", { name: "Cancelar" }));
+
+      const list = await within(sheet).findByRole("list", { name: "Movimentos" });
+      expect(within(list).getAllByRole("listitem")[1]).toHaveTextContent("4 nov · Reserva");
     });
 
     it("leaves Resgatar out of an empty cofrinho's sheet", async () => {

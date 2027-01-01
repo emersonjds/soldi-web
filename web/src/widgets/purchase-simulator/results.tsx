@@ -20,7 +20,7 @@ import { settingsQuery } from "@/entities/settings/settings-query";
 import { cn } from "@/lib/utils";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { monthShort, monthSlashYear } from "@/shared/lib/date";
+import { monthShort, monthSlashYear, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import type { Count } from "@/shared/lib/simulation-history";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -38,6 +38,10 @@ const COUNTS: Count[] = [6, 10, 12];
 const card = "flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-sm lg:p-6";
 const eyebrow = "font-semibold text-xs uppercase tracking-wider";
 
+/** The day still ahead a conta leaves the balance on: its own, or its payment's when that is dated ahead. */
+const leavesOn = ({ lands_on, payment_date }: Schemas["BillOfMonth"]) =>
+  lands_on ?? (payment_date && payment_date > todayISO() ? payment_date : undefined);
+
 /** The month's two largest outflows landing by `day`, its red day, the Diário previsto summed over the same days among them (SOL-164, SOL-169). */
 const outflowsOf = (day: string, view?: Schemas["MonthView"]) => {
   const previsto = (view?.days ?? [])
@@ -45,7 +49,10 @@ const outflowsOf = (day: string, view?: Schemas["MonthView"]) => {
     .reduce((sum, each) => sum + cents(each.previsto), 0);
   return [
     ...(view?.bills_of_month ?? [])
-      .filter((bill) => bill.lands_on && bill.lands_on <= day)
+      .filter((bill) => {
+        const leaving = leavesOn(bill);
+        return leaving && leaving <= day;
+      })
       .map((bill) => ({ name: bill.name, amount: cents(bill.amount) })),
     ...(previsto > 0 ? [{ name: "Diário previsto", amount: previsto }] : []),
   ]

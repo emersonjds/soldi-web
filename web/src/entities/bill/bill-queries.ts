@@ -9,6 +9,7 @@ import {
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
+import { announceSaved } from "@/shared/lib/saved-item";
 
 export type Bill = Schemas["Bill"];
 export type BillOfMonth = Schemas["BillOfMonth"];
@@ -43,12 +44,18 @@ const refresh = (client: QueryClient) =>
     client.invalidateQueries({ queryKey: ["transactions"] }),
   ]);
 
+const announceConta = (bill: Bill, previousGroupId?: string) => {
+  if (bill.closing_day != null) return;
+  announceSaved({ name: bill.name, groupId: bill.category_id, previousGroupId, hasAmount: bill.amount != null });
+};
+
 export const useCreateBill = () => {
   const client = useQueryClient();
   return useMutation({
     /** `transactionId`: a standalone Saída entry that becomes this bill's payment. */
     mutationFn: async ({ transactionId, ...body }: Schemas["CreateBill"] & { transactionId?: string }) =>
       dataOrThrow(await api.POST("/api/bills", { params: { query: { transaction_id: transactionId } }, body })),
+    onSuccess: (created) => announceConta(created),
     // The linked entry becomes a bill payment; reports and cofrinhos read it.
     onSettled: (_bill, _error, { transactionId }) =>
       Promise.all([
@@ -63,6 +70,14 @@ export const useUpdateBill = () => {
   return useMutation({
     mutationFn: async ({ id, ...body }: Schemas["UpdateBill"] & { id: string }) =>
       dataOrThrow(await api.PATCH("/api/bills/{id}", { params: { path: { id } }, body })),
+    onMutate: ({ id }) =>
+      client
+        .getQueriesData<Bill[]>({ queryKey: ["bills"] })
+        .flatMap(([, bills]) => bills ?? [])
+        .find((bill) => bill.id === id),
+    onSuccess: (updated, _body, previous) => {
+      if (previous) announceConta(updated, previous.category_id);
+    },
     onSettled: () => refresh(client),
   });
 };
