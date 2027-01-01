@@ -726,6 +726,22 @@ describe("TransactionSheet", () => {
     });
 
     it.each([
+      ["0.00", "Anotado no Porto. Fatura de dezembro: R$ 240,00."],
+      ["240.00", "Fatura de dezembro passou para R$ 240,00"],
+    ])("confirms without the day when the month takes over 2 seconds, %s paid", async (paid, said) => {
+      const route = `GET /api/months/2026-12/faturas/${PORTO.id}`;
+      setup({}, { ...withCard, [route]: fatura("240.00", paid) });
+      const reply = globalThis.fetch;
+      vi.stubGlobal("fetch", (request: Request) =>
+        request.url.endsWith("/months/2026-12") ? new Promise(() => undefined) : reply(request),
+      );
+
+      await spendOn("Porto");
+
+      expect(await screen.findByText(said, {}, { timeout: 3000 })).toBeInTheDocument();
+    });
+
+    it.each([
       ["part paid", monthOf("2026-12-10", { paid: true, payment_date: "2026-12-01" }), "200.00"],
       ["part marked ahead", monthOf("2026-12-10", { paid: true, payment_date: "2026-12-08" }), "200.00"],
       ["out of the month", monthOf("2026-12-10", { skipped: true }), "0.00"],
