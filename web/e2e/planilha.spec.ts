@@ -178,6 +178,8 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   // SOL-172: today's row flashes for 2.4 s, and only today's.
   await expect(day.locator("xpath=ancestor::tr")).toHaveAttribute("data-flash", "");
   await expect(ledger.locator("tr[data-flash]")).toHaveCount(1);
+  // SOL-304: marking the row leaves its month as wide as the scroller.
+  expect((await day.locator("xpath=ancestor::table").boundingBox())?.width).toBeLessThanOrEqual(375);
   await expect.poll(() => todayInView(page, today)).toBe(true);
   await expect(day).toBeFocused();
   await expect(goToday).toHaveCount(0);
@@ -204,4 +206,20 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   // Focus coming back to the day may land a fractional scroll on the neighbouring pixel.
   expect(Math.abs((left ?? 0) - (before[0] ?? 0))).toBeLessThanOrEqual(1);
   expect(Math.abs((top ?? 0) - (before[1] ?? 0))).toBeLessThanOrEqual(1);
+
+  // SOL-304: the tab stays open past midnight; Ir pra hoje goes to the new day, its row outlined inside the window.
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const nextDay = ledger.locator(`[data-day="${tomorrow}"]`);
+  await page.clock.setFixedTime(new Date(`${tomorrow}T12:00:00-03:00`));
+  await expect(nextDay).toHaveAccessibleName(/, hoje$/);
+  await page.evaluate(() => {
+    const scroller = document.querySelector("table[data-month]")?.parentElement;
+    scroller?.scrollTo({ left: scroller.scrollWidth });
+  });
+  await goToday.click();
+  await expect.poll(() => todayInView(page, tomorrow)).toBe(true);
+  await expect(nextDay).toBeFocused();
+  await expect(nextDay).toBeInViewport({ ratio: 1 });
+  await expect(ledger.locator('tr[aria-current="date"]')).toHaveCount(1);
+  await expect(goToday).toHaveCount(0);
 });
