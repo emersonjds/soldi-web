@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # SOL-309: a sheet reopened right after Escape closes by itself on 1.10.
+    ignore:
+      - dependency-name: radix-ui
+        versions: ["1.10.x"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

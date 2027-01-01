@@ -40,11 +40,6 @@ Review:
 - adversarial review when the card changes a contract or the diff is over 200 lines;
 - the fidelity check above, always.
 
-Agents:
-
-- Each prompt ends with "Retorne dados brutos/síntese direta, sem preâmbulo nem narração".
-- One agent at a time.
-
 ---
 
 ## Card 1 — Shell: top bar, app bar, tab bar, page hero (`web`, opus)
