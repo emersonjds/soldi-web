@@ -84,6 +84,24 @@ test("Cartões lists each card with its fatura, launches a purchase on it and fi
   await expect(page.getByRole("dialog", { name: "Fatura Nubank" })).toContainText("R$ 1.234.567,89");
   await page.keyboard.press("Escape");
 
+  await nubank.click();
+  await page.getByRole("dialog", { name: "Fatura Nubank" }).getByRole("button", { name: "Editar cartão" }).click();
+  const edit = page.getByRole("dialog", { name: "Editar conta" });
+  const limit = edit.getByLabel("Limite (opcional)");
+  await limit.scrollIntoViewIfNeeded();
+  await expectTouchTarget(limit);
+  expect(await limit.evaluate((field) => Number.parseFloat(getComputedStyle(field).fontSize))).toBeGreaterThanOrEqual(
+    16,
+  );
+  await limit.fill("999999999999");
+  await expect(limit).toHaveValue("9.999.999.999,99");
+  await expectNoClipped(page);
+  await edit.getByRole("button", { name: "Salvar Conta Fixa" }).click();
+  await expect(edit).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(rows.filter({ hasText: "Nubank" })).toContainText(/Limite R\$\s9\.999\.999\.999,99/);
+  await expectNoClipped(page);
+
   await page.getByRole("button", { name: "Lançar compra no Nubank" }).click();
   await expect(
     page.getByRole("dialog", { name: "Lançar" }).getByRole("button", { name: "Nubank", exact: true }),
