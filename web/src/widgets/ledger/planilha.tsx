@@ -3,6 +3,7 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -39,13 +40,13 @@ import { replaceUrl } from "@/shared/lib/url";
 import { EstimateNote } from "@/shared/ui/estimate-note";
 import { Money } from "@/shared/ui/money";
 import { MonthLink } from "@/shared/ui/month-link";
-import { monthLabel } from "@/shared/ui/month-switcher";
+import { monthLabel, Switcher } from "@/shared/ui/month-switcher";
 import { PageError } from "@/shared/ui/page-state";
 import { TierPill } from "@/shared/ui/tier-pill";
 
 import { type Entry, titleOf, useEntryActions } from "./entry-actions";
 import { DayBalance, dayLabel, dueCaption, entryOf, estimateCaption, isForecast, OpenPrefix } from "./ledger";
-import { type PlanilhaRow, planilhaMonths, planilhaRows, planilhaTotals, sum } from "./planilha-rows";
+import { type PlanilhaRow, planilhaMonths, planilhaRange, planilhaRows, planilhaTotals, sum } from "./planilha-rows";
 
 const COLUMNS = ["Data", "Entrada", "Saída", "Diário", "Saldo"];
 
@@ -677,18 +678,15 @@ const TotalRow = ({
     </tfoot>
   );
 
-/** The planilha's first and last months, `YYYY-MM`: one request loads them all (SOL-253). */
-type Range = { from: string; to: string };
-
 type MonthProps = Pick<RowProps, "act" | "today" | "claim" | "estimate"> & {
-  range: Range;
   month: string;
   openingDate: string;
   highlight: string | null;
   flash: string | null;
 };
 
-const MonthBody = ({ act, range, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
+const MonthBody = ({ act, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
+  const range = planilhaRange(month, today, openingDate);
   const query = monthRangeQuery(range.from, range.to);
   const view = useQuery({ ...query, select: (loaded) => loaded.months.find((each) => each.month === month) });
   const { visible } = useHiddenTransactions();
@@ -740,7 +738,7 @@ const MonthBody = ({ act, range, month, today, openingDate, highlight, flash, cl
   );
 };
 
-const MonthBlock = ({ act, range, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
+const MonthBlock = ({ act, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
   const [near, setNear] = useState(false);
   const label = monthLabel(month);
 
@@ -786,7 +784,6 @@ const MonthBlock = ({ act, range, month, today, openingDate, highlight, flash, c
       {near ? (
         <MonthBody
           act={act}
-          range={range}
           month={month}
           today={today}
           openingDate={openingDate}
@@ -803,8 +800,9 @@ const MonthBlock = ({ act, range, month, today, openingDate, highlight, flash, c
 };
 
 /** `away`: today is off the scroller's view, so the button shows; it keeps its space either way. */
-const Toolbar = ({ away, onToday }: { away: boolean; onToday?: () => void }) => (
-  <div className="flex flex-wrap items-center justify-between gap-x-3">
+const Toolbar = ({ away, onToday, children }: { away: boolean; onToday?: () => void; children?: ReactNode }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    {children}
     <p className="text-muted-foreground text-sm">Valores em R$ · Toque num valor para lançar ou editar.</p>
     <Button
       variant="ghost"
@@ -824,6 +822,11 @@ const rowOf = (scroller: HTMLElement, date: string) =>
   scroller.querySelector<HTMLTableElement>(`[data-month="${date.slice(0, 7)}"]`)?.tBodies[0]?.rows[
     Number(date.slice(8)) - 1
   ];
+
+const yearOf = (month: string) => Number(month.slice(0, 4));
+
+/** The middle of the three: `target` kept within `months`. */
+const clampMonth = (target: string, months: string[]) => [months[0], target, months[months.length - 1]].sort()[1];
 
 type PlanilhaProps = {
   today: string;
@@ -848,15 +851,17 @@ export const Planilha = ({
   const placed = useRef<string>(null);
   const [seen, setSeen] = useState(true);
   const months = planilhaMonths(today, openingDate);
-  const range = { from: months[0], to: months[months.length - 1] };
+  const last = months[months.length - 1];
   const current = today.slice(0, 7);
+  /** SOL-307: the year of the first month in view. */
+  const [year, setYear] = useState(() => yearOf(clampMonth(month, months)));
 
   /** Spec §5: `target`'s table at the start (clamped to the range), today's row centered; the page stays put. */
   const place = (target: string, behavior: ScrollBehavior) => {
     placed.current = target;
     const box = scroller.current;
-    // The middle of the three: `target` clamped to the range.
-    const shown = [months[0], target, months[months.length - 1]].sort()[1];
+    const shown = clampMonth(target, months);
+    setYear(yearOf(shown));
     const table = box?.querySelector<HTMLTableElement>(`[data-month="${shown}"]`);
     if (!box || !table) return;
     const row = shown === current ? rowOf(box, today) : undefined;
@@ -938,7 +943,15 @@ export const Planilha = ({
     if (highlight) jump(highlight);
   }, [highlight]);
 
+  const trackYear = (box: HTMLElement) => {
+    const tables = [...box.querySelectorAll<HTMLTableElement>("[data-month]")];
+    const atEnd = box.scrollLeft > 0 && box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+    const first = tables.find((table) => table.offsetLeft >= box.scrollLeft - 1);
+    setYear(yearOf((!atEnd && first?.dataset.month) || last));
+  };
+
   const track = () => {
+    if (scroller.current) trackYear(scroller.current);
     const box = scroller.current;
     const cell = box && rowOf(box, today)?.cells[0];
     if (!box || !cell) return;
@@ -968,9 +981,29 @@ export const Planilha = ({
     for (const animation of row?.getAnimations?.({ subtree: true }) ?? []) animation.currentTime = 0;
   };
 
+  /** SOL-307: today's year opens at today's month, any other at its first month. */
+  const goToYear = (target: number) => {
+    const first = target === yearOf(current) ? current : clampMonth(`${target}-01`, months);
+    replaceUrl(`?m=${first}`);
+    place(first, "auto");
+  };
+
   return (
     <div data-planilha className="@container flex flex-col gap-3">
-      <Toolbar away={month !== current || !seen} onToday={goToday} />
+      <Toolbar away={month !== current || !seen} onToday={goToday}>
+        {yearOf(months[0]) < yearOf(last) && (
+          <Switcher
+            legend="Ano da tabela"
+            label={year}
+            previousLabel="Ano anterior"
+            nextLabel="Próximo ano"
+            atStart={year <= yearOf(months[0])}
+            atEnd={year >= yearOf(last)}
+            onShift={(delta) => goToYear(year + delta)}
+            tone="surface"
+          />
+        )}
+      </Toolbar>
       <div
         ref={scroller}
         onScroll={track}
@@ -980,7 +1013,6 @@ export const Planilha = ({
           <MonthBlock
             key={each}
             act={act}
-            range={range}
             month={each}
             today={today}
             openingDate={openingDate}
@@ -1041,7 +1073,7 @@ export const Planilha = ({
 export const PlanilhaView = ({ month, highlight }: Pick<PlanilhaProps, "highlight"> & { month: string }) => {
   const settings = useCachedSettings();
   if (settings.isError)
-    return <PageError message="Não foi possível carregar a planilha." onRetry={() => settings.refetch()} />;
+    return <PageError message="Não foi possível carregar a tabela." onRetry={() => settings.refetch()} />;
   if (!settings.data)
     return (
       <div className="flex flex-col gap-3">

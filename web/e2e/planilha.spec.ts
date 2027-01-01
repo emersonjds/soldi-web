@@ -99,10 +99,10 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await expect(views.getByRole("radio", { name: "Lista" })).toHaveAttribute("aria-checked", "true");
   const address = page.url();
 
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   fetched.length = 0;
   await page.reload();
-  await expect(views.getByRole("radio", { name: "Planilha" })).toHaveAttribute("aria-checked", "true");
+  await expect(views.getByRole("radio", { name: "Tabela" })).toHaveAttribute("aria-checked", "true");
   expect(page.url()).toBe(address);
   const day = ledger.locator(`[data-day="${today}"]`);
   await expect(day).toBeVisible();
@@ -152,7 +152,7 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   const main = page.getByRole("main");
   await views.getByRole("radio", { name: "Lista" }).click();
   await expect.poll(async () => (await main.boundingBox())?.width).toBe(72 * 16);
-  await views.getByRole("radio", { name: "Planilha" }).click();
+  await views.getByRole("radio", { name: "Tabela" }).click();
   await expect.poll(async () => (await main.boundingBox())?.width).toBeGreaterThan(72 * 16);
 
   await page.setViewportSize({ width: 375, height: 812 });
@@ -171,7 +171,7 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
     scroller?.scrollTo({ left: scroller.scrollWidth });
   });
   await expect(goToday).toBeVisible();
-  for (const target of [views.getByRole("radio", { name: "Planilha" }), day, goToday])
+  for (const target of [views.getByRole("radio", { name: "Tabela" }), day, goToday])
     expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
   await goToday.click();
@@ -183,6 +183,24 @@ test("Lançamentos switches to the planilha, remembers it, shows a day's entries
   await expect.poll(() => todayInView(page, today)).toBe(true);
   await expect(day).toBeFocused();
   await expect(goToday).toHaveCount(0);
+
+  // SOL-307: the year control reaches the other year and comes back to today's month.
+  const years = ledger.getByRole("group", { name: "Ano da tabela" });
+  const hasEarlierYear = opening.slice(0, 4) < today.slice(0, 4);
+  const [leave, comeBack] = hasEarlierYear ? ["Ano anterior", "Próximo ano"] : ["Próximo ano", "Ano anterior"];
+  const otherMonth = hasEarlierYear ? opening.slice(0, 7) : `${year + 1}-01`;
+  await expect(years).toContainText(today.slice(0, 4));
+  await years.getByRole("button", { name: leave }).click();
+  await expect(years).toContainText(otherMonth.slice(0, 4));
+  await expect(ledger.locator(`table[data-month="${otherMonth}"]`)).toBeInViewport({ ratio: 0.3 });
+  await expect(page).toHaveURL(new RegExp(`m=${otherMonth}`));
+  await expectNoClipped(page);
+  await years.getByRole("button", { name: comeBack }).click();
+  await expect(years).toContainText(today.slice(0, 4));
+  await expect.poll(() => todayInView(page, today)).toBe(true);
+  for (const name of [leave, comeBack])
+    expect((await years.getByRole("button", { name }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await day.focus();
 
   // SOL-171: today's Saída is a "-": a tap opens Lançar as a conta on today, and closing it leaves the grid in place.
   const outflow = day.locator("xpath=ancestor::tr").locator("td").nth(2);

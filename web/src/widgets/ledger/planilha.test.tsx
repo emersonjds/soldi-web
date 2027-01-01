@@ -49,6 +49,22 @@ describe("Planilha", () => {
     expect(ranges()).toEqual(["?from=2026-03&to=2027-10"]);
   });
 
+  it("loads the months older than a year twelve at a time, from the opening on, once they come near (SOL-307)", async () => {
+    const { ranges, reveal } = show({}, "2024-06-15");
+    reveal("Novembro 2026");
+    await screen.findByRole("button", { name: "Quinta-feira, 5 de novembro, hoje" });
+    expect(ranges()).toEqual(["?from=2025-11&to=2027-10"]);
+
+    reveal("Outubro 2025");
+    reveal("Novembro 2024");
+    await waitFor(() => expect(ranges()).toHaveLength(2));
+    expect(ranges()[1]).toBe("?from=2024-11&to=2025-10");
+
+    reveal("Junho 2024");
+    await waitFor(() => expect(ranges()).toHaveLength(3));
+    expect(ranges()[2]).toBe("?from=2024-06&to=2024-10");
+  });
+
   it("fetches once a month comes near the scroller's view, with a same-size skeleton until then", async () => {
     const { ranges, reveal, intersection } = show();
     const november = screen.getByRole("table", { name: "Novembro 2026" });
@@ -312,7 +328,7 @@ describe("Planilha keyboard", () => {
   const stops = () =>
     screen
       .getAllByRole("button")
-      .filter((button) => button.tabIndex === 0)
+      .filter((button) => button.tabIndex === 0 && button.closest("table"))
       .map((button) => button.getAttribute("aria-label"));
   const day = (name: string) => screen.getByRole("button", { name });
   const focus = (name: string) => act(() => day(name).focus());
@@ -556,6 +572,61 @@ describe("Planilha position and Ir pra hoje", () => {
     expect(flashed()).toHaveLength(0);
   });
 
+  describe("the year control (SOL-307)", () => {
+    const year = () => screen.getByRole("group", { name: "Ano da tabela" });
+    const previous = () => screen.getByRole("button", { name: "Ano anterior" });
+    const next = () => screen.getByRole("button", { name: "Próximo ano" });
+
+    it("goes back to the first month of the year before and returns to today's month", async () => {
+      const { last } = place("2027-01", { today: "2027-01-01" });
+      expect(year()).toHaveTextContent("2027");
+      expect(next()).toBeDisabled();
+
+      await userEvent.click(previous());
+      expect(year()).toHaveTextContent("2026");
+      expect(window.location.search).toBe("?m=2026-03");
+      expect(last().to).toEqual({ left: 0, top: 0, behavior: "auto" });
+      expect(previous()).toBeDisabled();
+
+      await userEvent.click(next());
+      expect(year()).toHaveTextContent("2027");
+      expect(window.location.search).toBe("?m=2027-01");
+      expect(last().to).toMatchObject({ left: 10 * TABLE, behavior: "auto" });
+    });
+
+    it("opens a year that is neither the first nor today's at January", async () => {
+      const { last } = place("2026-11");
+
+      await userEvent.click(next());
+
+      expect(window.location.search).toBe("?m=2027-01");
+      expect(last().to).toEqual({ left: 10 * TABLE, top: 0, behavior: "auto" });
+    });
+
+    it("reads the year of the first month in view as the person scrolls, and the last year at the end", () => {
+      const { scroller } = place("2026-11");
+      vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(3 * TABLE);
+      vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(20 * TABLE);
+      const scrollTo = (left: number) => {
+        scroller().scrollLeft = left;
+        fireEvent.scroll(scroller());
+      };
+
+      scrollTo(10 * TABLE);
+      expect(year()).toHaveTextContent("2027");
+      scrollTo(9 * TABLE);
+      expect(year()).toHaveTextContent("2026");
+      scrollTo(17 * TABLE);
+      expect(year()).toHaveTextContent("2027");
+    });
+
+    it("stays out when the planilha holds a single year", () => {
+      place("2027-01", { today: "2027-01-01", openingDate: "2027-01-01" });
+
+      expect(screen.queryByRole("group", { name: "Ano da tabela" })).not.toBeInTheDocument();
+    });
+  });
+
   it("places the planilha before the observers first look, so the months at the start are not fetched", () => {
     const scrollTo = layout();
     stubApi({});
@@ -664,7 +735,7 @@ describe("PlanilhaView", () => {
     const requests = stubApi({ "GET /api/settings": { status: 500, body: problem(500, "Erro") } });
     renderWithQuery(<PlanilhaView month="2026-11" />);
 
-    expect(await screen.findByText("Não foi possível carregar a planilha.")).toBeInTheDocument();
+    expect(await screen.findByText("Não foi possível carregar a tabela.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     await waitFor(() => expect(requests.filter(({ url }) => url.endsWith("/api/settings"))).toHaveLength(2));
   });
