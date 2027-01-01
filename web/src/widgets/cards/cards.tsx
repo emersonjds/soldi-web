@@ -91,7 +91,8 @@ const Row = ({
   onRetry: () => void;
 }) => {
   const detailsId = useId();
-  const { name } = row.card;
+  const currency = useCurrency();
+  const { name, credit_limit } = row.card;
   return (
     <li className="bg-card flex min-w-0 flex-col justify-between gap-3 rounded-2xl p-4 shadow-sm">
       <button
@@ -119,6 +120,7 @@ const Row = ({
             {[row.until, ...row.notes].map((line) => (
               <span key={line}>{line}</span>
             ))}
+            {credit_limit && <span className="text-xs">Limite {formatMoney(credit_limit, currency)}</span>}
           </span>
         </span>
       </button>
@@ -200,6 +202,7 @@ export const Cards = () => {
         open={faturaOpen}
         onOpenChange={setFaturaOpen}
         entrySheet={(props) => <TransactionSheet {...props} />}
+        cardSheet={(props) => <EditBillSheet {...props} />}
       />
       <TransactionSheet
         open={launching}

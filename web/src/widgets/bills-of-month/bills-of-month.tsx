@@ -56,6 +56,18 @@ const GROUPS: { kind: Kind; name: string }[] = [
   { kind: "card", name: "Faturas de cartão" },
 ];
 
+const CardsLink = ({ className }: { className?: string }) => (
+  <Link
+    href="/cartoes"
+    className={cn(
+      "text-primary focus-visible:outline-ring inline-flex min-h-11 items-center rounded-lg text-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2",
+      className,
+    )}
+  >
+    Ver cartões
+  </Link>
+);
+
 const kindOf = (bill: BillOfMonth): Kind => {
   if (bill.is_card) return "card";
   return bill.variable ? "variable" : "fixed";
@@ -480,7 +492,12 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         </span>
       }
       label="Contas a pagar"
-      trailing={<SectionToggle open={expanded.open} onOpenChange={expanded.choose} label="Contas a pagar" />}
+      trailing={
+        <span className="flex items-center gap-3">
+          {cardsPage && !grouped && bills.some(({ is_card }) => is_card) && <CardsLink className="-my-2.5" />}
+          <SectionToggle open={expanded.open} onOpenChange={expanded.choose} label="Contas a pagar" />
+        </span>
+      }
       className={className}
     >
       <div className="flex flex-col gap-4">
@@ -545,14 +562,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
                             <Summary bills={bills.filter((bill) => kindOf(bill) === kind)} currency={currency} />
                           </CollapsibleTrigger>
                         </h3>
-                        {kind === "card" && cardsPage && (
-                          <Link
-                            href="/cartoes"
-                            className="text-primary focus-visible:outline-ring inline-flex min-h-11 items-center rounded-lg text-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2"
-                          >
-                            Ver cartões
-                          </Link>
-                        )}
+                        {kind === "card" && cardsPage && <CardsLink />}
                       </div>
                       <CollapsibleContent>{list(rows, name)}</CollapsibleContent>
                     </Collapsible>
@@ -603,6 +613,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
         open={faturaOpen}
         onOpenChange={setFaturaOpen}
         entrySheet={(props) => <TransactionSheet {...props} />}
+        cardSheet={(props) => <EditBillSheet {...props} />}
       />
       {payment && (
         <TransactionSheet
