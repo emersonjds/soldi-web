@@ -1,4 +1,11 @@
-import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { monthRangeQuery, useCoveringSpan } from "@/shared/api/month-range";
@@ -21,15 +28,34 @@ export const transactionsQuery = (month: string, categoryId?: string) =>
       dataOrThrow(await api.GET("/api/transactions", { params: { query: { month, category_id: categoryId } } })),
   });
 
+const hiddenQuery = queryOptions<string[]>({ queryKey: ["hidden-transactions"], queryFn: skipToken });
+
+/** SOL-303: the entries whose DELETE waits on Desfazer; every list leaves them out, whatever refetches. */
+export const useHiddenTransactions = () => {
+  const client = useQueryClient();
+  const { data: hidden = [] } = useQuery(hiddenQuery);
+  return {
+    hide: (id: string) => client.setQueryData(hiddenQuery.queryKey, (ids = []) => [...ids, id]),
+    restore: (id: string) =>
+      client.setQueryData(hiddenQuery.queryKey, (ids = []) => ids.filter((hiddenId) => hiddenId !== id)),
+    visible: (transactions: Transaction[]) => transactions.filter(({ id }) => !hidden.includes(id)),
+  };
+};
+
 /** A whole month comes from the page's range request when its span covers it (SOL-255), else from its own; a cached copy shows while the range loads. */
 export const useTransactions = (month: string, categoryId?: string) => {
   const covering = useCoveringSpan(month);
   const span = categoryId ? null : covering.span;
-  const own = useQuery({ ...transactionsQuery(month, categoryId), enabled: !covering.waiting && !span });
+  const { visible } = useHiddenTransactions();
+  const own = useQuery({
+    ...transactionsQuery(month, categoryId),
+    enabled: !covering.waiting && !span,
+    select: visible,
+  });
   const ranged = useQuery({
     ...monthRangeQuery(span?.from ?? month, span?.to ?? month),
     enabled: span !== null,
-    select: (loaded) => loaded.transactions.filter((transaction) => transaction.date.startsWith(month)),
+    select: (loaded) => visible(loaded.transactions).filter((transaction) => transaction.date.startsWith(month)),
   });
   return span && !(ranged.status === "pending" && own.data) ? ranged : own;
 };
@@ -79,7 +105,10 @@ export const useDeleteTransaction = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, scope }: { id: string; scope?: Scope }) =>
-      okOrThrow(await api.DELETE("/api/transactions/{id}", { params: { path: { id }, query: { scope } } })),
+      okOrThrow(
+        // keepalive: the screen sends a waiting delete as the page closes.
+        await api.DELETE("/api/transactions/{id}", { params: { path: { id }, query: { scope } }, keepalive: true }),
+      ),
     onMutate: async ({ id }) => {
       await client.cancelQueries({ queryKey: ["transactions"] });
       // ["transactions", "count", period] holds a number, not a list.

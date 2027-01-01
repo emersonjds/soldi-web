@@ -4,6 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { useHiddenTransactions } from "@/entities/transaction/transaction-queries";
 import type { Schemas } from "@/shared/api/client";
 import { renderWithQuery } from "@/test/render";
 import { ANA, BILL_ALUGUEL, BILLS_OF_MONTH, MERCADO, problem, signedIn } from "@/test/stub-api";
@@ -78,6 +79,23 @@ const show = (
 
 const sheet = () => screen.findByRole("dialog", { name: "Fatura Porto" });
 const total = async () => within(await sheet()).findByText("R$ 399,90");
+
+it("leaves out a purchase whose DELETE waits on Desfazer (SOL-303)", async () => {
+  const Hide = () => {
+    const { hide } = useHiddenTransactions();
+    return (
+      <button type="button" onClick={() => hide(BIG.id)}>
+        Esconder
+      </button>
+    );
+  };
+  show({}, {}, () => <Hide />);
+  await userEvent.click(await within(await sheet()).findByText("Padaria"));
+  await userEvent.click(screen.getByRole("button", { name: "Esconder", hidden: true }));
+
+  expect(within(await sheet()).queryByText("Mercado grande")).not.toBeInTheDocument();
+  expect(within(await sheet()).getByText("Padaria")).toBeInTheDocument();
+});
 
 describe("Editar cartão on the FaturaSheet (SOL-297)", () => {
   const PORTO: Schemas["Bill"] = { ...BILL_ALUGUEL, id: "card-porto", name: "Porto", amount: null, closing_day: 3 };

@@ -25,6 +25,8 @@ versions. This file covers the server and the web app together.
 - A cofrinho's history calls a deposit still ahead `Previsto`, and Reserva Livre's names the cofrinho of each movement.
   A back-dated resgate that the date refuses blames the date, and a Guardar dated ahead says why it is refused (SOL-293).
 - The purchase simulator names a payment already scheduled among the causes of a month in the red (SOL-292).
+- `Desfazer` on a deleted card purchase keeps the payment of its fatura as it was: the deletion only reaches the server
+  once the toast closes, or at once when the tab closes, hides or the screen changes (SOL-303).
 
 ## 0.104.1
 

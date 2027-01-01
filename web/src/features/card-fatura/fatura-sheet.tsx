@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { type Bill, type BillOfMonth, billTitle, useCards } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { isScheduled } from "@/entities/month/schedule";
-import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { type Transaction, useHiddenTransactions } from "@/entities/transaction/transaction-queries";
 import { useFeature } from "@/entities/user/session";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
@@ -53,6 +53,7 @@ const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amoun
 const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: Transaction) => void }) => {
   const currency = useCurrency();
   const money = (amount: string) => formatMoney(amount, currency);
+  const { visible } = useHiddenTransactions();
   const fatura = useQuery(faturaQuery(bill.due_date.slice(0, 7), bill.bill_id));
   if (fatura.isError && !fatura.data)
     return (
@@ -69,6 +70,7 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
     );
   if (!fatura.data) return null;
   const data = fatura.data;
+  const entries = visible(data.entries);
   const ahead = data.ahead.some(({ total }) => cents(total) > 0);
   return (
     <div className="flex flex-col gap-6">
@@ -84,12 +86,12 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
           <Money amount={data.carried} className="whitespace-nowrap" />
         </p>
       )}
-      {data.entries.length === 0 && (
+      {entries.length === 0 && (
         <p className="text-muted-foreground text-center text-sm">
           Nenhuma compra neste cartão em {nearMonth(data.month, todayISO())}.
         </p>
       )}
-      {faturaGroups(data.entries, data.total, money).map((group) => (
+      {faturaGroups(entries, data.total, money).map((group) => (
         <section key={group.label} aria-label={group.label} className="flex flex-col gap-1">
           <h3 className="flex items-baseline justify-between gap-2 text-sm font-semibold">
             {group.label}

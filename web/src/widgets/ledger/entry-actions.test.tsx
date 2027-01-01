@@ -1,9 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toaster } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { type Transaction, useTransactions } from "@/entities/transaction/transaction-queries";
 import { renderWithQuery } from "@/test/render";
 import { BILL_ALUGUEL, BILLS, stubApi, TRANSACTIONS, WITH_COFRINHOS } from "@/test/stub-api";
 
@@ -105,36 +107,6 @@ describe("useEntryActions", () => {
       vi.useRealTimers();
     });
 
-    it("says what its settled fatura fell to, and Desfazer puts it back on the card", async () => {
-      const requests = await removeOn("2026-11-20", PURCHASE, settled("0.00"));
-      await remove();
-
-      expect(await screen.findByText("Fatura de novembro passou para R$ 0,00")).toBeInTheDocument();
-      expect(screen.queryByText("Lançamento excluído")).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
-      await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
-      expect(await sent(requests, "POST")[0].json()).toMatchObject({ card_id: CARD.id, date: "2026-11-02" });
-    });
-
-    it.each([
-      ["part paid", "2026-11-20", settled("520.00", "300.00"), 1],
-      ["unread", "2026-11-20", {}, 1],
-      ["still ahead", "2026-11-09", settled("520.00", "0.00"), 1],
-    ])("keeps Lançamento excluído when the fatura is %s", async (_case, today, replies, reads) => {
-      const requests = await removeOn(today, PURCHASE, replies);
-      await remove();
-
-      expect(await screen.findByText("Lançamento excluído")).toBeInTheDocument();
-      expect(requests.filter(({ url }) => url.includes("/faturas/"))).toHaveLength(reads);
-    });
-
-    it("says it for a fatura paid in full before its day", async () => {
-      await removeOn("2026-11-09", PURCHASE, settled("480.00"));
-      await remove();
-
-      expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
-    });
-
     it("offers no Desfazer on a purchase of an archived card, which takes no new entry", async () => {
       const requests = await openEntry({ ...PURCHASE, card_id: "card-archived" }, undefined, {
         "GET /api/bills": { status: 200, body: [CARD] },
@@ -153,6 +125,185 @@ describe("useEntryActions", () => {
 
       expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("a card purchase waits for its toast (SOL-303)", () => {
+    const CARD = { ...BILL_ALUGUEL, name: "Porto", amount: null, closing_day: 3, due_day: 10 };
+    const PADARIA: Transaction = { ...SINGLE, card_id: CARD.id, date: "2026-11-02", note: "Padaria" };
+    const FARMACIA: Transaction = { ...PADARIA, id: "t-farmacia", note: "Farmácia" };
+    const FATURA = `/api/months/2026-11/faturas/${CARD.id}`;
+    const settled = (total: string, paid = total) => ({
+      [`GET ${FATURA}`]: { status: 200, body: { month: "2026-11", total, paid } },
+    });
+
+    const List = () => {
+      const { open, actions } = useEntryActions();
+      const purchases = useTransactions("2026-11");
+      return (
+        <>
+          {purchases.data?.map((purchase) => (
+            <button
+              key={purchase.id}
+              type="button"
+              onClick={() => open(purchase, { label: "Mercado", caption: "Diário" })}
+            >
+              {purchase.note}
+            </button>
+          ))}
+          {actions}
+        </>
+      );
+    };
+    const Screen = () => {
+      const [away, setAway] = useState(false);
+      return (
+        <>
+          {!away && <List />}
+          <button type="button" onClick={() => setAway(true)}>
+            Sair
+          </button>
+          <Toaster />
+        </>
+      );
+    };
+
+    const show = async (replies: Parameters<typeof stubApi>[0] = {}, today = "2026-11-20") => {
+      vi.setSystemTime(new Date(`${today}T12:00:00`));
+      const requests = stubApi({
+        "GET /api/categories": { status: 200, body: WITH_COFRINHOS },
+        "GET /api/bills": { status: 200, body: [CARD] },
+        "GET /api/transactions": { status: 200, body: [PADARIA, FARMACIA] },
+        [`DELETE /api/transactions/${PADARIA.id}`]: { status: 204 },
+        [`DELETE /api/transactions/${FARMACIA.id}`]: { status: 204 },
+        ...replies,
+      });
+      const { client } = renderWithQuery(<Screen />);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const remove = async (note: string) => {
+        await user.click(await screen.findByRole("button", { name: note }));
+        await screen.findByRole("button", { name: "Porto" });
+        await user.click(screen.getByRole("button", { name: "Excluir lançamento" }));
+        await waitFor(() => expect(row(note)).not.toBeInTheDocument());
+      };
+      return { requests, client, user, remove };
+    };
+    const row = (note: string) => screen.queryByRole("button", { name: note });
+    const wait = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+    const deleted = (requests: Request[]) => sent(requests, "DELETE").map(({ url }) => url.split("/").at(-1));
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("hides the row at once, sends one DELETE when the toast closes, then says what the fatura fell to", async () => {
+      const { requests, remove } = await show(settled("0.00"));
+      await remove("Padaria");
+
+      expect(screen.getByText("Lançamento excluído")).toBeInTheDocument();
+      await wait(3000);
+      expect(deleted(requests)).toEqual([]);
+      await wait(2500);
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 0,00")).toBeInTheDocument();
+      expect(deleted(requests)).toEqual([PADARIA.id]);
+      expect(row("Padaria")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["part paid", "2026-11-20", settled("520.00", "300.00")],
+      ["unread", "2026-11-20", {}],
+      ["still ahead", "2026-11-09", settled("520.00", "0.00")],
+    ])("adds no sentence when the fatura is %s", async (_case, today, replies) => {
+      const { requests, remove } = await show(replies, today);
+      await remove("Padaria");
+      await wait(5500);
+
+      await waitFor(() => expect(requests.filter(({ url }) => url.endsWith(FATURA))).toHaveLength(1));
+      await wait(500);
+      expect(screen.queryByText(/passou para/)).not.toBeInTheDocument();
+    });
+
+    it("says it for a fatura paid in full before its day", async () => {
+      const { remove } = await show(settled("480.00"), "2026-11-09");
+      await remove("Padaria");
+      await wait(5500);
+
+      expect(await screen.findByText("Fatura de novembro passou para R$ 480,00")).toBeInTheDocument();
+    });
+
+    it("brings the row back on Desfazer with no DELETE and no POST", async () => {
+      const { requests, user, remove } = await show();
+      await remove("Padaria");
+      await user.click(screen.getByRole("button", { name: "Desfazer" }));
+
+      expect(row("Padaria")).toBeInTheDocument();
+      await wait(6000);
+      expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
+    });
+
+    it("keeps the row away through a refetch", async () => {
+      const { requests, client, remove } = await show();
+      await remove("Padaria");
+      const reads = () => requests.filter(({ url }) => url.includes("/api/transactions?")).length;
+      const before = reads();
+      await act(() => client.invalidateQueries({ queryKey: ["transactions"] }));
+
+      expect(reads()).toBe(before + 1);
+      expect(row("Farmácia")).toBeInTheDocument();
+      expect(row("Padaria")).not.toBeInTheDocument();
+    });
+
+    it("counts each of two purchases on its own", async () => {
+      const { requests, user, remove } = await show();
+      await remove("Padaria");
+      await wait(3000);
+      await remove("Farmácia");
+      await wait(2000);
+
+      await waitFor(() => expect(deleted(requests)).toEqual([PADARIA.id]));
+      await waitFor(() => expect(screen.getAllByRole("button", { name: "Desfazer" })).toHaveLength(1));
+      await user.click(screen.getByRole("button", { name: "Desfazer" }));
+      expect(row("Farmácia")).toBeInTheDocument();
+      await wait(6000);
+      expect(deleted(requests)).toEqual([PADARIA.id]);
+    });
+
+    it.each([
+      ["the page goes away", () => window.dispatchEvent(new Event("pagehide"))],
+      [
+        "the tab hides",
+        () => {
+          vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+          document.dispatchEvent(new Event("visibilitychange"));
+        },
+      ],
+      ["the route changes", () => screen.getByRole("button", { name: "Sair" }).click()],
+    ])("sends the waiting DELETE with keepalive and closes the toast when %s", async (_case, leave) => {
+      const { requests, remove } = await show();
+      await remove("Padaria");
+      act(() => void leave());
+
+      await waitFor(() => expect(deleted(requests)).toEqual([PADARIA.id]));
+      expect(sent(requests, "DELETE")[0].keepalive).toBe(true);
+      await wait(500);
+      expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeInTheDocument();
+      await wait(6000);
+      expect(deleted(requests)).toHaveLength(1);
+    });
+
+    it("brings the row back with the error when the DELETE fails", async () => {
+      const { remove } = await show({ [`DELETE /api/transactions/${PADARIA.id}`]: { status: 500 } });
+      await remove("Padaria");
+      await wait(5500);
+
+      expect(await screen.findByText("Não foi possível excluir o lançamento.")).toBeInTheDocument();
+      await waitFor(() => expect(row("Padaria")).toBeInTheDocument());
     });
   });
 

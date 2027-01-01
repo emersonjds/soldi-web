@@ -23,7 +23,7 @@ import { categoriesQuery } from "@/entities/category/categories-query";
 import { billKey, previstoKey } from "@/entities/month/forecast-alert";
 import { activeEstimate } from "@/entities/settings/daily-estimate";
 import { useCachedSettings } from "@/entities/settings/settings-query";
-import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { type Transaction, useHiddenTransactions } from "@/entities/transaction/transaction-queries";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
@@ -691,9 +691,10 @@ type MonthProps = Pick<RowProps, "act" | "today" | "claim" | "estimate"> & {
 const MonthBody = ({ act, range, month, today, openingDate, highlight, flash, claim, estimate }: MonthProps) => {
   const query = monthRangeQuery(range.from, range.to);
   const view = useQuery({ ...query, select: (loaded) => loaded.months.find((each) => each.month === month) });
+  const { visible } = useHiddenTransactions();
   const entries = useQuery({
     ...query,
-    select: (loaded) => loaded.transactions.filter((transaction) => transaction.date.startsWith(month)),
+    select: (loaded) => visible(loaded.transactions).filter((transaction) => transaction.date.startsWith(month)),
   });
   const [stop, setStop] = useState(today.startsWith(month) ? today : `${month}-01`);
   const shown = view.data;
