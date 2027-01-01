@@ -24,6 +24,7 @@ import { paymentRefusal } from "@/entities/bill/month-question";
 import { billKey } from "@/entities/month/forecast-alert";
 import { ALL_BILLS_PAID, countedBills, dueDays, isScheduled, isSettled, nextDue } from "@/entities/month/schedule";
 import { type Transaction, transactionsQuery, useTransactions } from "@/entities/transaction/transaction-queries";
+import { useFeature } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { FaturaSheet } from "@/features/card-fatura/fatura-sheet";
 import { EditBillSheet, useArchiveLater } from "@/features/edit-bill/edit-bill-sheet";
@@ -344,6 +345,7 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
     next &&
     `Próxima: dia ${next.due_date.slice(8)} · ${estimatedOf(next) ? "≈ " : ""}${formatMoney(next.amount, currency)}`;
   if (bills.every(isSettled)) upcoming = bills.length > 0 ? ALL_BILLS_PAID : "Nada a pagar neste mês";
+  const cardsPage = useFeature("cards");
   const grouped = new Set(bills.map(kindOf)).size > 1;
   /** The row whose sheet was opened last went into the closed line, out of it or away. */
   const rowLeft =
@@ -530,18 +532,28 @@ export const BillsOfMonth = ({ view, className }: { view: Schemas["MonthView"]; 
                       }
                       className="flex flex-col gap-1"
                     >
-                      <h3>
-                        <CollapsibleTrigger className="group/trigger focus-visible:outline-ring flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg py-1 text-left text-sm focus-visible:outline-2">
-                          <span className="flex w-full items-center justify-between gap-2 text-base font-medium">
-                            {name}
-                            <ChevronDown
-                              className="text-muted-foreground size-4 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
-                              aria-hidden
-                            />
-                          </span>
-                          <Summary bills={bills.filter((bill) => kindOf(bill) === kind)} currency={currency} />
-                        </CollapsibleTrigger>
-                      </h3>
+                      <div className="flex items-start gap-2">
+                        <h3 className="min-w-0 flex-1">
+                          <CollapsibleTrigger className="group/trigger focus-visible:outline-ring flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg py-1 text-left text-sm focus-visible:outline-2">
+                            <span className="flex w-full items-center justify-between gap-2 text-base font-medium">
+                              {name}
+                              <ChevronDown
+                                className="text-muted-foreground size-4 shrink-0 group-data-[state=open]/trigger:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
+                                aria-hidden
+                              />
+                            </span>
+                            <Summary bills={bills.filter((bill) => kindOf(bill) === kind)} currency={currency} />
+                          </CollapsibleTrigger>
+                        </h3>
+                        {kind === "card" && cardsPage && (
+                          <Link
+                            href="/cartoes"
+                            className="text-primary focus-visible:outline-ring inline-flex min-h-11 items-center rounded-lg text-sm font-medium whitespace-nowrap hover:underline focus-visible:outline-2"
+                          >
+                            Ver cartões
+                          </Link>
+                        )}
+                      </div>
                       <CollapsibleContent>{list(rows, name)}</CollapsibleContent>
                     </Collapsible>
                   );

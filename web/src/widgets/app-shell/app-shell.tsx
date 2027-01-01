@@ -5,7 +5,17 @@ import { type ReactNode, Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { Calendar, CalendarRange, PieChart, PiggyBank, Plus, ReceiptText, Settings, Sparkles } from "lucide-react";
+import {
+  Calendar,
+  CalendarRange,
+  CreditCard,
+  PieChart,
+  PiggyBank,
+  Plus,
+  ReceiptText,
+  Settings,
+  Sparkles,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -24,7 +34,7 @@ import {
 import { useMonth } from "@/entities/month/month-query";
 import { SettingsCurrency } from "@/entities/settings/settings-currency";
 import { useCachedSettings, useSettings } from "@/entities/settings/settings-query";
-import { useMe } from "@/entities/user/session";
+import { useFeature, useMe } from "@/entities/user/session";
 import { TransactionSheet } from "@/features/add-transaction/transaction-sheet";
 import { EditBillSheet } from "@/features/edit-bill/edit-bill-sheet";
 import { cn, getInitials } from "@/lib/utils";
@@ -52,6 +62,7 @@ const SIDEBAR = [
     label: "Menu",
     items: [
       { href: "/mes", label: "Mês", icon: Calendar },
+      { href: "/cartoes", label: "Cartões", icon: CreditCard },
       { href: "/para-onde-vai", label: "Para onde vai", icon: PieChart },
       { href: "/meu-ano", label: "Meu ano", icon: CalendarRange },
       { href: "/economia", label: "Cofrinhos", icon: PiggyBank },
@@ -75,6 +86,7 @@ const PAGE_NAMES = [
   ["/economia", "Economia"],
   ["/para-onde-vai", "Para Onde Vai"],
   ["/mes", "Mês"],
+  ["/cartoes", "Cartões"],
   ["/posso-comprar", "Posso comprar?"],
   ["/meu-ano", "Meu ano"],
 ] as const;
@@ -163,6 +175,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
   const isAt = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const me = useMe();
+  const cards = useFeature("cards");
   const [launching, setLaunching] = useState(false);
   const name = me.data?.name ?? "";
   const email = me.data?.email ?? "";
@@ -193,19 +206,21 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
                         {group.label}
                       </SidebarGroupLabel>
                       <SidebarMenu className="gap-1">
-                        {group.items.map((item) => {
-                          const active = item === current;
-                          return (
-                            <SidebarMenuItem key={item.href}>
-                              <SidebarMenuButton asChild isActive={active} className="h-11 gap-3 px-3 text-base">
-                                <MonthLink href={item.href} aria-current={active ? "page" : undefined}>
-                                  <item.icon className="size-5!" aria-hidden />
-                                  {item.label}
-                                </MonthLink>
-                              </SidebarMenuButton>
-                            </SidebarMenuItem>
-                          );
-                        })}
+                        {group.items
+                          .filter((item) => cards || item.href !== "/cartoes")
+                          .map((item) => {
+                            const active = item === current;
+                            return (
+                              <SidebarMenuItem key={item.href}>
+                                <SidebarMenuButton asChild isActive={active} className="h-11 gap-3 px-3 text-base">
+                                  <MonthLink href={item.href} aria-current={active ? "page" : undefined}>
+                                    <item.icon className="size-5!" aria-hidden />
+                                    {item.label}
+                                  </MonthLink>
+                                </SidebarMenuButton>
+                              </SidebarMenuItem>
+                            );
+                          })}
                       </SidebarMenu>
                     </SidebarGroup>
                   ))}

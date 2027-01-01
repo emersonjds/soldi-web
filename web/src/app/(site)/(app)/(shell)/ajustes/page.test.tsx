@@ -51,6 +51,15 @@ describe("Ajustes", () => {
     expect(screen.getAllByRole("link").at(-2)).toBe(row);
   });
 
+  it("lists Cartões after Contas fixas only with the feature on", async () => {
+    signedIn({}, { ...ANA, features: ["cards"] });
+    renderWithQuery(<AjustesPage />);
+
+    const row = await screen.findByRole("link", { name: /^Cartões/ });
+    expect(row).toHaveAttribute("href", "/cartoes");
+    expect(screen.getAllByRole("link").indexOf(row)).toBe(1);
+  });
+
   it("names the stored theme on Aparência", () => {
     localStorage.setItem("soldi:theme", "auto");
     signedIn();
