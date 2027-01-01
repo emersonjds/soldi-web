@@ -7,6 +7,11 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+### Added
+
+- `Ajustes > Menus em teste`, for the owner only: opens each new menu to nobody, to the owner or to everyone, without a
+  deploy (SOL-301). Needs API 0.30.0.
+
 ## 0.104.1
 
 ### Fixed
