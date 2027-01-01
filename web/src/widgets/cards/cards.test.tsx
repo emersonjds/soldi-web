@@ -1,0 +1,211 @@
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Schemas } from "@/shared/api/client";
+import { renderWithQuery } from "@/test/render";
+import { BILL_ALUGUEL, CATEGORIES, MONTH, problem, SETTINGS, signedIn } from "@/test/stub-api";
+
+import { Cards } from "./cards";
+
+const card = (id: string, name: string, closing_day: number, due_day: number): Schemas["Bill"] => ({
+  ...BILL_ALUGUEL,
+  id,
+  name,
+  amount: null,
+  closing_day,
+  due_day,
+});
+const NUBANK = card("nubank", "Nubank", 3, 10);
+const INTER = card("inter", "Inter", 1, 8);
+
+const month = (name: string, bills: Partial<Schemas["BillOfMonth"]>[] = []) => ({
+  [`GET /api/months/${name}`]: {
+    status: 200,
+    body: {
+      ...MONTH,
+      month: name,
+      bills_of_month: bills.map((bill) => ({ is_card: true, variable: false, skipped: false, paid: false, ...bill })),
+    },
+  },
+});
+const fatura = (name: string, cardId: string, total: string, paid = "0.00") => ({
+  [`GET /api/months/${name}/faturas/${cardId}`]: {
+    status: 200,
+    body: { month: name, total, paid, carried: "0.00", entries: [], ahead: [{ month: "2027-03", total: "0.00" }] },
+  },
+});
+const bills = (...list: Schemas["Bill"][]) => ({ "GET /api/bills": { status: 200, body: list } });
+
+/** Today is 2027-01-05: January is closed and waiting, February gathers. */
+const REPLIES = {
+  "GET /api/settings": { status: 200, body: { ...SETTINGS, opening_date: "2026-01-01" } },
+  "GET /api/categories": { status: 200, body: CATEGORIES },
+  "GET /api/transactions": { status: 200, body: [] },
+  ...bills(NUBANK, BILL_ALUGUEL, INTER),
+  ...month("2027-01"),
+  ...month("2027-02"),
+  ...fatura("2027-01", "nubank", "240.00"),
+  ...fatura("2027-02", "nubank", "80.00"),
+  ...fatura("2027-01", "inter", "0.00"),
+  ...fatura("2027-02", "inter", "35.00"),
+};
+
+const text = (element: Element) => element.textContent?.replace(/\s+/g, " ");
+const list = () => screen.findByRole("list", { name: "Cartões" });
+const paths = (requests: Request[]) => requests.map((request) => new URL(request.url).pathname);
+
+describe("Cards", () => {
+  beforeEach(() => {
+    window.innerWidth = 375;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 5, 12));
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    vi.useRealTimers();
+  });
+
+  it("lists only the cards, first the one whose money leaves first, reading two months", async () => {
+    const requests = signedIn(REPLIES);
+    renderWithQuery(<Cards />);
+
+    expect(screen.getAllByTestId("row-skeleton")).toHaveLength(2);
+    const rows = within(await list()).getAllByRole("listitem");
+    expect(rows.map(text)).toEqual([
+      expect.stringMatching(
+        /^NubankR\$ 240,00Sai do saldo dia 10\/01 · fatura fechadaJuntando para 10\/02: R\$ 80,00Entram compras até 02\/02/,
+      ),
+      expect.stringMatching(/^InterR\$ 35,00Sai do saldo dia 08\/02Entram compras até 31\/01/),
+    ]);
+    expect(
+      paths(requests)
+        .filter((path) => path.startsWith("/api/months/"))
+        .sort(),
+    ).toEqual([
+      "/api/months/2027-01",
+      "/api/months/2027-01/faturas/inter",
+      "/api/months/2027-01/faturas/nubank",
+      "/api/months/2027-02",
+      "/api/months/2027-02/faturas/inter",
+      "/api/months/2027-02/faturas/nubank",
+    ]);
+  });
+
+  it("asks for no month before the opening one", async () => {
+    vi.setSystemTime(new Date(2027, 0, 2, 12));
+    const opened = { ...SETTINGS, opening_date: "2027-01-01" };
+    const requests = signedIn({ ...REPLIES, ...bills(NUBANK), "GET /api/settings": { status: 200, body: opened } });
+    renderWithQuery(<Cards />);
+
+    expect(
+      within(await list()).getByRole("button", { name: /^Nubank: R\$\s240,00, sai do saldo dia 10\/01\./ }),
+    ).toBeInTheDocument();
+    expect(paths(requests).filter((path) => path.includes("2026-12"))).toEqual([]);
+  });
+
+  it("opens the leading fatura from the row, with its empty words when nothing was bought", async () => {
+    signedIn(REPLIES);
+    renderWithQuery(<Cards />);
+
+    const row = await screen.findByRole("button", {
+      name: /^Nubank: R\$\s240,00, sai do saldo dia 10\/01, fatura fechada; juntando R\$\s80,00 para 10\/02\. Abrir fatura$/,
+    });
+    expect(row).toHaveAccessibleDescription(/Entram compras até 02\/02/);
+    expect(within(row).queryByRole("button")).toBeNull();
+    await userEvent.click(row);
+
+    const sheet = await screen.findByRole("dialog", { name: "Fatura Nubank" });
+    expect(await within(sheet).findByText("Nenhuma compra neste cartão em janeiro.")).toBeInTheDocument();
+  });
+
+  it("opens Lançar with that card chosen", async () => {
+    signedIn(REPLIES);
+    renderWithQuery(<Cards />);
+
+    const launch = await screen.findByRole("button", { name: "Lançar compra no Inter" });
+    expect(launch).toHaveClass("min-h-11");
+    await userEvent.click(launch);
+
+    const sheet = await screen.findByRole("dialog", { name: "Lançar" });
+    expect(await within(sheet).findByRole("button", { name: "Inter" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).getByRole("button", { name: "Saldo" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("opens Novo cartão from the header", async () => {
+    signedIn(REPLIES);
+    renderWithQuery(<Cards />);
+    await list();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Cartões" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Novo cartão" }));
+    expect(await screen.findByRole("dialog", { name: "Novo cartão" })).toBeInTheDocument();
+  });
+
+  it("offers the first card when there is none, without the header button", async () => {
+    signedIn({ ...REPLIES, ...bills(BILL_ALUGUEL) });
+    renderWithQuery(<Cards />);
+
+    expect(await screen.findByText("Nenhum cartão ainda")).toBeInTheDocument();
+    expect(screen.getByText("Cadastre seu cartão. Cada compra nele se junta numa fatura só.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Novo cartão" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar cartão" }));
+    expect(await screen.findByRole("dialog", { name: "Novo cartão" })).toBeInTheDocument();
+  });
+
+  it("says the list failed and reads it again", async () => {
+    signedIn({ ...REPLIES, "GET /api/bills": { status: 500, body: problem(500, "Erro.") } });
+    renderWithQuery(<Cards />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar.");
+    signedIn(REPLIES);
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(within(await list()).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("keeps a card whose total failed, and reads the total again", async () => {
+    const failed = { status: 500, body: problem(500, "Erro.") };
+    signedIn({ ...REPLIES, "GET /api/months/2027-01/faturas/nubank": failed });
+    renderWithQuery(<Cards />);
+
+    const [nubank, inter] = within(await list()).getAllByRole("listitem");
+    expect(text(nubank)).toMatch(/^Nubank—Sai do saldo dia 10\/01/);
+    expect(
+      within(nubank).getByRole("button", { name: /^Nubank: valor indisponível, sai do saldo dia 10\/01/ }),
+    ).toBeInTheDocument();
+    expect(within(nubank).getByRole("button", { name: "Lançar compra no Nubank" })).toBeInTheDocument();
+    expect(within(inter).queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+
+    signedIn(REPLIES);
+    await userEvent.click(within(nubank).getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(text(nubank)).toMatch(/^NubankR\$ 240,00/));
+    expect(screen.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+  });
+
+  it("shows the cached rows offline, and the error when there is no cache", async () => {
+    signedIn(REPLIES);
+    const first = renderWithQuery(<Cards />);
+    await list();
+    first.unmount();
+    onlineManager.setOnline(false);
+
+    const { unmount } = renderWithQuery(<Cards />, first.client);
+    expect(within(await list()).getAllByRole("listitem")).toHaveLength(2);
+    unmount();
+
+    renderWithQuery(<Cards />, new QueryClient());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar.");
+  });
+
+  it("cuts a long name at two lines and never the amount", async () => {
+    const name = "Cartão de crédito internacional da cooperativa dos professores do interior";
+    signedIn({ ...REPLIES, ...bills({ ...NUBANK, name }) });
+    renderWithQuery(<Cards />);
+
+    const row = await screen.findByRole("button", { name: new RegExp(`^${name}: R`) });
+    expect(within(row).getByText(name)).toHaveClass("line-clamp-2");
+    expect(within(row).getByText(/^R\$\s240,00$/)).toHaveClass("whitespace-nowrap", "text-lg", "font-semibold");
+  });
+});
