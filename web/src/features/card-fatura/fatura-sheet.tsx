@@ -1,19 +1,21 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 
-import { type BillOfMonth, billTitle } from "@/entities/bill/bill-queries";
+import { Button } from "@/components/ui/button";
+import { type Bill, type BillOfMonth, billTitle, useCards } from "@/entities/bill/bill-queries";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { isScheduled } from "@/entities/month/schedule";
-import type { Transaction } from "@/entities/transaction/transaction-queries";
+import { type Transaction, useHiddenTransactions } from "@/entities/transaction/transaction-queries";
+import { useFeature } from "@/entities/user/session";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName } from "@/shared/lib/date";
+import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, nearMonth, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -26,6 +28,13 @@ type EntrySheet = (props: {
   transaction: Transaction;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+}) => ReactNode;
+
+type CardSheet = (props: {
+  bill: Bill;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
 }) => ReactNode;
 
 const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amount: string) => string) => {
@@ -44,6 +53,7 @@ const stateOf = (fatura: Schemas["CardFatura"], bill: BillOfMonth, money: (amoun
 const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: Transaction) => void }) => {
   const currency = useCurrency();
   const money = (amount: string) => formatMoney(amount, currency);
+  const { visible } = useHiddenTransactions();
   const fatura = useQuery(faturaQuery(bill.due_date.slice(0, 7), bill.bill_id));
   if (fatura.isError && !fatura.data)
     return (
@@ -60,6 +70,7 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
     );
   if (!fatura.data) return null;
   const data = fatura.data;
+  const entries = visible(data.entries);
   const ahead = data.ahead.some(({ total }) => cents(total) > 0);
   return (
     <div className="flex flex-col gap-6">
@@ -75,7 +86,12 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
           <Money amount={data.carried} className="whitespace-nowrap" />
         </p>
       )}
-      {faturaGroups(data.entries, data.total, money).map((group) => (
+      {entries.length === 0 && (
+        <p className="text-muted-foreground text-center text-sm">
+          Nenhuma compra neste cartão em {nearMonth(data.month, todayISO())}.
+        </p>
+      )}
+      {faturaGroups(entries, data.total, money).map((group) => (
         <section key={group.label} aria-label={group.label} className="flex flex-col gap-1">
           <h3 className="flex items-baseline justify-between gap-2 text-sm font-semibold">
             {group.label}
@@ -132,29 +148,61 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
   );
 };
 
+/** SOL-297: nothing for a deleted card, which `GET /bills` no longer lists. */
+const EditCard = ({ cardId, cardSheet, onSaved }: { cardId: string; cardSheet: CardSheet; onSaved: () => void }) => {
+  const card = useCards().data?.find(({ id }) => id === cardId);
+  const [editing, setEditing] = useState(false);
+  if (!card) return null;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-primary min-h-11 self-center text-base"
+        onClick={() => setEditing(true)}
+      >
+        Editar cartão
+      </Button>
+      {cardSheet({ bill: card, open: editing, onOpenChange: setEditing, onSaved })}
+    </>
+  );
+};
+
 /** SOL-119. */
 export const FaturaSheet = ({
   bill,
   open,
   onOpenChange,
   entrySheet,
+  cardSheet,
   onCloseAutoFocus,
 }: {
   bill: BillOfMonth | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entrySheet: EntrySheet;
+  cardSheet: CardSheet;
   onCloseAutoFocus?: (event: Event) => void;
 }) => {
+  const cardsPage = useFeature("cards");
   const [entry, setEntry] = useState<Transaction>();
   const [editing, setEditing] = useState(false);
+  const opener = useRef<Element>(null);
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement;
+  }, [open]);
   return (
     <ResponsiveSheet
       open={open}
       onOpenChange={onOpenChange}
       title={bill ? billTitle(bill) : "Fatura"}
       description="O que pesa nesta fatura e o que já está comprometido nos próximos meses."
-      onCloseAutoFocus={onCloseAutoFocus}
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event);
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        if (opener.current instanceof HTMLElement) opener.current.focus();
+      }}
     >
       {bill && (
         <Body
@@ -164,6 +212,9 @@ export const FaturaSheet = ({
             setEditing(true);
           }}
         />
+      )}
+      {bill && cardsPage && (
+        <EditCard key={bill.bill_id} cardId={bill.bill_id} cardSheet={cardSheet} onSaved={() => onOpenChange(false)} />
       )}
       {entry && entrySheet({ transaction: entry, open: editing, onOpenChange: setEditing })}
     </ResponsiveSheet>

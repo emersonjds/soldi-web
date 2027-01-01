@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { ArrowDownToLine, ArrowUpFromLine, LayoutGrid, List, ListFilter, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import { problemCopy, type Schemas } from "@/shared/api/client";
 import { shortDay, todayISO } from "@/shared/lib/date";
 import { positiveAmount } from "@/shared/lib/money";
 import { cents } from "@/shared/lib/tier";
+import { usePendingDeletes } from "@/shared/lib/use-pending-deletes";
 import { BrandButton } from "@/shared/ui/brand-button";
 import { Money } from "@/shared/ui/money";
 import { PageError } from "@/shared/ui/page-state";
@@ -38,7 +39,14 @@ const card = "flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-sm lg:p-6";
 
 const caption = "font-semibold text-[11px] text-muted-foreground uppercase leading-4 tracking-[0.12em]";
 
-type MovementsProps = { categoryId: string; nameOf?: (movement: Schemas["Transaction"]) => string };
+type NameOf = (movement: Schemas["Transaction"]) => string;
+
+type MovementsProps = { categoryId: string; nameOf?: NameOf };
+
+const titleOf = ({ kind, date }: Schemas["Transaction"]) => {
+  if (date > todayISO()) return "Previsto";
+  return kind === "income" ? "Tirado" : "Guardado";
+};
 
 const Movements = ({ categoryId, nameOf }: MovementsProps) => {
   const movements = useMovements(categoryId);
@@ -71,7 +79,7 @@ const Movements = ({ categoryId, nameOf }: MovementsProps) => {
               {resgate ? <ArrowUpFromLine className="size-4" /> : <ArrowDownToLine className="size-4" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-base font-medium">{resgate ? "Tirado" : "Guardado"}</span>
+              <span className="text-base font-medium">{titleOf(movement)}</span>
               <span className="text-muted-foreground truncate text-xs">
                 {[shortDay(movement.date), nameOf?.(movement), movement.note].filter(Boolean).join(" · ")}
               </span>
@@ -88,6 +96,7 @@ type DetailProps = {
   cofrinho?: Cofrinho;
   saveDisabled: boolean;
   withdrawing: boolean;
+  nameOf: NameOf;
   onWithdrawingChange: (withdrawing: boolean) => void;
   onOpenChange: (open: boolean) => void;
   onSave: (cofrinho: Cofrinho) => void;
@@ -102,6 +111,7 @@ const CofrinhoDetail = ({
   cofrinho,
   saveDisabled,
   withdrawing,
+  nameOf,
   onWithdrawingChange: setWithdrawing,
   onOpenChange,
   onSave,
@@ -141,7 +151,7 @@ const CofrinhoDetail = ({
               <h3 id="movements-title" className={caption}>
                 Movimentos
               </h3>
-              <Movements categoryId={cofrinho.category_id} />
+              <Movements categoryId={cofrinho.category_id} nameOf={cofrinho.parent ? nameOf : undefined} />
             </section>
             {!cofrinho.parent && (
               <div className="flex flex-col border-t pt-2">
@@ -261,23 +271,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     failed: "Não foi possível excluir o cofrinho.",
   });
   const bills = useBills();
-  const pending = useRef(new Map<string, () => void>());
-  // A delete waiting on Desfazer still leaves when the tab closes, hides or the route changes.
-  useEffect(() => {
-    const flush = () => {
-      for (const commit of pending.current.values()) commit();
-    };
-    const flushHidden = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", flushHidden);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", flushHidden);
-      flush();
-    };
-  }, []);
+  const pending = usePendingDeletes();
   const [selectedId, setSelectedId] = useState<string>();
   const [withdrawing, setWithdrawing] = useState(false);
   const [saving, setSaving] = useState<Editing & { cofrinho?: string }>({ open: false });
@@ -326,7 +320,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
     const category = categoryOf(cofrinho.category_id);
     setSaving({ open: Boolean(category), category, cofrinho: cofrinho.name });
   };
-  const nameOf = (movement: Schemas["Transaction"]) => {
+  const nameOf: NameOf = (movement) => {
     const id = movement.cofrinho_id ?? movement.category.id;
     return [...goals, livre].find((item) => item.category_id === id)?.name ?? movement.category.name;
   };
@@ -460,6 +454,7 @@ export const CofrinhosView = ({ month }: { month?: string }) => {
         )}
       </ResponsiveSheet>
       <CofrinhoDetail
+        nameOf={nameOf}
         cofrinho={selected}
         saveDisabled={categories.isPending}
         withdrawing={withdrawing}

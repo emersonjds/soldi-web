@@ -479,6 +479,7 @@ export const Ledger = ({
         open={faturaOpen}
         onOpenChange={setFaturaOpen}
         entrySheet={(props) => <TransactionSheet {...props} />}
+        cardSheet={(props) => <EditBillSheet {...props} />}
       />
     </section>
   );
