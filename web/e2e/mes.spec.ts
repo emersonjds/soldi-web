@@ -311,7 +311,7 @@ test("a 60-character conta name and note wrap in full at 375 and nothing clips a
 test.describe("a fresh account (SOL-271)", () => {
   test.use({ viewsIntroSeen: false });
 
-  test("finds Lista and Planilha on an empty month, explained once, and switches to Planilha", async ({
+  test("finds Lista and Tabela on an empty month, explained once, and switches to Tabela", async ({
     page,
     request,
   }) => {
@@ -688,4 +688,29 @@ test("Contas a pagar and Lançamentos collapse from their chevron and stay that 
       await expect(ledger.getByRole("button", { name: /Feira/ })).toBeVisible();
     }
   }
+});
+
+test.describe("the thank-you message (SOL-308)", () => {
+  test.use({ thankYouSeen: false });
+
+  test("shows once in 2027 and leads to Aparência", async ({ page, request }) => {
+    await requireServer(request);
+    await signUp(page, "thanks");
+    await page.clock.setFixedTime(new Date("2027-01-01T12:00:00-03:00"));
+    await page.goto("/mes");
+    const message = page.getByRole("dialog", { name: "Obrigado por usar o Soldi!" });
+    await expect(message).toBeVisible();
+    for (const width of [375, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      await expectNoClipped(page);
+    }
+    const open = message.getByRole("link", { name: "Abrir Aparência" });
+    expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await open.click();
+    await expect(page.getByRole("radiogroup", { name: "Tema do app" })).toBeVisible();
+
+    await page.goto("/mes");
+    await expect(page.getByRole("region", { name: "Lançamentos" })).toBeVisible();
+    await expect(message).toHaveCount(0);
+  });
 });
