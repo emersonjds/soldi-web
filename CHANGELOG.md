@@ -11,8 +11,8 @@ versions. This file covers the server and the web app together.
 
 ### Added
 
-- A year control on the Lançamentos table goes back to 2026 and every year since the opening month, and returns to
-  today's month (SOL-307).
+- A year dropdown beside `Lançamentos` goes back to 2026 and every year since the opening month, in Lista and Tabela
+  (SOL-307).
 - A one-time message on Mês thanks the person for using Soldi and shows where to turn on dark mode (SOL-308).
 
 ### Changed

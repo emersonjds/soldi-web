@@ -612,4 +612,4 @@ The person may type the limit of a card and read it back on `/cartoes`. It is a 
 
 ## D74 — The table reaches back to the opening month, and is called Tabela (2027-01-01, owner request, SOL-307; amends D48)
 
-The Lançamentos grid, `Planilha` until now, reads `Tabela` everywhere a person sees it. It starts at the opening month instead of twelve months back, and a year control moves between its years: today's year opens at today's month, any other at its first month. Months older than the page's 24-month request load in blocks of twelve as they come near.
+The Lançamentos grid, `Planilha` until now, reads `Tabela` everywhere a person sees it. It starts at the opening month instead of twelve months back, and a year dropdown beside the title moves between its years: today's year opens at today's month, any other at its first month. Months older than the page's 24-month request load in blocks of twelve as they come near.
