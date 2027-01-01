@@ -50,6 +50,24 @@ describe("AppShell", () => {
     expect(screen.getByText("conteúdo")).toBeInTheDocument();
   });
 
+  it("lists Cartões right after Mês in the sidebar only with the feature on", async () => {
+    setPathname("/cartoes");
+    const { unmount } = renderWithQuery(<AppShell>conteúdo</AppShell>);
+    await screen.findByRole("link", { name: "Minha conta, Ana" });
+    expect(screen.queryByRole("link", { name: "Cartões" })).toBeNull();
+    unmount();
+
+    signedIn({}, { ...ANA, features: ["cards"] });
+    renderWithQuery(<AppShell>conteúdo</AppShell>);
+
+    const link = await screen.findByRole("link", { name: "Cartões" });
+    const sidebar = screen.getByRole("navigation", { name: "Menu lateral" });
+    expect(within(sidebar).getAllByRole("link")[1]).toBe(link);
+    expect(link).toHaveAttribute("href", "/cartoes");
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("banner")).getByText("Cartões")).toBeInTheDocument();
+  });
+
   it("caps the page width unless the planilha is inside it", () => {
     renderWithQuery(<AppShell>conteúdo</AppShell>);
 
