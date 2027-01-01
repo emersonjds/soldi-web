@@ -58,7 +58,7 @@ Rejected: a single sheet with the native "Subcategoria de" select left as the on
 - [ ] All of step 1, step 2 and the back button are operable by keyboard alone.
 - [ ] SOL-32 color rules (unique per kind, parent color inherited, all-taken message) are unaffected.
 
-## Orchestrator notes (override the text above where they differ)
+## Maintainer notes (override the text above where they differ)
 
 - In **create** mode the form has no `Subcategoria de` select at all: the Categoria path creates a top-level; a preset parent (step 2, or the row menu) shows a read-only row `Em {Pai}` with the parent's icon and a `Trocar` link that reopens step 2. The native select stays only in **edit** mode, where it moves a category.
 - `Resgate` never appears in step 2 (`GET /api/categories` leaves it out); `Economia` does and leads to the cofrinho form.

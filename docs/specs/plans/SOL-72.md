@@ -27,7 +27,6 @@ Screenshots for every card:
 
 Agents:
 
-- Every agent is told: graph first (`search_graph`, `get_code_snippet`); output through context-mode; caveman lite; ponytail; the model file to copy; this plan's card and the spec section. Each prompt ends with "Retorne dados brutos/síntese direta, sem preâmbulo nem narração".
 - One agent at a time.
 
 ---
@@ -72,7 +71,7 @@ Acceptance:
   - the sidebar entry at 1440.
 - `expectNoClipped` passes on each.
 
-Review: `qa` (opus) if the diff is over 200 lines. No `pixel` (no new token or component).
+Review: adversarial review if the diff is over 200 lines. No `pixel` (no new token or component).
 
 ## Card 2 — Lançamentos filter, Lançar category row, series copy (`designer` then `web`, opus)
 
@@ -113,7 +112,7 @@ Acceptance:
   - the bill sheet at 375;
   - the series edit sheet at 375 showing the scope lines and `Remove os 6 últimos · termina em abr 2027`.
 
-Review: `pixel` (sonnet) for the new chip row, then `qa` (opus) for a diff over 200 lines.
+Review: visual review for the new chip row, then adversarial review for a diff over 200 lines.
 
 ## Card 3 — Para onde vai by group (`web`, opus)
 
@@ -151,7 +150,7 @@ Acceptance:
   - Economia expanded and selected, with its panel;
   - a five-digit group amount.
 
-Review: `qa` (opus) for a diff over 200 lines. No `pixel`.
+Review: adversarial review for a diff over 200 lines. No `pixel`.
 
 ## Card 4 — Cofrinhos actions and bars (`web`, opus)
 
@@ -238,8 +237,8 @@ Acceptance:
 
 Review:
 
-- `qa` (opus): new contract, user isolation, money.
-- `pixel` (sonnet): new widget with rate dots.
+- adversarial review: new contract, user isolation, money.
+- visual review: new widget with rate dots.
 
 ## Card 6 — Contas fixas summary and switch (`web`, opus)
 
@@ -268,7 +267,7 @@ Acceptance:
 - Spec §9 acceptance.
 - Screenshots of Contas fixas at the 4 widths: seeded with a five-digit total, one paused bill, and income in the month; then with no income; then all paid.
 
-Review: `qa` (opus) if the diff is over 200 lines. No `pixel`.
+Review: adversarial review if the diff is over 200 lines. No `pixel`.
 
 ---
 

@@ -7,6 +7,16 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.107.0
+
+### Added
+
+- The landing says how many people use Soldi, under the title of the map section, from 1,000 accounts on (SOL-272).
+
+### Changed
+
+- Seven minor and patch dependency updates. Dependabot no longer proposes a PostgreSQL major ahead of production.
+
 ## 0.106.0
 
 ### Added
@@ -575,7 +585,7 @@ versions. This file covers the server and the web app together.
 
 ## 0.61.0
 
-> Headline: security hardening from the Lagune review
+> Headline: security hardening from the security review
 
 ### Server
 

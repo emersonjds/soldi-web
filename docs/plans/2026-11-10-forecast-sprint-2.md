@@ -1,7 +1,5 @@
 # Forecast sprint 2 (SOL-49, SOL-50) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Invoke the `tdd` skill before the first line; report red and green per task.
-
 **Goal:** future days of the Mês screen show a projected balance and tier with unpaid contas fixas on their landing day (SOL-49), and the hero names the first red day, the lowest point and the recovery, jumping to the day and its cause (SOL-50).
 
 **Architecture:** SOL-49 is additive server work in the existing `months` slice: `month_view` lands each unpaid bill on `max(due_date, today)` and walks a `projected_balance` beside `balance`; two fields on `Day`, one on `BillOfMonth`, no query change. SOL-50 is web only: pure functions in `entities/month` over `MonthView.days` and the month's transactions, a hero widget and a scroll/highlight in the page.
@@ -562,7 +560,7 @@ type Day = Schemas["Day"];
 type Due = Schemas["BillOfMonth"];
 
 /** Days with entries or an unpaid bill landed on them, newest first. */
-// ponytail: days × entries scan, 31 days a month.
+// days × entries scan, 31 days a month.
 const groupByDay = (days: Day[], transactions: Transaction[], bills: Due[]) =>
   days
     .map((day) => ({
@@ -686,8 +684,8 @@ git commit -m "test(web): SOL-49 e2e for a conta fixa painting next month's due 
 
 ### SOL-49 gate and review
 
-- [ ] `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `scripts/sqlx-prepare.sh --check`, `cd web && pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build`; Rust coverage with the `cargo llvm-cov` line of `.claude/CLAUDE.md`, ≥ 90 % on all four metrics.
-- [ ] `qa` (adversarial, `opus`): contract change + money. Checklist: a bill landing twice (overdue + due today, paid then unpaid); `paid` bill never lands; past month `projected == balance` on every day; `lands_on` ≤ month end; `MonthView.projected_balance` unchanged on every existing test; no float or `Number()` on an amount in the web diff; no query added; `user_id` scope untouched; OpenAPI snapshot matches.
+- [ ] `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `scripts/sqlx-prepare.sh --check`, `cd web && pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build`; Rust coverage with the `cargo llvm-cov` line of the project guide, ≥ 90 % on all four metrics.
+- [ ] `qa` (adversarial): contract change + money. Checklist: a bill landing twice (overdue + due today, paid then unpaid); `paid` bill never lands; past month `projected == balance` on every day; `lands_on` ≤ month end; `MonthView.projected_balance` unchanged on every existing test; no float or `Number()` on an amount in the web diff; no query added; `user_id` scope untouched; OpenAPI snapshot matches.
 - [ ] No `pixel` (no new token or component; `TierPill` variant only).
 
 ---
@@ -1250,7 +1248,7 @@ git commit -m "test(web): SOL-50 e2e for the red-day line jumping to its day"
 
 - [ ] Same gate as SOL-49 (Rust part runs unchanged; it must stay green).
 - [ ] `qa` only if the diff passes ~200 lines (it carries no contract, auth or isolation change). Checklist: no `Number()`/float on an amount (only `cents()`); `forecastAlert` window excludes past days; ties earliest; `light_red` never alerts; `Hoje` copy only when `firstRed.today`; highlight timer cleared on unmount; missing `#dia-…` is a no-op.
-- [ ] `pixel` (`sonnet`): `RedDayAlert` is a new component — screenshots at 375 and 1440, light and dark, of the owner's November (two lines, ring on the 23rd) against `docs/specs/cards/SOL-50.md`; 44 px targets; the hero text contrast on the gradient.
+- [ ] visual review: `RedDayAlert` is a new component — screenshots at 375 and 1440, light and dark, of the owner's November (two lines, ring on the 23rd) against `docs/specs/cards/SOL-50.md`; 44 px targets; the hero text contrast on the gradient.
 
 ## Self-review
 

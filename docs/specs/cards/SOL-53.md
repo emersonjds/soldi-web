@@ -4,7 +4,7 @@ Found in SOL-36: the API documents 429 on sign-in and sign-up but nothing return
 
 ## Rule
 
-A fixed-window counter in the server process (one Railway instance; `ponytail:` note on the ceiling — a second instance needs a shared store). Each limited request spends one unit of its keys in the order listed; the first key over its budget answers 429 rule `rate-limited` with `Retry-After` = seconds until that key's window ends (never 0), later keys are not spent, and nothing else runs (no argon2, no DB, no e-mail).
+A fixed-window counter in the server process (one Railway instance; code note on the ceiling — a second instance needs a shared store). Each limited request spends one unit of its keys in the order listed; the first key over its budget answers 429 rule `rate-limited` with `Retry-After` = seconds until that key's window ends (never 0), later keys are not spent, and nothing else runs (no argon2, no DB, no e-mail).
 
 | Route | Keys and budgets |
 |---|---|

@@ -445,3 +445,14 @@ test("the category marquee leaves no empty gap on a 4K screen at any point of th
 
   expect(worstGap).toBeLessThanOrEqual(0);
 });
+
+test("the map section counts the people from a thousand on, without clipping (SOL-272)", async ({ page }) => {
+  await page.route("**/api/stats/public", (route) => route.fulfill({ json: { people: 12345 } }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#mapa").getByText("12.345 pessoas usam o Soldi").last()).toBeVisible();
+  for (const width of [375, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoClipped(page);
+  }
+});

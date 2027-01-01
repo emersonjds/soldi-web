@@ -50,6 +50,8 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # SOL-272: the static server has no API; production answers this request.
+      - run: mkdir -p out/api/stats && echo '{"people":12345}' > out/api/stats/public
       - name: lighthouse mobile
         run: pnpm exec lhci autorun
       - name: lighthouse desktop
