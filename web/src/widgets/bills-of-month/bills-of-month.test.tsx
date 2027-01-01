@@ -706,6 +706,14 @@ describe("Contas a pagar", () => {
       expect(within(group("Faturas de cartão")).getByRole("listitem", { name: "Fatura Porto" })).toBeInTheDocument();
     });
 
+    it("draws the card of a fatura in its bank's color and no other bill (SOL-311)", async () => {
+      show(MIXED);
+      await loaded();
+
+      expect(rowOf("Fatura Porto").querySelector(".bg-bank-porto")).not.toBeNull();
+      expect(rowOf("Água").querySelector("[class*=bg-bank]")).toBeNull();
+    });
+
     it("links Faturas de cartão to Cartões only with the feature on", async () => {
       show(MIXED);
       await loaded();

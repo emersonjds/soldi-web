@@ -62,6 +62,10 @@ Text on `income-soft` / `expense-soft` (Pago pill, Para onde vai change %, form 
 
 The strip under "Termômetro do Mês" shows the five segments and highlights the current one. Color is never alone: the label travels with the pill.
 
+## Bank colors (SOL-311)
+
+`bank-<key>` and `bank-<key>-foreground` paint a card's face and its small mark, the same in light and dark. The table of banks, names and ratios is in `docs/specs/cards/SOL-311.md`.
+
 ## Category icon circles (40px, white icon)
 
 `cat-1..cat-12` (soft honey, peach and mint families, SOL-183; CVD separation from SOL-9 and D22 kept), white glyph contrast in parentheses: Mercado `#ae8e44` (3.11:1), Comida fora `#b85f4e` (4.39:1), Transporte `#496eae` (5.09:1), Saúde `#b47073` (3.81:1), Lazer `#a17dbc` (3.40:1), Aluguel `#7792d2` (3.08:1), Luz `#948029` (3.90:1), Internet `#158f9c` (3.86:1), Cartão `#985a7e` (5.12:1), Assinaturas `#7b619a` (5.23:1), Salário `#85997d` (3.07:1), Extra `#538559` (4.31:1). Stored as token names `cat-1..cat-12`. Glyph and card are both white, so one ratio covers the glyph on the circle and the circle on the card (WCAG 1.4.11).

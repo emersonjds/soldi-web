@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { BANKS } from "@/entities/bill/bank";
+
 import { readFileSync } from "node:fs";
 
 const preset = readFileSync("src/styles/presets/soldi.css", "utf8");
@@ -157,6 +159,7 @@ const UNCHANGED_IN_DARK = [
   "chart-5",
   ...["1", "2", "3", "4", "5"].map((dot) => `logo-${dot}`),
   ...range(1, 24),
+  ...BANKS.flatMap(({ key }) => [`bank-${key}`, `bank-${key}-foreground`]),
 ];
 
 describe("dark block", () => {
@@ -248,4 +251,25 @@ describe.each(THEMES)("termômetro solids, $theme", ({ tokens }) => {
 
 it("carries white text on the solid light Folga pill at 4.5:1", () => {
   expect(contrast(glyph, token("tier-green"))).toBeGreaterThanOrEqual(4.5);
+});
+
+describe("bank colors (SOL-311)", () => {
+  it("ships one pair of tokens per bank and exposes both to the class names", () => {
+    const names = BANKS.flatMap(({ key }) => [`bank-${key}`, `bank-${key}-foreground`]);
+    const theme = readFileSync("src/app/globals.css", "utf8");
+
+    expect([...light.keys()].filter((name) => name.startsWith("bank-"))).toEqual(names);
+    for (const name of names) expect(theme).toContain(`--color-${name}: var(--${name});`);
+  });
+
+  it.each(BANKS)("$key reads at 4.5:1 on both ends of its face", ({ key, face, inverse, depth }) => {
+    const [background, text] = [token(`bank-${key}`), token(`bank-${key}-foreground`)];
+    const [, tint, percent] = depth.match(/^to-(black|white)\/(\d+)$/) ?? [];
+    const end = over(tint === "black" ? "#000000" : "#ffffff", background, Number(percent) / 100);
+
+    expect(face).toBe(`bg-bank-${key} text-bank-${key}-foreground`);
+    expect(inverse).toBe(`bg-bank-${key}-foreground text-bank-${key}`);
+    expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text, end)).toBeGreaterThanOrEqual(4.5);
+  });
 });

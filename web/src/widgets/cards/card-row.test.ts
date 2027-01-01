@@ -80,6 +80,16 @@ describe("cardRow", () => {
     });
   });
 
+  it.each([
+    ["visa", "Nubank, bandeira Visa: R$ 240,00, sai do saldo dia 10/01. Abrir fatura"],
+    ["amex", "Nubank, bandeira American Express: R$ 240,00, sai do saldo dia 10/01. Abrir fatura"],
+    [null, "Nubank: R$ 240,00, sai do saldo dia 10/01. Abrir fatura"],
+  ] as const)("says the network %s after the card's name", (network, label) => {
+    const row = rowOf("2026-12-20", { "2026-12": fatura("0.00"), "2027-01": fatura("240.00") }, { network });
+
+    expect(row.label).toBe(label);
+  });
+
   it("leads with the closed one waiting and keeps what gathers on its own line", () => {
     const closed = monthRow("2027-01-10", { amount: "240.00" });
     const row = rowOf("2027-01-05", { "2027-01": fatura("240.00", { row: closed }), "2027-02": fatura("80.00") });

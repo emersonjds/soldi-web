@@ -537,7 +537,7 @@ describe("EditBillSheet limit of a card (SOL-297)", () => {
     await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
     if (typed) await userEvent.type(limit, typed);
 
-    expect(await save()).toEqual({ name: "Nubank", closing_day: 3, due_day: 10, credit_limit });
+    expect(await save()).toEqual({ name: "Nubank", closing_day: 3, due_day: 10, credit_limit, network: null });
   });
 
   it.each([
@@ -582,5 +582,75 @@ describe("EditBillSheet limit of a card (SOL-297)", () => {
 
     expect(within(form).queryByLabelText(LIMIT)).not.toBeInTheDocument();
     expect(within(form).queryByText(MOVES)).not.toBeInTheDocument();
+  });
+
+  const NETWORK = "Bandeira (opcional)";
+  const networkOf = (form: HTMLElement) => within(form).findByLabelText(NETWORK);
+
+  it("asks a new card's network right after Nome, none chosen (SOL-311)", async () => {
+    const { form, save } = await open();
+
+    const network = await networkOf(form);
+    expect(network).toHaveDisplayValue("Nenhuma");
+    expect(
+      within(network)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Nenhuma", "Mastercard", "Visa", "Elo", "American Express", "Hipercard"]);
+    expect(network.closest("[data-slot=native-select-wrapper]")).toHaveClass("[&_select]:h-12", "[&_select]:text-base");
+    await userEvent.type(within(form).getByLabelText("Nome"), "Nubank");
+    await userEvent.tab();
+    expect(network).toHaveFocus();
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+    await userEvent.selectOptions(network, "American Express");
+
+    expect(await save()).toMatchObject({ name: "Nubank", network: "amex" });
+  });
+
+  it("keeps the chosen network when the API refuses the new card", async () => {
+    const refused = { status: 422, body: problem(422, "Nome repetido.") };
+    const { form, save } = await open(undefined, { ...withCards, "POST /api/bills": refused });
+    await userEvent.selectOptions(await networkOf(form), "Visa");
+    await userEvent.type(within(form).getByLabelText("Nome"), "Nubank");
+    await userEvent.type(within(form).getByLabelText("Fecha dia"), "3");
+    await userEvent.type(within(form).getByLabelText("Vence dia"), "10");
+
+    expect(await save()).toMatchObject({ network: "visa" });
+    expect(await within(form).findByText("Nome repetido.")).toBeInTheDocument();
+    expect(await networkOf(form)).toHaveDisplayValue("Visa");
+  });
+
+  it.each([
+    [null, "Visa", "visa"],
+    ["visa", "Elo", "elo"],
+    ["visa", "Nenhuma", null],
+  ] as const)("changes a stored network of %j to %s", async (stored, chosen, network) => {
+    const { form, save } = await open({ ...NUBANK, network: stored });
+    await userEvent.selectOptions(await networkOf(form), chosen);
+
+    expect(await save()).toMatchObject({ closing_day: 3, network });
+  });
+
+  it.each(["visa", null] as const)("leaves an untouched network of %j out of the edit", async (network) => {
+    const { form, save } = await open({ ...NUBANK, network });
+    expect(await networkOf(form)).toHaveDisplayValue(network ? "Visa" : "Nenhuma");
+
+    expect(await save()).not.toHaveProperty("network");
+  });
+
+  it("leaves a stored network alone while the feature is off", async () => {
+    const card = await open({ ...NUBANK, network: "visa" }, {});
+    await profileRead(card.requests);
+    expect(within(card.form).queryByLabelText(NETWORK)).not.toBeInTheDocument();
+    expect(await card.save()).not.toHaveProperty("network");
+  });
+
+  it("asks no network of a conta fixa", async () => {
+    const { form, requests } = await open(BILL_ALUGUEL);
+    await profileRead(requests);
+    await within(form).findByRole("option", { name: /Aluguel$/ });
+
+    expect(within(form).queryByLabelText(NETWORK)).not.toBeInTheDocument();
   });
 });
