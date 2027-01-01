@@ -119,15 +119,21 @@ export const cardRow = (
   const gatheringDay = nearDay(gathers.date, today);
   const amountText = leading.total === undefined ? "valor indisponível" : money(leading.total);
   const gatheringText = gathers.leaves === undefined ? "valor indisponível" : money(gathers.leaves);
+  const alreadyLeft =
+    gathering.fatura?.row?.paid && gathers.date <= today
+      ? `de ${nearMonth(gathering.month, today)} saiu dia ${gatheringDay}: ${gatheringText}`
+      : undefined;
+  const gatheringLine = alreadyLeft
+    ? `Fatura ${alreadyLeft}`
+    : `Juntando para ${gatheringDay}: ${gathers.leaves === undefined ? "—" : gatheringText}`;
+  const gatheringSpoken = alreadyLeft ? `fatura ${alreadyLeft}` : `juntando ${gatheringText} para ${gatheringDay}`;
   return {
     card,
     bill: billOf(card, leading),
     date,
     amount: leading.total,
     when: closedLeads ? `${text} · fatura fechada` : text,
-    gathering: closedLeads
-      ? `Juntando para ${gatheringDay}: ${gathers.leaves === undefined ? "—" : gatheringText}`
-      : undefined,
+    gathering: closedLeads ? gatheringLine : undefined,
     until: `Entram compras até ${nearDay(addDays(faturaCloses(today, card.closing_day), -1), today)}`,
     notes: [
       ...laterWaiting.map(
@@ -141,7 +147,7 @@ export const cardRow = (
       ...passedOn(open, opening, today, money),
     ],
     incomplete: [leading, gathering, ...laterWaiting.map(({ slot }) => slot)].some(({ total }) => total === undefined),
-    label: `${card.name}: ${amountText}, ${spoken}${closedLeads ? `, fatura fechada; juntando ${gatheringText} para ${gatheringDay}` : ""}. Abrir fatura`,
+    label: `${card.name}: ${amountText}, ${spoken}${closedLeads ? `, fatura fechada; ${gatheringSpoken}` : ""}. Abrir fatura`,
   };
 };
 
