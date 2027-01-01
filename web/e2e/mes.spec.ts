@@ -705,7 +705,7 @@ test.describe("the thank-you message (SOL-308)", () => {
       await expectNoClipped(page);
     }
     const open = message.getByRole("link", { name: "Abrir Aparência" });
-    expect((await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(async () => (await open.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await open.click();
     await expect(page.getByRole("radiogroup", { name: "Tema do app" })).toBeVisible();
 
