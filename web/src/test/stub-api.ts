@@ -205,6 +205,7 @@ export const BILL_ALUGUEL: Schemas["Bill"] = {
   due_day: 10,
   active: true,
   variable: false,
+  credit_limit: null,
 };
 
 export const BILL_LUZ: Schemas["Bill"] = {
@@ -215,6 +216,7 @@ export const BILL_LUZ: Schemas["Bill"] = {
   due_day: 2,
   active: true,
   variable: false,
+  credit_limit: null,
 };
 
 export const BILL_PAUSED: Schemas["Bill"] = {
@@ -225,6 +227,7 @@ export const BILL_PAUSED: Schemas["Bill"] = {
   due_day: 15,
   active: false,
   variable: false,
+  credit_limit: null,
 };
 
 export const BILLS = [BILL_ALUGUEL, BILL_LUZ, BILL_PAUSED];
