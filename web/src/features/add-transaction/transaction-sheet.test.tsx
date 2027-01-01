@@ -532,7 +532,16 @@ describe("TransactionSheet", () => {
       await userEvent.type(screen.getByLabelText(/^Valor d/), amount);
       await save();
     };
-    const fatura = (total: string) => ({ status: 200, body: { month: "2026-12", total, paid: "0.00" } });
+    const fatura = (total: string, paid = "0.00") => ({ status: 200, body: { month: "2026-12", total, paid } });
+    const monthOf = (due_date: string, row: Partial<Schemas["BillOfMonth"]> = {}) => ({
+      [`GET /api/months/${due_date.slice(0, 7)}`]: {
+        status: 200,
+        body: {
+          month: due_date.slice(0, 7),
+          bills_of_month: [{ bill_id: PORTO.id, due_date, is_card: true, paid: false, skipped: false, ...row }],
+        },
+      },
+    });
 
     it("asks Pagar com on Diário with Saldo first and chosen, and posts the card", async () => {
       const { sent } = setup({}, withCard);
@@ -694,7 +703,7 @@ describe("TransactionSheet", () => {
 
     it("says which fatura the purchase joined, with the total read after the save", async () => {
       const route = `GET /api/months/2026-12/faturas/${PORTO.id}`;
-      const { client, requests } = setup({}, { ...withCard, [route]: fatura("240.00") });
+      const { client, requests } = setup({}, { ...withCard, ...monthOf("2026-12-10"), [route]: fatura("240.00") });
       client.setQueryData(["month", "2026-12", "fatura", PORTO.id], { month: "2026-12", total: "220.00" });
 
       await spendOn("Porto");
@@ -708,12 +717,26 @@ describe("TransactionSheet", () => {
     });
 
     it("leaves the total out when the fatura fails", async () => {
-      setup({}, withCard);
+      setup({}, { ...withCard, ...monthOf("2026-12-10") });
 
       await spendOn("Porto");
 
       expect(await screen.findByText("Anotado no Porto. Sai do saldo dia 10/12.")).toBeInTheDocument();
       expect(screen.queryByText("Não foi possível salvar o lançamento.")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["part paid", monthOf("2026-12-10", { paid: true, payment_date: "2026-12-01" }), "200.00"],
+      ["part marked ahead", monthOf("2026-12-10", { paid: true, payment_date: "2026-12-08" }), "200.00"],
+      ["out of the month", monthOf("2026-12-10", { skipped: true }), "0.00"],
+      ["in a month that fails", {}, "0.00"],
+    ])("names no day for a fatura %s", async (_case, december, paid) => {
+      const route = `GET /api/months/2026-12/faturas/${PORTO.id}`;
+      setup({}, { ...withCard, ...december, [route]: fatura("240.00", paid) });
+
+      await spendOn("Porto");
+
+      expect(await screen.findByText("Anotado no Porto. Fatura de dezembro: R$ 240,00.")).toBeInTheDocument();
     });
 
     it.each([
@@ -727,6 +750,7 @@ describe("TransactionSheet", () => {
         {},
         {
           "GET /api/bills": { status: 200, body: [{ ...PORTO, closing_day, due_day }] },
+          ...monthOf(`${month}-${day.slice(0, 2)}`),
           [`GET /api/months/${month}/faturas/${PORTO.id}`]: fatura("20.00"),
         },
       );

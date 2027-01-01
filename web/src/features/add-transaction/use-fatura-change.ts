@@ -4,7 +4,6 @@ import { type Bill, billsQuery } from "@/entities/bill/bill-queries";
 import { faturaDue } from "@/entities/bill/fatura-due";
 import { faturaQuery } from "@/entities/bill/fatura-query";
 import { monthQuery } from "@/entities/month/month-query";
-import { isScheduled } from "@/entities/month/schedule";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import { useCurrency } from "@/shared/lib/currency";
 import { nearDay, nearMonth, todayISO } from "@/shared/lib/date";
@@ -38,11 +37,13 @@ export const useFaturaChange = () => {
     return { total: `${name}: ${total}.`, settled: inFull ? `${name} passou para ${total}` : undefined };
   };
 
-  /** The day a fatura's payment leaves the balance, while that is ahead. */
-  const leaving = async ({ card, due }: { card: Bill; due: string }) => {
+  /** The day after today the whole fatura leaves the balance on, when its row agrees on `inFull`. */
+  const leaving = async ({ card, due }: { card: Bill; due: string }, inFull: boolean) => {
     const view = await client.fetchQuery({ ...monthQuery(due.slice(0, 7)), retry: false }).catch(() => undefined);
     const row = view?.bills_of_month.find(({ bill_id, due_date }) => bill_id === card.id && due_date === due);
-    return row && isScheduled(row) ? row.payment_date : undefined;
+    if (!row || row.skipped || row.paid !== inFull) return undefined;
+    const day = inFull ? row.payment_date : row.due_date;
+    return day && day > todayISO() ? `Sai do saldo dia ${nearDay(day, todayISO())}.` : undefined;
   };
 
   /** D71; undefined off a card. */
@@ -50,14 +51,13 @@ export const useFaturaChange = () => {
     const target = faturaOf(purchase);
     if (!target) return undefined;
     const { total, settled } = await read(target);
-    const today = todayISO();
     if (settled) {
-      const day = await leaving(target);
-      return day ? `${settled}. Sai do saldo dia ${nearDay(day, today)}.` : settled;
+      const day = await leaving(target, true);
+      return day ? `${settled}. ${day}` : settled;
     }
     const saved = `Anotado no ${target.card.name}.`;
-    if (target.due <= today) return saved;
-    return [saved, total, `Sai do saldo dia ${nearDay(target.due, today)}.`].filter(Boolean).join(" ");
+    if (target.due <= todayISO()) return saved;
+    return [saved, total, await leaving(target, false)].filter(Boolean).join(" ");
   };
 
   /** One sentence for each fatura settled in full whose total the edit or, without `after`, the deletion moved. */
