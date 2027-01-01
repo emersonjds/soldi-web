@@ -7,6 +7,12 @@ versions. This file covers the server and the web app together.
 
 ## [Unreleased]
 
+## 0.107.0
+
+### Added
+
+- The landing says how many people use Soldi, under the title of the map section, from 1,000 accounts on (SOL-272).
+
 ## 0.106.0
 
 ### Added

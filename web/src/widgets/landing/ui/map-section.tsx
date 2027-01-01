@@ -4,6 +4,7 @@ import { CategoryIcon } from "@/shared/ui/category-icon";
 
 import { MAP_CHIPS, MAP_SECTION_EYEBROW, MAP_SECTION_SUBTITLE, MAP_SECTION_TITLE } from "../model/map-section";
 import { DotMapGate } from "./dot-map/dot-map-gate";
+import { PeopleCount } from "./people-count";
 
 const chipPlacement = (left: number, top: number, index: number): CSSProperties =>
   ({
@@ -29,6 +30,7 @@ export const MapSection = () => (
         <h2 id="mapa-titulo" className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           {MAP_SECTION_TITLE}
         </h2>
+        <PeopleCount />
         <p className="text-muted-foreground text-lg">{MAP_SECTION_SUBTITLE}</p>
       </div>
       <ul
