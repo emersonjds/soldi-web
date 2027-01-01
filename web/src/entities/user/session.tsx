@@ -42,6 +42,11 @@ export const meQuery = queryOptions({
 
 export const useMe = () => useQuery(meQuery);
 
+/** Off until the session is read, when the read fails and when an older API leaves the field out. */
+export const useFeature = (feature: Schemas["Feature"]) => useMe().data?.features?.includes(feature) ?? false;
+
+export const useAdmin = () => useMe().data?.admin ?? false;
+
 export const redirectFor = (user: User | null, pathname: string) => {
   if (!user) return "/entrar";
   if (!user.onboarded) return pathname === "/onboarding" ? undefined : "/onboarding";
