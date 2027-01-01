@@ -8,8 +8,7 @@ import { type MonthSpan, MonthSpanProvider } from "@/shared/api/month-range";
 const testClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
-export const renderWithQuery = (ui: ReactNode) => {
-  const client = testClient();
+export const renderWithQuery = (ui: ReactNode, client = testClient()) => {
   return { client, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) };
 };
 

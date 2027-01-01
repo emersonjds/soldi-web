@@ -13,7 +13,7 @@ import { isScheduled } from "@/entities/month/schedule";
 import type { Transaction } from "@/entities/transaction/transaction-queries";
 import type { Schemas } from "@/shared/api/client";
 import { useCurrency } from "@/shared/lib/currency";
-import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName } from "@/shared/lib/date";
+import { addMonths, dayMonth, dayMonthSeen, monthAbbrev, monthName, nearMonth, todayISO } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -73,6 +73,11 @@ const Body = ({ bill, onOpenEntry }: { bill: BillOfMonth; onOpenEntry: (entry: T
             Restante da fatura de {monthName(addMonths(data.month, -1), data.month)}
           </span>
           <Money amount={data.carried} className="whitespace-nowrap" />
+        </p>
+      )}
+      {data.entries.length === 0 && (
+        <p className="text-muted-foreground text-center text-sm">
+          Nenhuma compra neste cartão em {nearMonth(data.month, todayISO())}.
         </p>
       )}
       {faturaGroups(data.entries, data.total, money).map((group) => (
