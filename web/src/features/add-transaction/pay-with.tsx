@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import { Check } from "lucide-react";
 
+import { BankMark } from "@/entities/bill/bank-mark";
 import { useCards } from "@/entities/bill/bill-queries";
 import { cn } from "@/lib/utils";
 import { chip } from "@/shared/ui/date-chips";
@@ -53,6 +54,7 @@ export const PayWith = ({
             onClick={() => onChange(id)}
           >
             {id === value && <Check className="size-4 shrink-0" aria-hidden />}
+            {id && <BankMark name={name} size="chip" />}
             <span className="truncate" title={name}>
               {name}
             </span>

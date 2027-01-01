@@ -547,7 +547,11 @@ describe("TransactionSheet", () => {
       const { sent } = setup({}, withCard);
 
       const chips = within(await payWith()).getAllByRole("button");
-      expect(chips.map((option) => option.textContent)).toEqual(["Saldo", "Porto"]);
+      expect(chips).toHaveLength(2);
+      expect(chips[0]).toHaveAccessibleName("Saldo");
+      expect(chips[1]).toHaveAccessibleName("Porto");
+      expect(chips[0].querySelector("[class*=bg-bank]")).toBeNull();
+      expect(chips[1].querySelector(".bg-bank-porto")).not.toBeNull();
       expect(chips[0]).toHaveAttribute("aria-pressed", "true");
       expect(chips[1]).toHaveAttribute("aria-pressed", "false");
       for (const option of chips) expect(option).toHaveClass("min-h-11");
